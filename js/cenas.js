@@ -179,7 +179,7 @@
       const luz = c.createRadialGradient(b.x0 + b.w * 0.32, b.y0 + b.h * 0.22, g * 0.03, b.x0 + b.w * 0.45, b.y0 + b.h * 0.42, g * 0.85);
       luz.addColorStop(0, tom(f.cor, 0.5)); luz.addColorStop(0.32, tom(f.cor, 0.12)); luz.addColorStop(0.68, f.cor); luz.addColorStop(1, tom(f.cor, -0.34));
       trilha(c, f.pts); c.fillStyle = luz; c.fill();
-      if (b.w > 40 && b.h > 34) {
+      if (b.w > 40 && b.h > 34 && !f.fosco) {
         c.save(); c.clip(); c.globalAlpha *= 0.5; c.translate(b.x0 + b.w * 0.27, b.y0 + b.h * 0.17); c.rotate(-0.5); c.beginPath(); c.ellipse(0, 0, b.w * 0.11, b.h * 0.05, 0, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.restore();
       }
     },
@@ -194,8 +194,8 @@
     },
     massinha(c, f, i, t, p) {
       const q = Math.floor(t * 8), n = f.pts.length;
+      if (f.chapado) { trilha(c, f.pts); c.fillStyle = f.cor; c.fill(); return; }
       const pts = f.pts.map(([x, y], k) => { const a = (k / n) * TAU, d = Math.sin(a * 3 + i * 2 + sorte(q + i) * 2) * 1.5 + Math.sin(a * 5 + q) * 0.7; return [x + Math.cos(a) * d, y + Math.sin(a) * d]; });
-      if (f.chapado) { trilha(c, pts); c.fillStyle = f.cor; c.fill(); return; }
       const b = caixaDe(pts);
       c.save(); c.translate(1.5, 5); trilha(c, pts); c.fillStyle = 'rgba(0,0,0,.24)'; c.fill(); c.restore();
       const g = c.createLinearGradient(b.x0, b.y0, b.x0 + b.w * 0.35, b.y1);
@@ -222,13 +222,13 @@
   function fundo(c, estilo, p, t, plano) {
     const g = c.createLinearGradient(0, 0, 0, A);
     if (estilo === 'desenho') {
-      c.fillStyle = p.noite ? p.ceu : '#FBF6EA'; c.fillRect(-60, -60, L + 120, A + 120);
+      c.fillStyle = p.noite ? p.ceu : '#FBF6EA'; c.fillRect(-60, -200, L + 120, A + 400);
       c.strokeStyle = p.noite ? 'rgba(255,255,255,.09)' : 'rgba(40,90,160,.13)'; c.lineWidth = 1;
-      for (let y = 8; y < A; y += 22) { c.beginPath(); c.moveTo(-60, y); c.lineTo(L + 60, y); c.stroke(); }
+      for (let y = -146; y < A; y += 22) { c.beginPath(); c.moveTo(-60, y); c.lineTo(L + 60, y); c.stroke(); }
       c.fillStyle = p.ceu; c.globalAlpha = 0.55; c.beginPath(); c.arc(135, 215, 118, 0, TAU); c.fill(); c.globalAlpha = 1;
     } else {
       g.addColorStop(0, estilo === '3d' ? tom(p.ceu, p.noite ? 0.08 : 0.32) : p.ceu); g.addColorStop(1, p.ceu);
-      c.fillStyle = g; c.fillRect(-60, -60, L + 120, A + 120);
+      c.fillStyle = g; c.fillRect(-60, -200, L + 120, A + 400);
     }
     if (p.noite) for (let i = 0; i < 26; i++) { c.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + i)); c.fillStyle = '#fff'; c.fillRect(sorte(i) * L, sorte(i + 50) * 250, 2.4, 2.4); }
     c.globalAlpha = 1;
@@ -240,12 +240,12 @@
       D.oval(212 - deriva, 96, 30, 30, p.b);
       [[52, 122, 1], [190, 176, 0.7]].forEach(([x, y, e]) => { D.oval(x + deriva * 1.6, y, 30 * e, 13 * e, p.c); D.oval(x + 10 + deriva * 1.6, y - 10 * e, 17 * e, 14 * e, p.c); });
     }
-    D.oval(40, 470, 190, 96, tomHex(p.chao, 0.12)); D.oval(230, 486, 210, 104, p.chao);
+    D.oval(40, 470, 190, 96, tomHex(p.chao, 0.12), { fosco: true }); D.oval(230, 486, 210, 104, p.chao, { fosco: true });
     return D.formas;
   }
 
   /* ---------- Legenda sincronizada ---------- */
-  const FONTE = { '3d': ['"Big Shoulders"', 41], desenho: ['"Nothing You Could Do"', 29], massinha: ['"Big Shoulders"', 41], recorte: ['"Big Shoulders"', 39], pixel: ['"Pixelify Sans"', 30], texto: ['"Big Shoulders"', 74] };
+  const FONTE = { '3d': ['"Big Shoulders"', 41], desenho: ['"Nothing You Could Do"', 27], massinha: ['"Big Shoulders"', 41], recorte: ['"Big Shoulders"', 39], pixel: ['"Pixelify Sans"', 30], texto: ['"Big Shoulders"', 112] };
   const POR_PALAVRA = 0.36;
   const palavras = (v) => (v.fala || '').trim().split(/\s+/).filter(Boolean);
   PR.duracao = (v) => Math.max(5, palavras(v).length * POR_PALAVRA + 0.8);
@@ -264,15 +264,20 @@
     let tam = base;
     const peso = familia.includes('Shoulders') ? '700 ' : '';
     c.font = `${peso}${tam}px ${familia}, sans-serif`;
-    const larg = c.measureText(grupo.join(' ')).width, max = v.estilo === 'texto' ? 236 : 226;
+    const larg = c.measureText(grupo.join(' ')).width, max = v.estilo === 'texto' ? 236 : 202;
     if (larg > max) { tam *= max / larg; c.font = `${peso}${tam}px ${familia}, sans-serif`; }
     const esp = c.measureText(' ').width, ls = grupo.map((w) => c.measureText(w).width);
     let x = -(ls.reduce((a, b) => a + b, 0) + esp * (grupo.length - 1)) / 2;
-    c.translate(L / 2, v.estilo === 'texto' ? 190 : 372);
+    c.translate(v.estilo === 'texto' ? L / 2 : 121, v.estilo === 'texto' ? 190 : 372);
     c.scale(mistura(0.82, 1, entra), mistura(0.82, 1, entra));
+    if (v.estilo === 'desenho') { // etiqueta de papel: letra fina precisa de fundo limpo
+      c.save(); c.rotate(-0.025); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 8; c.fillStyle = '#FFFDF6'; c.fillRect(x - 13, -tam * 0.95, -2 * x + 26, tam * 1.9); c.restore();
+    }
     grupo.forEach((w, i) => {
       const ativa = ini + i === at;
-      if (v.estilo === 'texto') { c.fillStyle = p.c; c.fillText(w, x, 0); } else {
+      if (v.estilo === 'texto') { c.fillStyle = p.c; c.fillText(w, x, 0); } else if (v.estilo === 'desenho') {
+        c.fillStyle = c.strokeStyle = ativa ? '#C2301F' : '#16211D'; c.lineWidth = 1; c.fillText(w, x, 0); c.strokeText(w, x, 0);
+      } else {
         c.lineWidth = tam * 0.24; c.strokeStyle = p.tinta; c.strokeText(w, x, 0);
         c.fillStyle = ativa ? p.b : '#fff'; c.fillText(w, x, 0);
       }
@@ -283,6 +288,8 @@
 
   /* ---------- Quadro completo ---------- */
   let mini;
+  /* Mantém a proporção em qualquer tela: sobra vira céu e chão, falta vira corte */
+  const topo = (w, h) => (h - (A * w) / L) * 0.58;
   PR.desenharCena = (c, W, H, t, v, semLegenda) => {
     const base = PR.PALETAS[v.paleta] || PR.PALETAS[0];
     const p = v.cores ? { ...base, a: v.cores[0], b: v.cores[1] } : base;
@@ -301,8 +308,8 @@
     const pintar = (cx, w, h, pincel) => {
       const e = w / L;
       PR._escala = e;
-      cx.setTransform(e, 0, 0, h / A, 0, 0);
-      if (estilo === 'texto') { cx.fillStyle = [p.a, tomHex(p.a, -0.2), p.tinta][plano]; cx.fillRect(0, 0, L, A); } else {
+      cx.setTransform(e, 0, 0, e, 0, topo(w, h));
+      if (estilo === 'texto') { cx.fillStyle = [p.a, tomHex(p.a, -0.2), p.tinta][plano]; cx.fillRect(0, -200, L, A + 400); } else {
         fundo(cx, estilo, p, tq, plano).forEach((f, i) => { cx.save(); PINCEIS[pincel](cx, f, i, tq, p); cx.restore(); });
       }
       const D = atelie();
@@ -314,13 +321,13 @@
 
     if (estilo === 'pixel') {
       mini = mini || document.createElement('canvas');
-      mini.width = 90; mini.height = 160;
+      mini.width = 90; mini.height = Math.round((90 * H) / W);
       const m = mini.getContext('2d');
-      pintar(m, 90, 160, 'plano');
+      pintar(m, 90, mini.height, 'plano');
       c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(mini, 0, 0, W, H); c.imageSmoothingEnabled = true;
     } else pintar(c, W, H, estilo === 'texto' ? 'plano' : estilo);
 
-    c.setTransform(W / L, 0, 0, H / A, 0, 0);
+    c.setTransform(W / L, 0, 0, W / L, 0, topo(W, H));
     if (!semLegenda) legenda(c, v, t, p);
     c.setTransform(1, 0, 0, 1, 0, 0);
   };

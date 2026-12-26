@@ -1,5 +1,5 @@
 /* Mockup de celular 100% CSS. Tudo é proporcional a --w. */
-.cel { position: relative; width: min(var(--w), 100%); aspect-ratio: 9 / 18.7; perspective: 1100px; flex: none; container-type: inline-size; }
+.cel { position: relative; width: min(var(--w), 100%); aspect-ratio: 9 / 18.7; text-align: left; perspective: 1100px; flex: none; container-type: inline-size; }
 .cel-corpo {
   position: absolute; inset: 0; border-radius: 16cqw; padding: 3.1cqw;
   background: linear-gradient(115deg, #59625F, #1A201E 18%, #2F3734 46%, #0D1110 72%, #6A7370);
@@ -27,7 +27,8 @@
 }
 .cel-ilha > * { opacity: 0; transition: opacity .15s; }
 .cel-ilha b { color: var(--chroma); font-variant-numeric: tabular-nums; }
-.cel-ilha::after { content: ''; position: absolute; left: 0; bottom: 0; height: 1cqw; width: 100%; background: var(--chroma); transform-origin: 0 0; transform: scaleX(var(--p, 0)); transition: transform .25s linear; }
+.cel-ilha::after { content: ''; position: absolute; left: 0; bottom: 0; height: 1cqw; width: 100%; background: var(--chroma); transform-origin: 0 0; transform: scaleX(var(--p, 0)); transition: transform .25s linear; opacity: 0; }
+.ilha-aberta .cel-ilha::after { opacity: 1; }
 .ilha-aberta .cel-ilha { width: 80cqw; height: 13cqw; }
 .ilha-aberta .cel-ilha > * { opacity: 1; transition-delay: .15s; }
 
