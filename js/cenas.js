@@ -328,7 +328,7 @@
     } else pintar(c, W, H, estilo === 'texto' ? 'plano' : estilo);
 
     c.setTransform(W / L, 0, 0, W / L, 0, topo(W, H));
-    if (!semLegenda) legenda(c, v, t, p);
+    if (!semLegenda || estilo === 'texto') legenda(c, v, t, p);
     c.setTransform(1, 0, 0, 1, 0, 0);
   };
 
