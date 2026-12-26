@@ -113,7 +113,7 @@
       marca: { arroba: 'padaria.exemplo', nicho: 'Padaria de bairro', publico: 'Quem mora perto e gosta de pão de verdade', tom: ['Divertido', 'Próximo'], cores: ['#F2643D', '#FFD166'] },
       conexoes: { claude: 'ok', drive: 'ok', eleven: 'falta', voice: 'falta', vibi: 'falta', instagram: 'falta' },
       pasta: 'Referências de Reels', videos: videos(), refs: refs(), regras: regras(), conversas: conversas(),
-      docs: {}, postados: {}, rascunho: null, festa: false, cenario: qual
+      docs: {}, postados: {}, motivos: {}, rascunho: null, festa: false, cenario: qual
     };
     if (qual === 'novo') {
       Object.assign(base, {
@@ -151,7 +151,8 @@
     const s = PR.estado, fora = [];
     const falhou = s.videos.find((x) => x.falhou);
     if (s.conexoes.instagram === 'erro') fora.push({ id: 'insta', titulo: 'O Instagram desconectou', texto: 'As postagens agendadas estão paradas até você entrar de novo.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
-    if (s.conexoes.eleven === 'erro') fora.push({ id: 'credito', titulo: 'O crédito da ElevenLabs acabou', texto: 'Novos vídeos saem sem narração até você recarregar por lá ou usar outra voz.', acao: 'Resolver', rota: '#/conexoes?abrir=eleven' });
+    Object.keys(s.conexoes).filter((k) => s.conexoes[k] === 'erro' && s.motivos[k] === 'chave').forEach((k) => fora.push({ id: k, titulo: `A chave do ${PR.SERVICOS[k].nome} não funcionou`, texto: 'Confira se copiou inteira, ou crie outra.', acao: 'Ver a chave', rota: `#/conexoes?abrir=${k}` }));
+    if (s.conexoes.eleven === 'erro' && s.motivos.eleven !== 'chave') fora.push({ id: 'credito', titulo: 'O crédito da ElevenLabs acabou', texto: 'Novos vídeos saem sem narração até você recarregar por lá ou usar outra voz.', acao: 'Resolver', rota: '#/conexoes?abrir=eleven' });
     if (falhou) fora.push({ id: 'post', titulo: 'Um vídeo não foi postado', texto: `“${falhou.titulo}” deveria ter saído ${PR.dataCurta(falhou.dia)} às ${falhou.hora}.`, acao: 'Ver o vídeo', rota: `#/videos?abrir=${falhou.id}` });
     return fora;
   };

@@ -79,7 +79,7 @@ PR.telas.criar = {
         $$('input', c).forEach((i) => i.addEventListener('change', () => { D.voz = i.value; PR.salvar(); }));
       } else {
         D.voz = 'sem';
-        c.innerHTML = `<p class="cr-semvoz">${icone('microfone')}<span>${S.conexoes.eleven === 'erro' ? 'O crédito da voz acabou. Este vídeo vai sair só com legenda.' : 'Sem voz conectada, este vídeo vai sair só com legenda.'} <a href="#/conexoes?abrir=eleven">Conectar uma voz</a></span></p>`;
+        c.innerHTML = `<p class="cr-semvoz">${icone('microfone')}<span>${S.conexoes.eleven === 'erro' ? 'A ElevenLabs está com erro. Este vídeo vai sair só com legenda.' : 'Sem voz conectada, este vídeo vai sair só com legenda.'} <a href="#/conexoes?abrir=eleven">Conectar uma voz</a></span></p>`;
       }
     }
     desenharRef(); desenharVoz(); atualizar(true);
