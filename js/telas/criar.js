@@ -42,6 +42,14 @@ PR.telas.criar = {
     const cel = PR.celular({ video: video(), largura: 292 });
     $('.cr-cel', grade).append(cel.el);
 
+    /* No telefone o celular fica embaixo do formulário: uma miniatura acompanha a digitação */
+    const mini = el(`<button type="button" class="cr-mini" aria-label="Ver a prévia grande"><canvas></canvas></button>`);
+    r.append(mini);
+    const repMini = PR.reprodutor($('canvas', mini), video(), { tocar: true });
+    mini.addEventListener('click', () => cel.el.scrollIntoView({ behavior: PR.mexe() ? 'smooth' : 'auto', block: 'center' }));
+    const vigia = new IntersectionObserver(([e]) => mini.classList.toggle('some', e.isIntersecting), { threshold: 0.25 });
+    vigia.observe(cel.el);
+
     const NOMES = { pao: 'pão', cafe: 'café', foguete: 'foguete', gato: 'gato', planta: 'planta', peso: 'peso de academia', cofre: 'cofrinho', claquete: 'claquete' };
     const minis = $$('canvas[data-estilo]', grade).map((cv) => {
       const m = PR.reprodutor(cv, { ...video(), fala: cv.dataset.estilo === 'texto' ? 'Oi! Olha só' : '', estilo: cv.dataset.estilo }, { semLegenda: true, pose: 0.9 });
@@ -53,7 +61,7 @@ PR.telas.criar = {
     let cena = '';
     function atualizar(reiniciar) {
       const v = video(), n = D.fala.trim() ? D.fala.trim().split(/\s+/).length : 0, seg = Math.round(n * 0.36);
-      cel.definir(v, { reiniciar: !!reiniciar });
+      cel.definir(v, { reiniciar: !!reiniciar }); repMini.trocar(v, !reiniciar);
       const k = PR.limitar(seg / 45, 0, 1), md = $('.medidor', grade);
       $('i', md).style.transform = `scaleX(${k})`;
       md.classList.toggle('longo', seg > 45);
@@ -133,6 +141,6 @@ PR.telas.criar = {
         if (vivo) PR.ir('#/videos');
       });
     });
-    return () => { vivo = false; };
+    return () => { vivo = false; vigia.disconnect(); };
   }
 };

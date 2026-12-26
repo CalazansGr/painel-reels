@@ -268,7 +268,7 @@
     if (larg > max) { tam *= max / larg; c.font = `${peso}${tam}px ${familia}, sans-serif`; }
     const esp = c.measureText(' ').width, ls = grupo.map((w) => c.measureText(w).width);
     let x = -(ls.reduce((a, b) => a + b, 0) + esp * (grupo.length - 1)) / 2;
-    c.translate(v.estilo === 'texto' ? L / 2 : 121, v.estilo === 'texto' ? 190 : 372);
+    c.translate(v.estilo === 'texto' ? L / 2 : 121, v.estilo === 'texto' ? 212 : 372);
     c.scale(mistura(0.82, 1, entra), mistura(0.82, 1, entra));
     if (v.estilo === 'desenho') { // etiqueta de papel: letra fina precisa de fundo limpo
       c.save(); c.rotate(-0.025); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 8; c.fillStyle = '#FFFDF6'; c.fillRect(x - 13, -tam * 0.95, -2 * x + 26, tam * 1.9); c.restore();

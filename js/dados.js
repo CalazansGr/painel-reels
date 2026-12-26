@@ -129,7 +129,7 @@
     if (qual === 'problemas') {
       base.conexoes.eleven = 'erro';
       base.conexoes.instagram = 'erro';
-      base.videos.find((x) => x.id === 'v09').falhou = true;
+      Object.assign(base.videos.find((x) => x.id === 'v09'), { falhou: true, dia: PR.dia(-1), hora: PR.horarios(5)[3] });
     }
     return base;
   };

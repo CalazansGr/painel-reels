@@ -436,3 +436,29 @@
   .gd-nav .nav-item { white-space: nowrap; background: color-mix(in srgb, var(--tinta) 6%, transparent); }
 }
 @media (max-width: 480px) { .ig-baixar li { gap: 14px; } .ig-baixar canvas { width: 92px; } }
+
+/* ---------- Acertos de largura ---------- */
+.cr-mini { display: none; }
+.rolo, .qd-filtro, .gd-nav, .abas { scrollbar-width: none; }
+.cal-topo .bts { flex-wrap: nowrap; }
+@media (max-width: 1180px) and (min-width: 901px) {
+  .cx-mapa { grid-template-columns: minmax(0, 1fr) 130px minmax(0, 1fr); column-gap: 58px; }
+  .no { padding: 14px; gap: 8px 11px; }
+  .no .estado { grid-column: 1 / -1; }
+  .ini-passos .agora { flex-wrap: wrap; }
+  .ini-passos .agora .bt { width: 100%; }
+}
+@media (max-width: 900px) {
+  .cr-mini { display: block; position: fixed; z-index: 30; right: 14px; bottom: calc(92px + env(safe-area-inset-bottom)); width: 78px; height: 139px; padding: 0; border-radius: 16px; overflow: hidden; border: 3px solid #0B0F0E; background: #17D867; box-shadow: var(--sombra2); transition: transform .28s var(--sai), opacity .2s, visibility .2s; }
+  .cr textarea.entrada { padding-right: 98px; min-height: 150px; } /* a miniatura não cobre o texto */
+  .cr-mini canvas { width: 100%; height: 100%; }
+  .cr-mini.some { transform: translateY(24px) scale(.8); opacity: 0; visibility: hidden; }
+}
+@media (max-width: 480px) {
+  .abas .segmentos span { font-size: .87rem; padding: 0 9px; }
+  .tela-criar .tela-topo .segmentos { width: 100%; }
+  .tela-criar .tela-topo .segmentos label { flex: auto; }
+  .tela-criar .tela-topo .segmentos span { padding: 0 8px; font-size: .9rem; }
+  .cal-topo h2 { font-size: 1.4rem; }
+}
+@media (max-width: 360px) { .tela-criar .tela-topo .segmentos .ico { display: none; } }
