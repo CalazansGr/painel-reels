@@ -1,4 +1,4 @@
-/* Mockup de celular em CSS. Sem vídeo, a tela fica verde (chroma key) esperando o conteúdo.
+/* Mockup de celular em CSS. Sem vídeo, a tela mostra um pedaço de céu esperando o conteúdo.
    A "ilha" no topo mostra o que o painel está fazendo. */
 (function () {
   'use strict';
@@ -9,7 +9,7 @@
         <div class="cel-corpo" ${inclina ? 'data-tilt="9"' : ''}>
           <i class="cel-bt cel-bt1"></i><i class="cel-bt cel-bt2"></i><i class="cel-bt cel-bt3"></i><i class="cel-bt cel-bt4"></i>
           <div class="cel-tela">
-            <div class="cel-verde"><i></i><i></i><i></i><i></i><i></i><span>${PR.esc(vazio)}</span></div>
+            <div class="cel-ceu"><i></i><i></i><i></i><i></i><i></i><span>${PR.esc(vazio)}</span></div>
             <canvas aria-hidden="true"></canvas>
             <button class="cel-toque" type="button" aria-label="Pausar prévia"><span class="cel-play">${PR.icone('play')}</span></button>
             <div class="cel-app" aria-hidden="true">

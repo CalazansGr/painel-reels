@@ -10,7 +10,6 @@
     ['Publicar', [['instagram', 'Instagram', 'instagram']]],
     ['Configurar', [['conexoes', 'Conexões e ajustes', 'conexoes'], ['docs', 'Guia', 'docs']]]
   ];
-  const ORDEM = MENU.flatMap((g) => g[1].map((i) => i[0]));
   const CURTO = { inicio: 'Início', baixar: 'Baixar', criar: 'Criar', videos: 'Vídeos' };
   let atual = null, limpar = null;
 
@@ -51,7 +50,7 @@
   };
   PR.mudou = () => { PR.salvar(); PR.desenharMenu(); PR.desenharProblemas(); };
 
-  function desenhar({ suave } = {}) {
+  function desenhar() {
     const { id, q } = PR.rota(), tela = PR.telas[id], main = $('#conteudo');
     const troca = id !== atual;
     if (troca) { PR.fecharJanelas(); $('#dica') && ($('#dica').hidden = true); }
@@ -59,22 +58,22 @@
     const rolou = scrollY;
     main.innerHTML = '';
     const raiz = el(`<div class="tela tela-${id}"></div>`);
-    if (troca && PR.mexe()) raiz.classList.add(ORDEM.indexOf(id) >= ORDEM.indexOf(atual) ? 'entra-dir' : 'entra-esq');
     main.append(raiz);
     limpar = tela.desenhar(raiz, q) || null;
     document.title = `${tela.titulo} · Painel de Reels`;
     PR.desenharMenu();
     PR.desenharProblemas();
     PR.lerImas();
+    if (troca) PR.nascer(raiz);
     if (troca) { scrollTo(0, 0); if (atual !== null) main.focus({ preventScroll: true }); } else scrollTo(0, rolou);
     atual = id;
   }
   /* Redesenha a tela aberta sem perder a rolagem */
-  PR.redesenhar = () => desenhar({ suave: true });
+  PR.redesenhar = () => desenhar();
 
   PR.desenharTema = () => {
     const claro = PR.estado.tema === 'claro';
-    $$('[data-tema-bt]').forEach((b) => { b.innerHTML = icone(claro ? 'lua' : 'sol'); b.setAttribute('aria-label', claro ? 'Apagar as luzes (tema escuro)' : 'Acender as luzes (tema claro)'); b.title = b.getAttribute('aria-label'); });
+    $$('[data-tema-bt]').forEach((b) => { b.innerHTML = icone(claro ? 'lua' : 'sol'); b.setAttribute('aria-label', claro ? 'Mudar para noite' : 'Mudar para dia'); b.title = b.getAttribute('aria-label'); });
   };
 
   /* ---------- Demonstração: deixa ver qualquer estado sem depender de serviço real ---------- */

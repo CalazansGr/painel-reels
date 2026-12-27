@@ -1,13 +1,12 @@
-/* Entrada: a parede inteira é o fundo verde e os vídeos flutuam na frente dela. */
+/* Entrada: os vídeos flutuam na frente das nuvens. */
 PR.desenharLogin = (r) => {
   'use strict';
   const { $, icone } = PR;
   document.title = 'Entrar · Painel de Reels';
   r.innerHTML = `
     <div class="login" data-cenario>
-      <div class="login-marcas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="login-txt">
-        <p class="logo login-logo"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="14" width="28" height="17" rx="3" fill="#FBFCFC" stroke="#04210F" stroke-width="2"/><g class="braco"><rect x="3" y="7" width="28" height="7" rx="1.5" fill="#04210F"/><path d="m9 7-3 7M17 7l-3 7M25 7l-3 7" stroke="#FBFCFC" stroke-width="2.6"/></g></svg>Painel de Reels</p>
+        <p class="logo login-logo"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="14" width="28" height="17" rx="3" fill="#FFC9B4" stroke="#fff" stroke-width="2"/><g class="braco"><rect x="3" y="7" width="28" height="7" rx="1.5" fill="#fff"/><path d="m9 7-3 7M17 7l-3 7M25 7l-3 7" stroke="#2857B0" stroke-width="2.6"/></g></svg>Painel de Reels</p>
         <h1>Escreva a fala.<br>Veja o Reel.</h1>
         <p class="login-sub">Seu Claude produz, você aprova e o vídeo sai no horário. Pagamento único, usando as suas próprias contas.</p>
         <button class="bt login-google" type="button" data-ima>
@@ -30,6 +29,7 @@ PR.desenharLogin = (r) => {
     c.rep.t = i * 1.3;
     $('.login-cels', r).append(d);
   });
+  PR.nascer(r);
   const bt = $('.login-google', r);
   bt.addEventListener('click', () => PR.ocupar(bt, 'Entrando…', async () => {
     await PR.espera(750);

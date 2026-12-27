@@ -79,6 +79,7 @@ window.PR = { telas: {} };
   PR.carregar = () => {
     let salvo = null;
     try { salvo = JSON.parse(localStorage.getItem(GAVETA)); } catch (e) { /* ignora estado corrompido */ }
+    if (salvo && !salvo.ceu) salvo.tema = 'claro'; /* quem já usava a versão anterior começa vendo o céu de dia */
     PR.estado = Object.assign(PR.cenario('configurando'), { logado: false }, salvo || {});
   };
 

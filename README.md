@@ -14,7 +14,7 @@ Protótipo navegável de um painel de produção de Reels. HTML, CSS e JavaScrip
 | Início | Ver o que falta configurar, o que espera aprovação, o dia de hoje e o perfil da marca |
 | Baixar referência | Colar um link, acompanhar o download dentro do celular e refazer |
 | Criar vídeo | Do zero ou a partir de uma referência, com prévia ao vivo e 6 estilos |
-| Meus vídeos | Quadro por etapa, calendário, vídeos por dia, aprovar, pedir ajuste, reagendar |
+| Meus vídeos | Agenda em colunas por dia: arraste o vídeo para outro dia e escolha a hora. Também tem o quadro por etapa, aprovar e pedir ajuste |
 | Instagram | Com conta: resultados, conversas e respostas automáticas. Sem conta: aprovados para baixar |
 | Conexões e ajustes | Ligar cada serviço, testar chaves, escolher a pasta do Drive, preferências |
 | Guia | Passo a passo com itens para riscar, busca e pedido pronto para o Claude Code |
@@ -36,18 +36,18 @@ O estado fica no `localStorage` do navegador. Trocar de situação em Demonstra�
 | **Fitts** | Ação principal com 56 px de altura, alvos de toque com 44 px, navegação do celular ao alcance do polegar. O botão magnético vai ao encontro do cursor |
 | **Hick** | Um próximo passo em destaque no Início. Janela de vídeo só com as ações da etapa atual. Problemas mostram primeiro o mais urgente |
 | **Miller** | Menu com 7 itens em 4 grupos, 5 passos de configuração, 5 etapas no quadro, 6 estilos |
-| **Jakob** | Menu lateral, quadro em colunas, calendário semanal, conversa em balões. Na prévia, um toque pausa e dois curtem |
+| **Jakob** | Menu lateral, agenda em colunas por dia, arrastar e soltar, conversa em balões. Na prévia, um toque pausa e dois curtem |
 | **Gestalt** | Proximidade nos grupos do menu e formulários. Região comum nos cartões. Continuidade nos cabos que ligam cada serviço ao painel. Semelhança nos selos de estado |
-| **Von Restorff** | O verde forte fica reservado para a próxima ação e para o lugar onde o vídeo entra |
+| **Von Restorff** | O branco cheio fica reservado para a próxima ação e para onde você está |
 | **Zeigarnik** | Fita de progresso da configuração, visível no menu até completar. Contador de passos no Guia |
-| **Limiar de Doherty** | Prévia atualiza a cada tecla. Todo botão com espera muda na hora, e o andamento aparece na "ilha" do celular |
+| **Limiar de Doherty** | Prévia atualiza a cada tecla. O vídeo arrastado já mostra o dia e a hora de destino. Todo botão com espera muda na hora, e o andamento aparece na "ilha" do celular |
 
 Também: desfazer em vez de confirmar (excluir, agendar, desconectar) e erro sempre com causa e conserto no mesmo lugar.
 
 ## Acessibilidade e movimento
 
-- Teclado em tudo: arrastar no quadro tem equivalente na janela do vídeo, e o gráfico responde às setas e tem tabela.
-- Estados com ícone e texto, nunca só cor. Temas claro e escuro.
+- Teclado em tudo: arrastar tem equivalente na janela do vídeo (dia e horário). No toque, segure um instante para arrastar, e o gráfico responde às setas e tem tabela.
+- Estados com ícone e texto, nunca só cor. Céu de dia e de noite, com contraste medido nos dois.
 - Respeita `prefers-reduced-motion`, e há um botão para desligar o movimento em Ajustes.
 
 ## Arquivos
@@ -57,12 +57,15 @@ index.html
 css/base.css      cores, tipografia, botões, menu, avisos, janelas
 css/celular.css   mockup do celular
 css/telas.css     cada tela
+css/ceu.css       céu, vidro, animação de entrada e agenda
 js/nucleo.js      estado, ícones, avisos, janelas
 js/dados.js       dados fictícios, cenários e regras
 js/cenas.js       personagens, estilos e reprodutor
 js/celular.js     componente do celular
-js/efeitos.js     reação ao mouse, confete, troca de tema
+js/efeitos.js     estrelas, entrada das telas, reação ao mouse, confete, dia e noite
+js/arrastar.js    arrastar e soltar com mouse e toque
 js/telas/         um arquivo por tela
 js/app.js         rotas, menu, demonstração
+imagens/          nuvens geradas para este projeto
 fontes/           Big Shoulders, Instrument Sans, Pixelify Sans, Nothing You Could Do (licença OFL)
 ```

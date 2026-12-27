@@ -38,7 +38,7 @@ PR.telas.inicio = {
     S.videos.filter((v) => v.dia === hoje && !h.includes(v.hora)).forEach((v) => doDia.push({ hora: v.hora, v }));
     doDia.sort((a, b) => a.hora.localeCompare(b.hora));
     const n = doDia.filter((x) => x.v).length;
-    r.append(el(`<section class="ini-hoje" aria-labelledby="t-hoje"><div class="linha-t"><h2 id="t-hoje">Hoje: ${n} de ${S.porDia} vídeos</h2><a href="#/videos?ver=calendario" class="bt bt-mini bt-nu">${icone('calendario')}Abrir calendário</a></div>
+    r.append(el(`<section class="ini-hoje" aria-labelledby="t-hoje"><div class="linha-t"><h2 id="t-hoje">Hoje: ${n} de ${S.porDia} vídeos</h2><a href="#/videos" class="bt bt-mini">${icone('calendario')}Abrir agenda</a></div>
       <ul class="rolo">${doDia.map(({ hora, v }) => v ? `<li><a data-anima class="quadro-f ${v.falhou ? 'falhou' : ''}" href="#/videos?abrir=${v.id}"><canvas data-mini="${v.id}"></canvas><b class="nums">${hora}</b><span>${esc(v.titulo)}</span><em>${v.falhou ? 'Não foi postado' : PR.nomeEstado(v.estado)}</em></a></li>`
         : hora <= agora ? `<li><div class="quadro-f vago passou"><b class="nums">${hora}</b><i>${icone('relogio')}</i><span>Já passou</span><em>Sem vídeo</em></div></li>`
         : `<li><a class="quadro-f vago" href="#/criar"><b class="nums">${hora}</b><i>${icone('adicionar')}</i><span>Horário livre</span><em>Criar vídeo</em></a></li>`).join('')}</ul></section>`));

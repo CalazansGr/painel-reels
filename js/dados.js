@@ -109,7 +109,7 @@
   /* ---------- Cenários da demonstração ---------- */
   PR.cenario = (qual) => {
     const base = {
-      logado: true, tema: 'claro', movimento: true, porDia: 5, guardar: 'pc',
+      logado: true, ceu: true, tema: 'claro', movimento: true, porDia: 5, guardar: 'pc',
       marca: { arroba: 'padaria.exemplo', nicho: 'Padaria de bairro', publico: 'Quem mora perto e gosta de pão de verdade', tom: ['Divertido', 'Próximo'], cores: ['#F2643D', '#FFD166'] },
       conexoes: { claude: 'ok', drive: 'ok', eleven: 'falta', voice: 'falta', vibi: 'falta', instagram: 'falta' },
       pasta: 'Referências de Reels', videos: videos(), refs: refs(), regras: regras(), conversas: conversas(),

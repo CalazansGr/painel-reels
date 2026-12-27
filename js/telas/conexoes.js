@@ -81,12 +81,15 @@
 
   /* ---------- Cabos ---------- */
   function cabos(mapa) {
-    const svg = $('svg.cabos', mapa), hub = $('.cx-hub', mapa).getBoundingClientRect(), m = mapa.getBoundingClientRect();
+    const svg = $('svg.cabos', mapa), m = { left: 0, top: 0, width: mapa.offsetWidth, height: mapa.offsetHeight };
+    /* offset em vez de getBoundingClientRect: ignora a animação de entrada e a inclinação dos cartões */
+    const caixa = (e) => { let left = 0, top = 0; const width = e.offsetWidth, height = e.offsetHeight; for (let n = e; n && n !== mapa; n = n.offsetParent) { left += n.offsetLeft; top += n.offsetTop; } return { left, top, width, height, right: left + width }; };
+    const hub = caixa($('.cx-hub', mapa));
     if (getComputedStyle(svg).display === 'none') return;
     svg.setAttribute('viewBox', `0 0 ${m.width} ${m.height}`);
     let h = '';
     LADOS.forEach((lado, l) => lado.forEach((k, i) => {
-      const b = $(`[data-k=${k}]`, mapa).getBoundingClientRect(), s = PR.estado.conexoes[k], dir = l ? 1 : -1;
+      const b = caixa($(`[data-k=${k}]`, mapa)), s = PR.estado.conexoes[k], dir = l ? 1 : -1;
       const x0 = (l ? hub.right : hub.left) - m.left, y0 = hub.top - m.top + hub.height * (0.26 + i * 0.24);
       const x1 = (l ? b.left : b.right) - m.left, y1 = b.top - m.top + b.height / 2, meio = Math.abs(x1 - x0) * 0.55;
       if (s === 'falta') {
@@ -109,7 +112,7 @@
       const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-luz data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'drive' && S.pasta ? 'Pasta: ' + esc(S.pasta) : sv.papel}</small></span>${estado(k)}</button>`; };
       const mapa = el(`<section class="cx-mapa" aria-label="Serviços"><svg class="cabos" aria-hidden="true"></svg>
         <div class="cx-lado"><h2>Contas</h2>${LADOS[0].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div>
-        <div class="cx-hub"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="14" width="28" height="17" rx="3" fill="#17D867"/><g class="braco"><rect x="3" y="7" width="28" height="7" rx="1.500" fill="#FBFCFC"/><path d="m9 7-3 7M17 7l-3 7M25 7l-3 7" stroke="#0D1512" stroke-width="2.600"/></g></svg><b class="nums">${n} de 6</b><span>ligados</span></div>
+        <div class="cx-hub"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="14" width="28" height="17" rx="3" fill="#FFC9B4"/><g class="braco"><rect x="3" y="7" width="28" height="7" rx="1.500" fill="#fff"/><path d="m9 7-3 7M17 7l-3 7M25 7l-3 7" stroke="#5A4DB4" stroke-width="2.600"/></g></svg><b class="nums">${n} de 6</b><span>ligados</span></div>
         <div class="cx-lado"><h2>Chaves</h2>${LADOS[1].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div></section>`);
       r.append(mapa);
       const sair = () => { if (PR.rota().id !== 'conexoes') return; if (PR.rota().q.has('abrir')) history.replaceState(null, '', '#/conexoes'); PR.redesenhar(); };
@@ -120,14 +123,14 @@
           <div class="aj-l"><span><strong>Vídeos por dia</strong><small id="aj-h">${PR.horarios(S.porDia).join(', ')}</small></span><input type="range" min="1" max="8" value="${S.porDia}" aria-label="Vídeos por dia" id="aj-dia"><output>${S.porDia}</output></div>
           <div class="aj-l"><span><strong>Guardar vídeos em</strong><small>${S.conexoes.drive === 'ok' ? 'Você escolhe onde ficam.' : 'Conecte o Drive para usar a nuvem.'}</small></span>${PR.segmentos('guardar', [['pc', 'Neste PC'], ['drive', 'Google Drive']], S.guardar, 'Guardar vídeos em')}</div></div>
         <div class="cartao aj-c"><h3>Aparência</h3>
-          <div class="aj-l"><span><strong>Luz do estúdio</strong><small>Tema claro ou escuro</small></span><button type="button" class="bt bt-mini" id="aj-tema">${S.tema === 'claro' ? 'Apagar as luzes' : 'Acender as luzes'}</button></div>
+          <div class="aj-l"><span><strong>Céu</strong><small>De dia ou de noite</small></span><button type="button" class="bt bt-mini" id="aj-tema">${S.tema === 'claro' ? 'Mudar para noite' : 'Mudar para dia'}</button></div>
           <label class="chaveta"><span><strong>Movimento</strong><small>Celulares flutuando e efeitos do mouse</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label></div>
         <div class="cartao aj-c aj-lic"><div><h3>Sua licença</h3><p><span class="estado estado-ok">${icone('check')}Ativa</span></p><p class="apoio">Compra única, sem mensalidade. Os serviços que você conecta cobram à parte, na sua conta.</p></div><button type="button" class="bt" id="aj-sair">${icone('sair')}Sair da conta</button></div>
       </div></section>`);
       r.append(aj);
       $('#aj-dia', aj).addEventListener('input', (e) => { S.porDia = +e.target.value; $('output', aj).textContent = S.porDia; $('#aj-h', aj).textContent = PR.horarios(S.porDia).join(', '); PR.salvar(); });
       $$('[data-seg=guardar] input', aj).forEach((i) => i.addEventListener('change', () => { if (i.value === 'drive' && S.conexoes.drive !== 'ok') { $('[data-seg=guardar] input[value=pc]', aj).checked = true; PR.avisar('Conecte o Google Drive primeiro.', { tipo: 'erro', acao: 'Conectar', aoAgir: () => abrir('drive', sair) }); return; } S.guardar = i.value; PR.salvar(); }));
-      $('#aj-tema', aj).addEventListener('click', (e) => { PR.trocarTema(e); setTimeout(() => { const b = $('#aj-tema'); if (b) b.textContent = S.tema === 'claro' ? 'Apagar as luzes' : 'Acender as luzes'; }, 80); });
+      $('#aj-tema', aj).addEventListener('click', (e) => { PR.trocarTema(e); setTimeout(() => { const b = $('#aj-tema'); if (b) b.textContent = S.tema === 'claro' ? 'Mudar para noite' : 'Mudar para dia'; }, 80); });
       $('#aj-mov', aj).addEventListener('change', (e) => { S.movimento = e.target.checked; PR.aplicarMovimento(); PR.salvar(); });
       $('#aj-sair', aj).addEventListener('click', () => { S.logado = false; PR.salvar(); history.replaceState(null, '', location.pathname); PR.mostrar(); });
 

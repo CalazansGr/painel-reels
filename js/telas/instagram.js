@@ -126,9 +126,9 @@
       $$('[data-seg=visao] input', r).forEach((i) => i.addEventListener('change', () => { visao.v = i.value; PR.redesenhar(); $(`[data-seg=visao] input[value=${i.value}]`).focus(); }));
       if (!com) { semConta(r); return null; }
       const novas = PR.estado.conversas.filter((c) => c.nova).length;
-      const abas = el(`<div class="abas">${PR.segmentos('aba', [['resultados', 'Resultados'], ['conversas', novas ? `Conversas (${novas})` : 'Conversas'], ['respostas', 'Respostas automáticas']], aba, 'Parte da tela')}</div>`);
+      const abas = el(`<div class="abas">${PR.segmentos('aba', [['resultados', 'Resultados'], ['conversas', novas ? `Conversas (${novas})` : 'Conversas'], ['respostas', 'Respostas']], aba, 'Parte da tela')}</div>`);
       r.append(abas);
-      $$('input', abas).forEach((i) => i.addEventListener('change', () => { aba = i.value; PR.redesenhar(); $(`[data-seg=aba] input[value=${aba}]`).focus(); }));
+      $$('input', abas).forEach((i) => i.addEventListener('change', () => { aba = i.value; PR.redesenhar(); PR.nascer($('.tela-instagram')); $(`[data-seg=aba] input[value=${aba}]`).focus(); }));
       return { resultados, conversas, respostas }[aba](r);
     }
   };
