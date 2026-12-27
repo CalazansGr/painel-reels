@@ -1,8 +1,9 @@
-/* Instagram: com conta (resultados, conversas, respostas) e sem conta (baixar e postar à mão). */
+/* Instagram: com conta (métricas e comentários) e sem conta (baixar da pasta e postar à mão).
+   Nada de mensagem automática: isso pode bloquear a conta da pessoa. */
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR;
-  let visao = null, aba = 'resultados', conversa = 'c1', regra = 'd1', periodo = 14;
+  let visao = null, aba = 'resultados', filtro = 'novos', periodo = 14;
 
   /* Série fictícia e fixa: mesmos números sempre que a tela abre */
   const SERIE = Array.from({ length: 30 }, (_, i) => Math.round(2600 + i * 120 + Math.sin(i * 1.7) * 900 + Math.sin(i * 0.6 + 1) * 1300 + (i === 26 ? 5200 : 0)));
@@ -45,69 +46,47 @@
   function resultados(r) {
     const S = PR.estado, vs = S.videos.filter((v) => v.m).sort((a, b) => b.m.alcance - a.m.alcance), max = Math.max(1, ...vs.map((v) => v.m.alcance));
     const soma = SERIE.slice(-periodo).reduce((a, b) => a + b, 0);
-    r.append(el(`<div class="ig-kpis">${[['Pessoas alcançadas', PR.num(soma), '18%'], ['Seguidores novos', PR.num(periodo * 23), '9%'], ['Vídeos salvos', PR.num(periodo * 79), '31%'], ['DMs respondidas sozinhas', PR.num(periodo * 6), 'de ' + PR.num(periodo * 7)]].map(([a, b, c]) => `<div><span>${a}</span><b class="nums">${b}</b><small>${c}${c.endsWith('%') ? ' a mais que no período anterior' : ' recebidas'}</small></div>`).join('')}</div>`));
+    r.append(el(`<div class="ig-kpis">${[['Pessoas alcançadas', PR.num(soma), '18%'], ['Seguidores novos', PR.num(periodo * 23), '9%'], ['Vídeos salvos', PR.num(periodo * 79), '31%'], ['Comentários', PR.num(periodo * 11), '12%']].map(([a, b, c]) => `<div><span>${a}</span><b class="nums">${b}</b><small>${c} a mais que no período anterior</small></div>`).join('')}</div>`));
     const c = el(`<section class="cartao ig-graf" aria-labelledby="t-alc"><div class="linha-t"><h2 id="t-alc">Alcance por dia</h2>${PR.segmentos('periodo', [['7', '7 dias'], ['14', '14 dias'], ['30', '30 dias']], String(periodo), 'Período')}</div></section>`);
     r.append(c);
     const fim = grafico(c);
     $$('[data-seg=periodo] input', c).forEach((i) => i.addEventListener('change', () => { periodo = +i.value; PR.redesenhar(); $(`[data-seg=periodo] input[value="${periodo}"]`).focus(); }));
-    r.append(el(`<section class="ig-top" aria-labelledby="t-top"><h2 id="t-top">Resultado por vídeo</h2><div class="ig-tab"><table><thead><tr><th scope="col">Vídeo</th><th scope="col">Alcance</th><th scope="col">Curtidas</th><th scope="col">Salvos</th><th scope="col">DMs</th><th scope="col"><span class="so-leitor">Ação</span></th></tr></thead><tbody>${vs.map((v) => `<tr data-anima><td><a href="#/videos?abrir=${v.id}"><canvas data-mini="${v.id}"></canvas><span><strong>${esc(v.titulo)}</strong><small>${PR.nomeEstilo(v.estilo)}</small></span></a></td><td class="ig-barra" data-r="Alcance"><b class="nums">${PR.num(v.m.alcance)}</b><i style="--k:${v.m.alcance / max}"></i></td><td class="nums" data-r="Curtidas">${PR.num(v.m.curtidas)}</td><td class="nums" data-r="Salvos">${PR.num(v.m.salvos)}</td><td class="nums" data-r="DMs">${PR.num(v.m.dms)}</td><td><a class="bt bt-mini" href="#/criar?de=${v.id}">Fazer parecido</a></td></tr>`).join('')}</tbody></table></div></section>`));
+    r.append(el(`<section class="ig-top" aria-labelledby="t-top"><h2 id="t-top">Resultado por vídeo</h2><div class="ig-tab"><table><thead><tr><th scope="col">Vídeo</th><th scope="col">Alcance</th><th scope="col">Curtidas</th><th scope="col">Salvos</th><th scope="col">Comentários</th><th scope="col"><span class="so-leitor">Ação</span></th></tr></thead><tbody>${vs.map((v) => `<tr data-anima><td><a href="#/videos?abrir=${v.id}"><span data-mini="${v.id}"></span><span><strong>${esc(v.titulo)}</strong><small>${PR.nomeEstilo(v)}</small></span></a></td><td class="ig-barra" data-r="Alcance"><b class="nums">${PR.num(v.m.alcance)}</b><i style="--k:${v.m.alcance / max}"></i></td><td class="nums" data-r="Curtidas">${PR.num(v.m.curtidas)}</td><td class="nums" data-r="Salvos">${PR.num(v.m.salvos)}</td><td class="nums" data-r="Comentários">${PR.num(v.m.comentarios)}</td><td><a class="bt bt-mini" href="#/criar?de=${v.id}">Fazer parecido</a></td></tr>`).join('')}</tbody></table></div></section>`));
     PR.miniaturas(r, (id) => S.videos.find((v) => v.id === id));
     return fim;
   }
 
-  const balao = ([q, t]) => `<p class="balao ${q === 'ela' ? 'dela' : 'meu'}">${esc(t)}${q === 'auto' ? '<small>Resposta automática</small>' : ''}</p>`;
-  const chat = (nome, falas) => `<div class="chat"><header><i>${esc(nome[0])}</i><b>${esc(nome)}</b></header><div class="chat-rolo">${falas.map(balao).join('')}</div></div>`;
-
-  function conversas(r) {
-    const S = PR.estado, c = S.conversas.find((x) => x.id === conversa) || S.conversas[0];
-    if (c.nova) { c.nova = false; PR.salvar(); }
-    const g = el(`<div class="ig-dm"><ul class="ig-lista">${S.conversas.map((x) => `<li><button type="button" class="conv" data-c="${x.id}" aria-pressed="${x === c}"><i>${x.nome[0]}</i><span><strong>${esc(x.nome)}</strong><small>${esc(x.falas.at(-1)[1])}</small></span>${x.nova ? '<em class="selo"><span>nova</span></em>' : ''}</button></li>`).join('')}</ul>
-      <div class="ig-cel"></div>
-      <form class="ig-resp"><div class="campo"><label for="dm-t">Responder ${esc(c.nome)}</label><textarea class="entrada" id="dm-t" rows="4" placeholder="Escreva sua resposta"></textarea></div><div class="fichas" role="group" aria-label="Respostas prontas">${['Oi! Já te respondo.', 'Sim, abrimos no domingo de manhã.', 'Anotado, obrigado!'].map((t) => `<button type="button" class="ficha ficha-p">${t}</button>`).join('')}</div><button class="bt bt-vai" data-ima>${icone('enviar')}Enviar</button><p class="dica">Simulado: nenhuma mensagem sai deste protótipo.</p></form></div>`);
-    r.append(g);
-    const cel = PR.celular({ largura: 290, conteudo: chat(c.nome, c.falas), flutua: false });
-    $('.ig-cel', g).append(cel.el);
-    const rolo = $('.chat-rolo', g); rolo.scrollTop = 1e5;
-    $$('.conv', g).forEach((b) => b.addEventListener('click', () => { conversa = b.dataset.c; PR.redesenhar(); $(`.conv[data-c="${conversa}"]`).focus(); }));
-    const t = $('#dm-t', g);
-    $$('.ficha', g).forEach((b) => b.addEventListener('click', () => { t.value = b.textContent; t.focus(); }));
-    $('.ig-resp', g).addEventListener('submit', (e) => {
+  /* Quem responde é a pessoa. O Claude só sugere o texto. */
+  const SUGERE = { c1: 'Tem sim! A parte dois sai esta semana.', c2: 'É o Ray-Ban Meta. Gravei o dia inteiro com ele.', c3: 'Que bom! Era esse o plano.' };
+  function comentarios(r) {
+    const S = PR.estado, novos = S.comentarios.filter((c) => c.novo).length, l = filtro === 'novos' ? S.comentarios.filter((c) => c.novo) : S.comentarios;
+    const v = (c) => S.videos.find((x) => x.id === c.video) || { titulo: 'Vídeo excluído' };
+    r.append(el(`<div class="linha-t"><h2>${novos ? `${novos} ${novos === 1 ? 'comentário novo' : 'comentários novos'}` : 'Tudo respondido'}</h2>${PR.segmentos('filtro', [['novos', 'Para responder'], ['todos', 'Todos']], filtro, 'Quais comentários')}</div>`));
+    $$('[data-seg=filtro] input', r).forEach((i) => i.addEventListener('change', () => { filtro = i.value; PR.redesenhar(); $(`[data-seg=filtro] input[value=${filtro}]`).focus(); }));
+    if (!l.length) { r.append(el('<p class="vazio">Nenhum comentário esperando resposta.</p>')); return; }
+    const ul = el(`<ul class="co">${l.map((c) => `<li data-c="${c.id}" data-anima><span data-mini="${c.video}"></span><div class="co-t"><p><strong>${esc(c.arroba)}</strong> <small>em “${esc(v(c).titulo)}”</small></p><p class="co-f">${esc(c.texto)}</p>${c.respostas.map((x) => `<p class="co-r"><strong>Você</strong> ${esc(x)}</p>`).join('')}
+      ${c.novo ? `<form><label class="so-leitor" for="co-${c.id}">Responder ${esc(c.nome)}</label><input class="entrada" id="co-${c.id}" placeholder="Escreva sua resposta" autocomplete="off"><button class="bt bt-mini">${icone('enviar')}Responder</button>${SUGERE[c.id] ? `<button type="button" class="bt bt-mini bt-nu" data-sug>${icone('varinha')}Sugerir</button>` : ''}</form>` : ''}</div></li>`).join('')}</ul>`);
+    r.append(ul, el('<p class="dica co-n">Simulado: nenhuma resposta sai deste protótipo.</p>'));
+    PR.miniaturas(ul, (id) => S.videos.find((x) => x.id === id) || {});
+    ul.addEventListener('click', (e) => { const b = e.target.closest('[data-sug]'); if (!b) return; const li = b.closest('li'), i = $('input', li); i.value = SUGERE[li.dataset.c]; i.focus(); });
+    ul.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!t.value.trim()) { t.focus(); return; }
-      c.falas.push(['eu', t.value.trim()]); PR.salvar();
-      rolo.insertAdjacentHTML('beforeend', balao(['eu', t.value.trim()])); rolo.scrollTop = 1e5;
-      $(`.conv[data-c="${c.id}"] small`, g).textContent = t.value.trim(); t.value = '';
-      cel.ilha('Mensagem enviada', null, 1300);
+      const li = e.target.closest('li'), i = $('input', li), t = i.value.trim(), c = S.comentarios.find((x) => x.id === li.dataset.c);
+      if (!t) { i.focus(); return; }
+      c.respostas.push(t); c.novo = false; PR.salvar(); PR.redesenhar();
+      PR.avisar(`Resposta para ${c.nome} enviada.`, { acao: 'Desfazer', aoAgir: () => { c.respostas.pop(); c.novo = true; PR.salvar(); PR.redesenhar(); } });
+      const n = $('.co input'); n && n.focus();
     });
-  }
-
-  function respostas(r) {
-    const S = PR.estado, x = S.regras.find((d) => d.id === regra) || S.regras[0];
-    const g = el(`<div class="ig-dm"><div><ul class="ig-lista">${S.regras.map((d) => `<li><button type="button" class="conv" data-r="${d.id}" aria-pressed="${d === x}"><span><strong>${esc(d.palavra) || 'Sem palavra'}</strong><small>${d.ativa ? 'Ligada' : 'Desligada'}</small></span></button></li>`).join('')}</ul><button type="button" class="qd-mais" id="nova-r" style="width:100%">${icone('adicionar')}Nova resposta</button></div>
-      <div class="ig-cel"></div>
-      ${x ? `<form class="ig-resp"><label class="chaveta"><strong>Responder sozinho</strong><input type="checkbox" role="switch" id="r-on" ${x.ativa ? 'checked' : ''}></label>
-        <div class="campo"><label for="r-p">Quando a pessoa mandar</label><input class="entrada" id="r-p" maxlength="20" value="${esc(x.palavra)}"><small>Uma palavra curta, fácil de pedir no vídeo.</small></div>
-        <div class="campo"><label for="r-t">Responder com</label><textarea class="entrada" id="r-t" rows="4">${esc(x.resposta)}</textarea><small>{nome} vira o nome da pessoa.</small></div>
-        <div class="bts"><button class="bt bt-vai">Salvar resposta</button><button type="button" class="bt bt-nu bt-perigo" id="r-x">${icone('lixo')}Excluir</button></div></form>` : '<p class="vazio">Crie sua primeira resposta automática.</p>'}</div>`);
-    r.append(g);
-    const falas = () => (x ? [['ela', $('#r-p', g).value || '…'], ...($('#r-on', g).checked ? [['auto', $('#r-t', g).value.replace(/\{nome\}/g, 'Bia')]] : [])] : [['ela', 'Oi!']]);
-    const cel = PR.celular({ largura: 290, conteudo: chat('Bia', falas()), flutua: false });
-    $('.ig-cel', g).append(cel.el);
-    $$('.conv', g).forEach((b) => b.addEventListener('click', () => { regra = b.dataset.r; PR.redesenhar(); $(`.conv[data-r="${regra}"]`).focus(); }));
-    $('#nova-r', g).addEventListener('click', () => { const n = { id: 'd' + Date.now(), palavra: 'QUERO', resposta: 'Oi, {nome}! Já te mando.', ativa: false }; S.regras.push(n); regra = n.id; PR.salvar(); PR.redesenhar(); $('#r-p').select(); });
-    if (!x) return;
-    g.addEventListener('input', () => { $('.chat-rolo', g).innerHTML = falas().map(balao).join(''); });
-    $('.ig-resp', g).addEventListener('submit', (e) => { e.preventDefault(); const p = $('#r-p', g).value.trim(); if (!p) { $('#r-p', g).focus(); PR.avisar('Escreva a palavra que dispara a resposta.', { tipo: 'erro' }); return; } Object.assign(x, { palavra: p.toUpperCase(), resposta: $('#r-t', g).value.trim(), ativa: $('#r-on', g).checked }); PR.salvar(); PR.redesenhar(); PR.avisar(`Resposta para ${x.palavra} salva.`); });
-    $('#r-x', g).addEventListener('click', () => { const i = S.regras.indexOf(x); S.regras.splice(i, 1); PR.salvar(); PR.redesenhar(); PR.avisar('Resposta excluída.', { acao: 'Desfazer', aoAgir: () => { S.regras.splice(i, 0, x); regra = x.id; PR.salvar(); PR.redesenhar(); } }); });
   }
 
   function semConta(r) {
     const S = PR.estado, caiu = S.conexoes.instagram === 'erro';
     const l = S.videos.filter((v) => v.estado === 'agendado').sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
-    r.append(el(`<div class="cartao ig-ligar" data-luz><div><h2>${caiu ? 'O Instagram desconectou' : 'Poste você mesmo, ou conecte a conta'}</h2><p class="apoio">${caiu ? 'Entre de novo para voltar a postar sozinho. Enquanto isso, baixe e poste por aqui.' : 'Com o Instagram conectado, o painel posta no horário, mostra os resultados e responde DMs.'}</p></div><a class="bt bt-vai" data-ima href="#/conexoes?abrir=instagram">${icone('instagram')}${caiu ? 'Reconectar' : 'Conectar o Instagram'}</a></div>`));
-    r.append(el(`<div class="linha-t"><h2>Aprovados para baixar</h2><span class="dica">${l.length} ${l.length === 1 ? 'vídeo' : 'vídeos'}</span></div>`));
+    r.append(el(`<div class="cartao ig-ligar"><div><h2>${caiu ? 'O Instagram desconectou' : 'Dá para usar tudo sem conectar'}</h2><p class="apoio">${caiu ? 'Entre de novo para voltar a postar sozinho. Enquanto isso, baixe e poste por aqui.' : 'Você aprova, o vídeo vai para a pasta Vídeos prontos, e você posta pelo celular. Se um dia conectar, o painel posta sozinho e mostra métricas e comentários.'}</p></div><a class="bt ${caiu ? 'bt-vai' : ''}" href="#/conexoes?abrir=instagram">${icone('instagram')}${caiu ? 'Reconectar' : 'Conectar o Instagram'}</a></div>`));
+    r.append(el(`<ol class="ig-passos">${[['check', 'Você aprova', 'Em Meus vídeos'], ['pasta', 'Vai para o Drive', 'Pasta Vídeos prontos'], ['celular', 'Baixe no celular', 'Pelo app do Drive'], ['instagram', 'Poste', 'Na hora que quiser']].map(([i, a, b]) => `<li>${icone(i)}<strong>${a}</strong><small>${b}</small></li>`).join('')}</ol>`));
+    r.append(el(`<div class="linha-t"><h2>Prontos para postar</h2><span class="dica">${l.length} ${l.length === 1 ? 'vídeo' : 'vídeos'}</span></div>`));
     if (!l.length) { r.append(el('<p class="vazio">Nenhum vídeo aprovado ainda. <a href="#/videos"><b>Ver meus vídeos</b></a></p>')); return; }
-    const ul = el(`<ul class="ig-baixar">${l.map((v) => `<li class="cartao" data-anima data-luz><canvas data-mini="${v.id}"></canvas><div class="ig-b"><div><h3>${esc(v.titulo)}</h3><p class="dica">${v.falhou ? 'Era para' : 'Postar'} ${PR.dataCurta(v.dia)}, ${v.hora}</p></div><div class="bts"><button type="button" class="bt" data-b="${v.id}">${icone('baixar')}Baixar</button><button type="button" class="bt bt-nu" data-l="${v.id}">${icone('copiar')}Copiar legenda</button></div>
+    const ul = el(`<ul class="ig-baixar">${l.map((v) => `<li class="cartao" data-anima><span data-mini="${v.id}"></span><div class="ig-b"><div><h3>${esc(v.titulo)}</h3><p class="dica">${v.falhou ? 'Era para' : 'Postar'} ${PR.dataCurta(v.dia)}, ${v.hora}</p></div><div class="bts"><button type="button" class="bt" data-b="${v.id}">${icone('baixar')}Baixar</button><button type="button" class="bt bt-nu" data-l="${v.id}">${icone('copiar')}Copiar legenda</button></div>
       <fieldset><legend>Já postei em</legend><div class="fichas">${['Instagram', 'TikTok', 'YouTube Shorts'].map((n) => `<button type="button" class="ficha ficha-p" data-p="${v.id}|${n}" aria-pressed="${!!S.postados[v.id + n]}">${n}</button>`).join('')}</div></fieldset></div></li>`).join('')}</ul>`);
     r.append(ul);
     PR.miniaturas(ul, (id) => S.videos.find((v) => v.id === id));
@@ -125,11 +104,11 @@
       r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1><p class="apoio">${com ? `@${esc(PR.estado.marca.arroba || 'sua.marca')}${real === 'com' ? '' : ' (exemplo de conta conectada)'}` : 'Nenhuma conta conectada'}</p></div><div class="ig-visao"><span class="dica">Ver a tela</span>${PR.segmentos('visao', [['com', 'Com conta'], ['sem', 'Sem conta']], visao.v, 'Ver a tela com ou sem conta conectada')}</div></header>`));
       $$('[data-seg=visao] input', r).forEach((i) => i.addEventListener('change', () => { visao.v = i.value; PR.redesenhar(); $(`[data-seg=visao] input[value=${i.value}]`).focus(); }));
       if (!com) { semConta(r); return null; }
-      const novas = PR.estado.conversas.filter((c) => c.nova).length;
-      const abas = el(`<div class="abas">${PR.segmentos('aba', [['resultados', 'Resultados'], ['conversas', novas ? `Conversas (${novas})` : 'Conversas'], ['respostas', 'Respostas']], aba, 'Parte da tela')}</div>`);
+      const novos = PR.estado.comentarios.filter((c) => c.novo).length;
+      const abas = el(`<div class="abas">${PR.segmentos('aba', [['resultados', 'Resultados'], ['comentarios', novos ? `Comentários (${novos})` : 'Comentários']], aba, 'Parte da tela')}</div>`);
       r.append(abas);
       $$('input', abas).forEach((i) => i.addEventListener('change', () => { aba = i.value; PR.redesenhar(); PR.nascer($('.tela-instagram')); $(`[data-seg=aba] input[value=${aba}]`).focus(); }));
-      return { resultados, conversas, respostas }[aba](r);
+      return { resultados, comentarios }[aba](r);
     }
   };
 })();

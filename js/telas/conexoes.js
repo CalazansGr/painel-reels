@@ -8,15 +8,15 @@
   const ERROS = { eleven: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo, ou conecte outra voz.', instagram: 'O Instagram encerrou a sessão. Entre de novo para as postagens voltarem.', claude: 'O Claude não respondeu ao teste. Abra o Claude Code neste PC e tente de novo.', drive: 'O Drive não respondeu. Conecte de novo.' };
   const PASSOS = {
     claude: ['Abra o Claude Code neste computador, com a sua conta.', 'Clique em Conectar meu Claude aqui embaixo.', 'Volte ao Claude Code e confirme o pedido.'],
-    drive: ['Clique em Conectar e escolha sua conta Google.', 'Autorize o acesso à pasta que você quiser usar.', 'Escolha a pasta das suas referências.'],
-    instagram: ['Deixe sua conta como profissional nas configurações do Instagram.', 'Clique em Conectar e entre na conta.', 'Autorize a postagem e as mensagens.']
+    drive: ['Clique em Conectar e escolha sua conta Google.', 'Autorize o painel a criar as pastas dele.', 'Pronto: três pastas aparecem no seu Drive.'],
+    instagram: ['Deixe sua conta como profissional nas configurações do Instagram.', 'Clique em Conectar e entre na conta.', 'Autorize a postagem, as métricas e os comentários.']
   };
-  const PASTAS = ['Referências de Reels', 'Ideias soltas', 'Vídeos prontos', 'Marca e logotipo'];
-
+  
   function definir(k, s, motivo) {
     PR.estado.conexoes[k] = s; PR.estado.motivos[k] = motivo;
-    if (k === 'drive' && s !== 'ok') PR.estado.guardar = 'pc';
-    if (k === 'drive' && s !== 'ok') PR.estado.pasta = null; PR.mudou(); }
+    if (k === 'drive') { PR.estado.guardar = s === 'ok' ? 'drive' : 'pc'; PR.estado.pasta = s === 'ok' ? 'Painel de Reels' : null; }
+    PR.mudou();
+  }
 
   /* ---------- Janela de cada serviço ---------- */
   function abrir(k, aoSair) {
@@ -25,13 +25,14 @@
     const c = $('.cx', d);
     let ocupado = false;
 
-    const pastas = () => `<fieldset class="campo"><legend class="rotulo">Onde ficam suas referências?</legend><div class="opcoes" style="margin-top:7px">${PASTAS.map((p) => `<button type="button" class="opcao cx-pasta" data-p="${p}" aria-pressed="${PR.estado.pasta === p}">${icone('pasta')}<strong>${p}</strong></button>`).join('')}</div></fieldset>`;
+    const USO = ['Solte aqui vídeos que você gostou.', 'Mande suas gravações para cá.', 'O que você aprova aparece aqui para baixar.'];
+    const pastas = () => `<p class="apoio">O painel criou estas pastas em “Painel de Reels”, no seu Drive:</p><ul class="cx-pastas">${PR.PASTAS.map((p, i) => `<li>${icone('pasta')}<div><strong>${p}</strong><small>${USO[i]}</small></div></li>`).join('')}</ul>`;
 
     function pintar(foco) {
       const s = PR.estado.conexoes[k];
       const topo = `<div class="cx-topo"><span class="cx-ic">${icone(sv.icone)}</span><div><h2>${sv.nome}</h2>${estado(k)}</div></div>${s === 'erro' ? `<p class="msg-erro cx-erro">${icone('alerta')}<span>${PR.estado.motivos[k] === 'chave' ? 'Essa chave não funcionou. Confira se copiou inteira, ou crie outra.' : ERROS[k]}</span></p>` : ''}`;
       if (s === 'ok') {
-        c.innerHTML = `${topo}${k === 'drive' ? pastas() : `<p class="apoio">${k === 'claude' ? 'Seu Claude está pronto para escrever e montar vídeos.' : k === 'instagram' ? `Conta @${esc(PR.estado.marca.arroba || 'sua.marca')} pronta para postar.` : 'A chave passou no teste e está pronta para uso.'}</p>`}<div class="bts">${k === 'drive' && PR.estado.pasta ? '<button type="button" class="bt bt-vai" data-a="fechar">Pronto</button>' : ''}<button type="button" class="bt" data-a="retestar">Testar</button><button type="button" class="bt bt-nu bt-perigo" data-a="desligar">Desconectar</button></div>`;
+        c.innerHTML = `${topo}${k === 'drive' ? pastas() : `<p class="apoio">${k === 'claude' ? 'Seu Claude está pronto para escrever e montar vídeos.' : k === 'instagram' ? `Conta @${esc(PR.estado.marca.arroba || 'sua.marca')} conectada: postagem, métricas e comentários. O painel nunca manda mensagem sozinho.` : 'A chave passou no teste e está pronta para uso.'}</p>`}<div class="bts">${k === 'drive' ? '<button type="button" class="bt bt-vai" data-a="fechar">Pronto</button>' : ''}<button type="button" class="bt" data-a="retestar">Testar</button><button type="button" class="bt bt-nu bt-perigo" data-a="desligar">Desconectar</button></div>`;
       } else if (sv.tipo === 'conta') {
         c.innerHTML = `${topo}<ol class="cx-passos">${PASSOS[k].map((p, i) => `<li><b>${i + 1}</b><span>${p}</span></li>`).join('')}</ol><button type="button" class="bt bt-vai" data-a="conta">${k === 'claude' ? 'Conectar meu Claude' : `${s === 'erro' ? 'Reconectar' : 'Conectar'} ${sv.nome}`}</button><p class="dica">Simulado: nenhuma conta é aberta neste protótipo.</p>`;
       } else {
@@ -49,7 +50,6 @@
       const b = e.target.closest('button');
       if (!b || ocupado) return;
       const campo = $('#cx-chave', c), a = b.dataset.a;
-      if (b.dataset.p) { PR.estado.pasta = b.dataset.p; PR.mudou(); $$('.cx-pasta', c).forEach((x) => x.setAttribute('aria-pressed', x === b)); if (!$('[data-a=fechar]', c)) pintar(true); return; }
       if (b.dataset.ex) { campo.value = b.dataset.ex; $('#cx-msg', c).innerHTML = ''; campo.removeAttribute('aria-invalid'); $('[data-a=testar]', c).focus(); return; }
       if (a === 'fechar') return d.fechar();
       if (a === 'olho') { const v = campo.type === 'password'; campo.type = v ? 'text' : 'password'; b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? 'Esconder a chave' : 'Mostrar a chave'); return; }
@@ -108,11 +108,11 @@
     titulo: 'Conexões e ajustes',
     desenhar(r, q) {
       const S = PR.estado, n = Object.values(S.conexoes).filter((x) => x === 'ok').length;
-      r.append(el('<header class="tela-topo"><div><h1>Conexões</h1><p class="apoio">Ligue suas próprias contas. Só o Claude é obrigatório para criar vídeos.</p></div></header>'));
-      const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-luz data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'drive' && S.pasta ? 'Pasta: ' + esc(S.pasta) : sv.papel}</small></span>${estado(k)}</button>`; };
+      r.append(el('<header class="tela-topo"><div><h1>Conexões</h1><p class="apoio">Ligue suas próprias contas. Só o Claude é obrigatório. O Instagram é opcional.</p></div></header>'));
+      const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'drive' && S.pasta ? '3 pastas criadas' : sv.papel}</small></span>${estado(k)}</button>`; };
       const mapa = el(`<section class="cx-mapa" aria-label="Serviços"><svg class="cabos" aria-hidden="true"></svg>
         <div class="cx-lado"><h2>Contas</h2>${LADOS[0].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div>
-        <div class="cx-hub"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="14" width="28" height="17" rx="3" fill="#FFC9B4"/><g class="braco"><rect x="3" y="7" width="28" height="7" rx="1.500" fill="#fff"/><path d="m9 7-3 7M17 7l-3 7M25 7l-3 7" stroke="#5A4DB4" stroke-width="2.600"/></g></svg><b class="nums">${n} de 6</b><span>ligados</span></div>
+        <div class="cx-hub">${PR.LOGO}<b class="nums">${n} de 6</b><span>ligados</span></div>
         <div class="cx-lado"><h2>Chaves</h2>${LADOS[1].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div></section>`);
       r.append(mapa);
       const sair = () => { if (PR.rota().id !== 'conexoes') return; if (PR.rota().q.has('abrir')) history.replaceState(null, '', '#/conexoes'); PR.redesenhar(); };
@@ -121,16 +121,14 @@
       const aj = el(`<section class="aj" aria-labelledby="t-aj"><h2 id="t-aj">Ajustes</h2><div class="aj-g">
         <div class="cartao aj-c"><h3>Produção</h3>
           <div class="aj-l"><span><strong>Vídeos por dia</strong><small id="aj-h">${PR.horarios(S.porDia).join(', ')}</small></span><input type="range" min="1" max="8" value="${S.porDia}" aria-label="Vídeos por dia" id="aj-dia"><output>${S.porDia}</output></div>
-          <div class="aj-l"><span><strong>Guardar vídeos em</strong><small>${S.conexoes.drive === 'ok' ? 'Você escolhe onde ficam.' : 'Conecte o Drive para usar a nuvem.'}</small></span>${PR.segmentos('guardar', [['pc', 'Neste PC'], ['drive', 'Google Drive']], S.guardar, 'Guardar vídeos em')}</div></div>
+          <div class="aj-l"><span><strong>Vídeos prontos vão para</strong><small>${S.conexoes.drive === 'ok' ? 'No Drive, ficam na pasta Vídeos prontos.' : 'Conecte o Drive para baixar no celular.'}</small></span>${PR.segmentos('guardar', [['pc', 'Neste PC'], ['drive', 'Google Drive']], S.guardar, 'Guardar vídeos em')}</div></div>
         <div class="cartao aj-c"><h3>Aparência</h3>
-          <div class="aj-l"><span><strong>Céu</strong><small>De dia ou de noite</small></span><button type="button" class="bt bt-mini" id="aj-tema">${S.tema === 'claro' ? 'Mudar para noite' : 'Mudar para dia'}</button></div>
-          <label class="chaveta"><span><strong>Movimento</strong><small>Celulares flutuando e efeitos do mouse</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label></div>
+          <label class="chaveta"><span><strong>Movimento</strong><small>Prévias tocando e transições</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label></div>
         <div class="cartao aj-c aj-lic"><div><h3>Sua licença</h3><p><span class="estado estado-ok">${icone('check')}Ativa</span></p><p class="apoio">Compra única, sem mensalidade. Os serviços que você conecta cobram à parte, na sua conta.</p></div><button type="button" class="bt" id="aj-sair">${icone('sair')}Sair da conta</button></div>
       </div></section>`);
       r.append(aj);
       $('#aj-dia', aj).addEventListener('input', (e) => { S.porDia = +e.target.value; $('output', aj).textContent = S.porDia; $('#aj-h', aj).textContent = PR.horarios(S.porDia).join(', '); PR.salvar(); });
       $$('[data-seg=guardar] input', aj).forEach((i) => i.addEventListener('change', () => { if (i.value === 'drive' && S.conexoes.drive !== 'ok') { $('[data-seg=guardar] input[value=pc]', aj).checked = true; PR.avisar('Conecte o Google Drive primeiro.', { tipo: 'erro', acao: 'Conectar', aoAgir: () => abrir('drive', sair) }); return; } S.guardar = i.value; PR.salvar(); }));
-      $('#aj-tema', aj).addEventListener('click', (e) => { PR.trocarTema(e); setTimeout(() => { const b = $('#aj-tema'); if (b) b.textContent = S.tema === 'claro' ? 'Mudar para noite' : 'Mudar para dia'; }, 80); });
       $('#aj-mov', aj).addEventListener('change', (e) => { S.movimento = e.target.checked; PR.aplicarMovimento(); PR.salvar(); });
       $('#aj-sair', aj).addEventListener('click', () => { S.logado = false; PR.salvar(); history.replaceState(null, '', location.pathname); PR.mostrar(); });
 

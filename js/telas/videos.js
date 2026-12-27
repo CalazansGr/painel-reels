@@ -1,4 +1,4 @@
-/* Meus vídeos: agenda em colunas por dia, quadro por etapa e a janela de cada vídeo. */
+/* Meus vídeos: agenda em colunas por dia, quadro por etapa, pastas do Drive e a janela de cada vídeo. */
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR;
@@ -27,18 +27,6 @@
     PR.estado.videos.splice(i, 1); PR.mudou(); PR.redesenhar();
     PR.avisar(`“${v.titulo}” excluído.`, { acao: 'Desfazer', ms: 7000, aoAgir: () => { PR.estado.videos.splice(i, 0, v); PR.mudou(); PR.redesenhar(); } });
   }
-  /* Baixa de verdade a capa desenhada na prévia; o vídeo em si é simulado */
-  PR.baixarVideo = async (bt, v) => {
-    await PR.ocupar(bt, 'Baixando…', async () => {
-      const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-      PR.desenharCena(c.getContext('2d'), 1080, 1920, 1.1, v);
-      await PR.espera(600);
-      const a = document.createElement('a');
-      a.download = `capa-${v.titulo.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.png`;
-      a.href = c.toDataURL('image/png'); a.click();
-    });
-    PR.avisar('Capa baixada. No produto final, vem o vídeo completo.');
-  };
 
   /* ---------- Janela do vídeo ---------- */
   function abrir(v) {
@@ -47,7 +35,7 @@
     if (v.estado === 'ideia') acoes = `<button class="bt bt-vai" data-a="produzir">${icone('criar')}Produzir vídeo</button><a class="bt" href="#/criar?de=${v.id}">Editar</a>`;
     if (v.estado === 'produzindo') { meio = `<div class="jv-prod"><strong>Seu Claude está trabalhando</strong>${pct(v)}</div>`; acoes = '<button class="bt" data-a="parar">Parar e voltar para ideia</button>'; }
     if (v.estado === 'aprovar') {
-      meio = `${HTML_HORA}<p class="dica">${insta === 'ok' ? 'O painel posta sozinho nesse horário.' : 'Sem Instagram conectado, você baixa e posta. O horário serve de lembrete.'}</p>`;
+      meio = `${HTML_HORA}<p class="dica">${insta === 'ok' ? 'O painel posta sozinho nesse horário.' : 'Sem Instagram conectado, o vídeo vai para a pasta Vídeos prontos e você posta. O horário serve de lembrete.'}</p>`;
       acoes = `<button class="bt bt-vai" data-a="aprovar">${icone('check')}Aprovar e agendar</button><button class="bt" data-a="ajuste">Pedir ajuste</button>`;
     }
     if (v.estado === 'agendado') {
@@ -56,11 +44,11 @@
         : `<button class="bt" data-a="mudar">Salvar horário</button><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`;
     }
     if (v.estado === 'publicado') {
-      meio = v.m ? `<dl class="jv-num">${[['Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['DMs', v.m.dms]].map(([a, b]) => `<div><dt>${a}</dt><dd>${PR.num(b)}</dd></div>`).join('')}</dl>` : '<p class="apoio">Os números aparecem algumas horas depois da postagem.</p>';
+      meio = v.m ? `<dl class="jv-num">${[['Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['Comentários', v.m.comentarios]].map(([a, b]) => `<div><dt>${a}</dt><dd>${PR.num(b)}</dd></div>`).join('')}</dl>` : '<p class="apoio">Os números aparecem algumas horas depois da postagem.</p>';
       acoes = `<a class="bt" href="#/criar?de=${v.id}">${icone('criar')}Fazer outro parecido</a><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`;
     }
     const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info">
-      <h2>${esc(v.titulo)}</h2><p class="apoio">${PR.nomeEstilo(v.estilo)}${v.dia ? `, ${quando(v)}` : ''}</p>
+      <h2>${esc(v.titulo)}</h2><p class="apoio">${PR.nomeEstilo(v)}${v.dia ? `, ${quando(v)}` : ''}</p>
       <ol class="jv-trilho" aria-label="Etapa: ${PR.nomeEstado(v.estado)}">${PR.ESTADOS.map(([, n], i) => `<li class="${i < pos ? 'foi' : ''} ${i === pos ? 'aqui' : ''}"><i></i><span>${n}</span></li>`).join('')}</ol>
       <blockquote>“${esc(v.fala)}”</blockquote>${meio}<div class="jv-ajuste" hidden><div class="campo"><label for="jv-aj">O que mudar?</label><textarea class="entrada" id="jv-aj" rows="3" placeholder="Ex.: deixar a abertura mais rápida"></textarea></div><div class="bts"><button class="bt bt-vai" data-a="enviar-ajuste">Enviar ajuste</button><button class="bt bt-nu" data-a="cancelar-ajuste">Cancelar</button></div></div>
       <div class="bts jv-acoes">${acoes}${v.estado !== 'publicado' ? `<button class="bt bt-nu bt-perigo jv-exc" data-a="excluir">${icone('lixo')}Excluir</button>` : ''}</div></div></div>`,
@@ -84,12 +72,12 @@
       if (a === 'produzir') produzir(v);
       if (a === 'parar') { v.estado = 'ideia'; delete v.pct; PR.mudou(); PR.redesenhar(); }
       if (a === 'excluir') excluir(v);
-      if (q) { const r = b.getBoundingClientRect(); agendar(v, q.dia, q.hora); if (a === 'aprovar') PR.confete(r.left + r.width / 2, r.top); }
+      if (q) { agendar(v, q.dia, q.hora); }
     });
   }
 
   /* ---------- Quadro ---------- */
-  const cartao = (v) => `<li><button type="button" class="vid ${v.falhou ? 'falhou' : ''}" data-v="${v.id}" data-anima ${v.estado === 'publicado' || v.estado === 'produzindo' ? '' : 'draggable="true"'}><canvas data-mini="${v.id}"></canvas><span class="vid-t"><strong>${esc(v.titulo)}</strong>${v.estado === 'produzindo' ? pct(v) : `<small>${v.falhou ? icone('alerta') + 'Não foi postado' : v.dia ? quando(v) : PR.nomeEstilo(v.estilo)}</small>`}</span></button></li>`;
+  const cartao = (v) => `<li><button type="button" class="vid ${v.falhou ? 'falhou' : ''}" data-v="${v.id}" data-anima ${v.estado === 'publicado' || v.estado === 'produzindo' ? '' : 'draggable="true"'}><span data-mini="${v.id}"></span><span class="vid-t"><strong>${esc(v.titulo)}</strong>${v.estado === 'produzindo' ? pct(v) : `<small>${v.falhou ? icone('alerta') + 'Não foi postado' : v.dia ? quando(v) : PR.nomeEstilo(v)}</small>`}</span></button></li>`;
   const DICAS = { ideia: 'Anote ideias e produza quando quiser.', produzindo: 'Nada em produção agora.', aprovar: 'Nenhum vídeo esperando você.', agendado: 'Aprove um vídeo para agendar.', publicado: 'Os vídeos postados aparecem aqui.' };
 
   function quadro(raiz) {
@@ -173,7 +161,7 @@
     const dias = Array.from({ length: 7 }, (_, i) => PR.dia(semana * 7 + i));
     const f = (x, o) => PR.data(x).toLocaleDateString('pt-BR', o).replace('.', '');
     const fila = S.videos.filter((v) => v.falhou || v.estado === 'aprovar').sort((a, b) => !!b.falhou - !!a.falhou), prod = S.videos.filter((v) => v.estado === 'produzindo');
-    const card = (v, naFila) => `<li><button type="button" class="ag-c ${v.falhou ? 'falhou' : ''}" data-v="${v.id}" ${v.estado === 'publicado' ? '' : 'data-leva'} data-anima><canvas data-mini="${v.id}"></canvas><span>${naFila ? '' : `<b class="nums">${v.hora}</b>`}<strong>${esc(v.titulo)}</strong>${v.falhou ? `<small>${icone('alerta')}Não postado</small>` : v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : ''}</span></button></li>`;
+    const card = (v, naFila) => `<li><button type="button" class="ag-c ${v.falhou ? 'falhou' : ''}" data-v="${v.id}" ${v.estado === 'publicado' ? '' : 'data-leva'} data-anima><span data-mini="${v.id}"></span><span>${naFila ? '' : `<b class="nums">${v.hora}</b>`}<strong>${esc(v.titulo)}</strong>${v.falhou ? `<small>${icone('alerta')}Não postado</small>` : v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : ''}</span></button></li>`;
     raiz.append(el(`<div class="ag-topo"><p>${DICA}</p><div class="bts">${semana ? '<button type="button" class="bt bt-mini" data-s="0">Hoje</button>' : ''}<button type="button" class="bt bt-mini" data-s="-1" aria-label="7 dias antes">${icone('voltar')}</button><button type="button" class="bt bt-mini" data-s="1" aria-label="Próximos 7 dias">${icone('avancar')}</button></div></div>`));
     const c = el(`<div class="ag"><section class="ag-fila" aria-label="Sem horário, ${fila.length} vídeos"><h2>Sem horário<span class="nums">${fila.length}</span></h2>
       ${fila.length ? `<ul>${fila.map((v) => card(v, true)).join('')}</ul>` : '<p class="ag-vazio">Tudo agendado. Vídeos prontos aparecem aqui.</p>'}
@@ -194,7 +182,7 @@
     $$('[data-v]', c).forEach((b) => b.addEventListener('click', () => abrir(achar(b.dataset.v))));
     $$('[data-livre]', c).forEach((b) => b.addEventListener('click', () => {
       const [dia, hora] = b.dataset.livre.split('|'), prontos = S.videos.filter((v) => v.estado === 'aprovar');
-      const d = PR.janela(`<h2>O que postar ${PR.dataCurta(dia)}, ${hora}?</h2>${prontos.length ? `<div class="opcoes">${prontos.map((v) => `<button type="button" class="opcao opcao-v" data-v="${v.id}" data-anima><canvas data-mini="${v.id}"></canvas><div><strong>${esc(v.titulo)}</strong><span>${PR.nomeEstilo(v.estilo)}</span></div></button>`).join('')}</div><p class="dica">Escolher aqui já aprova o vídeo.</p>` : '<p class="apoio">Nenhum vídeo pronto para aprovar agora.</p>'}<div class="bts"><a class="bt" href="#/criar">${icone('criar')}Criar um novo</a></div>`, { rotulo: 'Escolher vídeo' });
+      const d = PR.janela(`<h2>O que postar ${PR.dataCurta(dia)}, ${hora}?</h2>${prontos.length ? `<div class="opcoes">${prontos.map((v) => `<button type="button" class="opcao opcao-v" data-v="${v.id}" data-anima><span data-mini="${v.id}"></span><div><strong>${esc(v.titulo)}</strong><span>${PR.nomeEstilo(v)}</span></div></button>`).join('')}</div><p class="dica">Escolher aqui já aprova o vídeo.</p>` : '<p class="apoio">Nenhum vídeo pronto para aprovar agora.</p>'}<div class="bts"><a class="bt" href="#/criar">${icone('criar')}Criar um novo</a></div>`, { rotulo: 'Escolher vídeo' });
       PR.miniaturas(d, achar);
       $$('[data-v]', d).forEach((x) => x.addEventListener('click', () => { d.fechar(); agendar(achar(x.dataset.v), dia, hora); }));
     }));
@@ -211,15 +199,30 @@
     });
   }
 
+  /* ---------- Pastas: o que está no Drive ---------- */
+  const PRONTO = { agendado: 'Aprovado', publicado: 'Postado' };
+  function pastas(raiz) {
+    const S = PR.estado, ligado = S.conexoes.drive === 'ok', prontos = S.videos.filter((v) => PRONTO[v.estado] && v.clipe), brutos = S.videos.length ? PR.GRAVACOES : [];
+    const vazio = (t) => `<p class="ag-vazio">${t}</p>`;
+    raiz.append(el(`<div class="ps">${ligado ? '' : '<p class="ps-aviso">Seu Drive ainda não está ligado, então estas pastas estão só neste computador. <a href="#/conexoes?abrir=drive">Conectar o Drive</a></p>'}
+      <section aria-labelledby="t-br"><div class="linha-t"><h2 id="t-br">${icone('pasta')}Vídeos brutos</h2><span class="dica">Grave no celular e mande para esta pasta. A IA pega daqui.</span></div>
+        ${brutos.length ? `<ul class="ps-l">${brutos.map((g) => `<li data-anima><span data-mini="${g.id}"></span><div><strong>${esc(g.nome)}</strong><small class="nums">0:${String(g.dur).padStart(2, '0')}</small></div><a class="bt bt-mini" href="#/criar?gravacao=${g.formato}">Editar</a></li>`).join('')}</ul>` : vazio('Nenhuma gravação ainda.')}</section>
+      <section aria-labelledby="t-pr"><div class="linha-t"><h2 id="t-pr">${icone('pasta')}Vídeos prontos</h2><span class="dica">${S.conexoes.instagram === 'ok' ? 'Cópia de tudo que você aprovou.' : 'Abra esta pasta no celular, baixe e poste.'}</span></div>
+        ${prontos.length ? `<ul class="ps-l">${prontos.map((v) => `<li data-anima><span data-mini="${v.id}"></span><div><strong>${esc(v.titulo)}</strong><small>${PRONTO[v.estado]}, ${quando(v)}</small></div><button type="button" class="bt bt-mini" data-b="${v.id}">${icone('baixar')}Baixar</button></li>`).join('')}</ul>` : vazio('Os vídeos que você aprovar aparecem aqui.')}</section></div>`));
+    PR.miniaturas(raiz, (id) => achar(id) || PR.GRAVACOES.find((g) => g.id === id));
+    $$('[data-b]', raiz).forEach((b) => b.addEventListener('click', () => PR.baixarVideo(b, achar(b.dataset.b))));
+  }
+
   PR.telas.videos = {
     titulo: 'Meus vídeos',
     desenhar(r, q) {
       const S = PR.estado;
-      r.append(el(`<header class="tela-topo"><div><h1>Meus vídeos <em>${new Date().toLocaleDateString('pt-BR', { month: 'long' })}</em></h1></div><div class="vd-ctrl"><div class="vd-dia"><span id="rot-dia">Vídeos por dia</span><div class="passo-n" role="group" aria-labelledby="rot-dia"><button type="button" data-n="-1" aria-label="Menos um por dia" ${S.porDia <= 1 ? 'disabled' : ''}>${icone('menos')}</button><output aria-live="polite">${S.porDia}</output><button type="button" data-n="1" aria-label="Mais um por dia" ${S.porDia >= 8 ? 'disabled' : ''}>${icone('adicionar')}</button></div></div>${PR.segmentos('ver', [['agenda', 'Agenda', 'calendario'], ['etapas', 'Etapas', 'videos']], ver, 'Como ver')}</div></header>`));
+      if (['agenda', 'etapas', 'pastas'].includes(q.get('ver'))) { ver = q.get('ver'); history.replaceState(null, '', '#/videos'); }
+      r.append(el(`<header class="tela-topo"><div><h1>Meus vídeos <em>${new Date().toLocaleDateString('pt-BR', { month: 'long' })}</em></h1></div><div class="vd-ctrl"><div class="vd-dia"><span id="rot-dia">Vídeos por dia</span><div class="passo-n" role="group" aria-labelledby="rot-dia"><button type="button" data-n="-1" aria-label="Menos um por dia" ${S.porDia <= 1 ? 'disabled' : ''}>${icone('menos')}</button><output aria-live="polite">${S.porDia}</output><button type="button" data-n="1" aria-label="Mais um por dia" ${S.porDia >= 8 ? 'disabled' : ''}>${icone('adicionar')}</button></div></div>${PR.segmentos('ver', [['agenda', 'Agenda', 'calendario'], ['etapas', 'Etapas', 'videos'], ['pastas', 'Pastas', 'pasta']], ver, 'Como ver')}</div></header>`));
       const corpo = el('<div></div>');
       r.append(corpo);
-      ver === 'etapas' ? quadro(corpo) : agenda(corpo);
-      $$('[data-seg=ver] input', r).forEach((i) => i.addEventListener('change', () => { ver = i.value; PR.redesenhar(); PR.nascer($('.ag, .qd')); $(`[data-seg=ver] input[value=${ver}]`).focus(); }));
+      ({ agenda, etapas: quadro, pastas })[ver](corpo);
+      $$('[data-seg=ver] input', r).forEach((i) => i.addEventListener('change', () => { ver = i.value; PR.redesenhar(); PR.nascer($('.ag, .qd, .ps')); $(`[data-seg=ver] input[value=${ver}]`).focus(); }));
       $$('[data-n]', r).forEach((b) => b.addEventListener('click', () => { S.porDia = PR.limitar(S.porDia + +b.dataset.n, 1, 8); PR.salvar(); PR.redesenhar(); const n = $(`[data-n="${b.dataset.n}"]`); n && !n.disabled && n.focus(); if (ver === 'etapas') PR.avisar(`${S.porDia} ${S.porDia === 1 ? 'horário' : 'horários'} por dia: ${PR.horarios(S.porDia).join(', ')}.`); }));
       const alvo = q.get('abrir') && achar(q.get('abrir'));
       if (alvo) setTimeout(() => { if (!$('dialog[open]')) abrir(alvo); }, 80);
