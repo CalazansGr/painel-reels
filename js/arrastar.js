@@ -12,7 +12,7 @@ PR.arrastavel = (raiz, { itens, alvo, soltar, rotulo, trilho }) => {
 
   function pegar() {
     const r = s.it.getBoundingClientRect(), g = s.it.cloneNode(true);
-    PR.$$('canvas', g).forEach((c, i) => { const o = PR.$$('canvas', s.it)[i]; c.width = o.width; c.height = o.height; o.width && c.getContext('2d').drawImage(o, 0, 0); });
+    PR.$$('video', g).forEach((x) => x.remove());
     g.removeAttribute('data-v'); g.setAttribute('aria-hidden', 'true'); g.classList.add('fantasma'); g.style.width = r.width + 'px';
     const dica = PR.el('<em class="fantasma-d"></em>');
     g.append(dica); document.body.append(g);

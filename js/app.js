@@ -6,16 +6,17 @@
   /* Navegação em grupos pequenos (Miller) e na ordem do trabalho */
   const MENU = [
     ['', [['inicio', 'Início', 'inicio']]],
-    ['Produzir', [['baixar', 'Baixar referência', 'baixar'], ['criar', 'Criar vídeo', 'criar'], ['videos', 'Meus vídeos', 'videos']]],
+    ['Produzir', [['referencias', 'Referências', 'salvar'], ['criar', 'Criar vídeo', 'criar'], ['videos', 'Meus vídeos', 'videos']]],
     ['Publicar', [['instagram', 'Instagram', 'instagram']]],
     ['Configurar', [['conexoes', 'Conexões e ajustes', 'conexoes'], ['docs', 'Guia', 'docs']]]
   ];
-  const CURTO = { inicio: 'Início', baixar: 'Baixar', criar: 'Criar', videos: 'Vídeos' };
+  const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Vídeos' };
   let atual = null, limpar = null;
 
   PR.rota = () => {
     const [cam, q] = location.hash.replace(/^#\/?/, '').split('?');
-    return { id: PR.telas[cam] ? cam : 'inicio', q: new URLSearchParams(q || '') };
+    const id = cam === 'baixar' ? 'referencias' : cam; /* endereço antigo */
+    return { id: PR.telas[id] ? id : 'inicio', q: new URLSearchParams(q || '') };
   };
   PR.ir = (hash) => { if (location.hash === hash) desenhar(); else location.hash = hash; };
 
@@ -29,7 +30,7 @@
     const item = ([id, nome, ic]) => `<a href="#/${id}" class="nav-item" ${id === aqui ? 'aria-current="page"' : ''}>${icone(ic)}<span>${nome}</span>${selo(id)}</a>`;
     $('#nav').innerHTML = MENU.map(([g, is]) => `<div class="nav-grupo">${g ? `<p>${g}</p>` : ''}${is.map(item).join('')}</div>`).join('');
     const extra = ['instagram', 'conexoes', 'docs'].includes(aqui);
-    $('#nav-baixo').innerHTML = ['inicio', 'baixar', 'criar', 'videos'].map((id) => { const i = MENU.flatMap((g) => g[1]).find((x) => x[0] === id); return `<a href="#/${id}" class="${id === 'criar' ? 'destaque' : ''}" ${id === aqui ? 'aria-current="page"' : ''}>${icone(i[2])}<span>${CURTO[id]}</span>${selo(id)}</a>`; }).join('') + `<button type="button" id="mais" ${extra ? 'aria-current="page"' : ''}>${icone('mais')}<span>Mais</span>${selo('conexoes')}</button>`;
+    $('#nav-baixo').innerHTML = ['inicio', 'referencias', 'criar', 'videos'].map((id) => { const i = MENU.flatMap((g) => g[1]).find((x) => x[0] === id); return `<a href="#/${id}" class="${id === 'criar' ? 'destaque' : ''}" ${id === aqui ? 'aria-current="page"' : ''}>${icone(i[2])}<span>${CURTO[id]}</span>${selo(id)}</a>`; }).join('') + `<button type="button" id="mais" ${extra ? 'aria-current="page"' : ''}>${icone('mais')}<span>Mais</span>${selo('conexoes')}</button>`;
     $('#mais').addEventListener('click', () => {
       const d = PR.janela(`<h2>Mais</h2><div class="lista-mais">${[...MENU[2][1], ...MENU[3][1]].map(item).join('')}</div>`, { rotulo: 'Mais telas', classe: 'folha' });
       $$('a', d).forEach((a) => a.addEventListener('click', () => PR.fecharJanelas()));
@@ -53,7 +54,7 @@
   function desenhar() {
     const { id, q } = PR.rota(), tela = PR.telas[id], main = $('#conteudo');
     const troca = id !== atual;
-    if (troca) { PR.fecharJanelas(); $('#dica') && ($('#dica').hidden = true); }
+    if (troca) { PR.fecharJanelas(); }
     limpar && limpar();
     const rolou = scrollY;
     main.innerHTML = '';
@@ -63,7 +64,6 @@
     document.title = `${tela.titulo} · Painel de Reels`;
     PR.desenharMenu();
     PR.desenharProblemas();
-    PR.lerImas();
     if (troca) PR.nascer(raiz);
     if (troca) { scrollTo(0, 0); if (atual !== null) main.focus({ preventScroll: true }); } else scrollTo(0, rolou);
     atual = id;
@@ -71,18 +71,13 @@
   /* Redesenha a tela aberta sem perder a rolagem */
   PR.redesenhar = () => desenhar();
 
-  PR.desenharTema = () => {
-    const claro = PR.estado.tema === 'claro';
-    $$('[data-tema-bt]').forEach((b) => { b.innerHTML = icone(claro ? 'lua' : 'sol'); b.setAttribute('aria-label', claro ? 'Mudar para noite' : 'Mudar para dia'); b.title = b.getAttribute('aria-label'); });
-  };
-
   /* ---------- Demonstração: deixa ver qualquer estado sem depender de serviço real ---------- */
   function abrirDemo() {
-    const ops = [['novo', 'Comprador novo', 'Acabou de instalar, nada conectado e nenhum vídeo.'], ['configurando', 'No meio da configuração', 'Claude e Drive ligados, faltam voz e Instagram.'], ['pronto', 'Tudo funcionando', 'Todas as conexões importantes ligadas.'], ['problemas', 'Com problemas', 'Crédito acabou, Instagram caiu e um vídeo não saiu.']];
+    const ops = [['novo', 'Comprador novo', 'Acabou de instalar, nada conectado e nenhum vídeo.'], ['configurando', 'No meio da configuração', 'Claude e Drive ligados, falta a voz. Instagram não conectado.'], ['pronto', 'Tudo funcionando', 'Tudo ligado, com o Instagram também.'], ['problemas', 'Com problemas', 'Crédito acabou, Instagram caiu e um vídeo não saiu.']];
     const d = PR.janela(`<h2>Demonstração</h2><p class="apoio">Este painel é um protótipo. Escolha uma situação para ver como ele se comporta. Isso troca os dados de exemplo.</p><div class="opcoes">${ops.map(([id, t, s]) => `<button type="button" class="opcao" data-c="${id}" aria-pressed="${PR.estado.cenario === id}"><strong>${t}</strong><span>${s}</span></button>`).join('')}</div>`, { rotulo: 'Demonstração' });
     $$('.opcao', d).forEach((b) => b.addEventListener('click', () => {
-      const { tema, movimento } = PR.estado;
-      PR.estado = Object.assign(PR.cenario(b.dataset.c), { tema, movimento });
+      const { movimento } = PR.estado;
+      PR.estado = Object.assign(PR.cenario(b.dataset.c), { movimento });
       PR.salvar(); PR.fecharJanelas(); PR.ir('#/inicio');
       PR.avisar(`Situação: ${b.querySelector('strong').textContent}.`);
     }));
@@ -113,14 +108,10 @@
     $('#app').hidden = !dentro;
     limpar && limpar(); limpar = null; atual = null;
     if (dentro) { $('#login').innerHTML = ''; desenhar(); } else PR.desenharLogin($('#login'));
-    PR.lerImas();
   };
 
   PR.carregar();
-  document.documentElement.dataset.tema = PR.estado.tema;
   PR.aplicarMovimento();
-  PR.desenharTema();
-  $$('[data-tema-bt]').forEach((b) => b.addEventListener('click', PR.trocarTema));
   $$('[data-demo]').forEach((b) => b.addEventListener('click', abrirDemo));
   addEventListener('hashchange', () => PR.estado.logado && desenhar());
   PR.mostrar();

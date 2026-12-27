@@ -37,8 +37,6 @@ window.PR = { telas: {} };
     x: '<path d="M6 6l12 12M18 6 6 18"/>',
     play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>',
     pause: '<path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="3"/>',
-    sol: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
-    lua: '<path d="M19.500 14A8 8 0 0 1 10 4.500a8 8 0 1 0 9.500 9.500z"/>',
     seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     voltar: '<path d="m14.500 6-6 6 6 6"/>',
     avancar: '<path d="m9.500 6 6 6-6 6"/>',
@@ -62,13 +60,25 @@ window.PR = { telas: {} };
     lixo: '<path d="M4.500 7h15M9 7V4h6v3M6.500 7l1 13h9l1-13"/>',
     marca: '<circle cx="12" cy="8.500" r="4"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
+    som: '<path d="M4 9.5v5h3.5l4.500 4v-13l-4.500 4z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/>',
+    mudo: '<path d="M4 9.5v5h3.5l4.500 4v-13l-4.500 4z"/><path d="m16 9.500 5 5M21 9.500l-5 5"/>',
+    onda: '<path d="M4 10v4M8 6.500v11M12 9v6M16 4.500v15M20 10v4"/>',
+    legenda: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M7 14.500h4M14 14.500h3M7 11h2M12 11h5"/>',
+    filme: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M10 9.500v5l4.500-2.500z"/>',
+    musica: '<circle cx="7" cy="17.500" r="2.500"/><circle cx="17" cy="15.500" r="2.500"/><path d="M9.500 17.500V6.500l10-2v11"/>',
+    camada: '<path d="m12 4 8.500 4.500L12 13 3.500 8.500z"/><path d="m3.500 13 8.500 4.500 8.500-4.500"/>',
+    jornal: '<path d="M4 5h13v14H5.500A1.500 1.500 0 0 1 4 17.500z"/><path d="M17 9h3v8.500a1.500 1.500 0 0 1-3 0M7 8.500h7M7 12h7M7 15.500h4"/>',
+    tesoura: '<circle cx="6.500" cy="7" r="2.500"/><circle cx="6.500" cy="17" r="2.500"/><path d="M8.700 8.300 20 16M8.700 15.700 20 8"/>',
+    celular: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>',
     salvar: '<path d="M6.500 4h11v16.500L12 16l-5.500 4.500z"/>',
     varinha: '<path d="m4 20 11-11M13 7l4 4"/><path d="M18.500 3v4M16.500 5h4M7 4v3M5.500 5.500h3M19 14v3M17.500 15.500h3"/>'
   };
   PR.icone = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;
 
+  PR.LOGO = '<svg class="marca-l" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#FF6A1A"/><path d="M8 11h9M8 16h16M8 21h12" stroke="#160700" stroke-width="2.600" stroke-linecap="round"/><path d="M21 7.500v6" stroke="#160700" stroke-width="2.600" stroke-linecap="round"/></svg>';
+
   /* ---------- Estado (guardado no navegador, sem nenhuma chave) ---------- */
-  const GAVETA = 'painel-reels:v1';
+  const GAVETA = 'painel-reels:v2';
   let agendado;
   PR.salvar = () => {
     clearTimeout(agendado);
@@ -79,7 +89,6 @@ window.PR = { telas: {} };
   PR.carregar = () => {
     let salvo = null;
     try { salvo = JSON.parse(localStorage.getItem(GAVETA)); } catch (e) { /* ignora estado corrompido */ }
-    if (salvo && !salvo.ceu) salvo.tema = 'claro'; /* quem já usava a versão anterior começa vendo o céu de dia */
     PR.estado = Object.assign(PR.cenario('configurando'), { logado: false }, salvo || {});
   };
 

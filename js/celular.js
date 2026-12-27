@@ -1,16 +1,16 @@
-/* Mockup de celular em CSS. Sem vídeo, a tela mostra um pedaço de céu esperando o conteúdo.
+/* Mockup de celular em CSS. Sem vídeo, a tela fica apagada com um recado.
    A "ilha" no topo mostra o que o painel está fazendo. */
 (function () {
   'use strict';
 
-  PR.celular = ({ video = null, largura = 280, tocar = true, app = true, flutua = true, inclina = true, vazio = 'Seu vídeo entra aqui', conteudo = '' } = {}) => {
+  PR.celular = ({ video = null, largura = 280, tocar = true, app = true, inclina = true, vazio = 'Seu vídeo entra aqui', conteudo = '' } = {}) => {
     const raiz = PR.el(`
-      <div class="cel ${flutua ? 'cel-flutua' : ''}" style="--w:${largura}px">
-        <div class="cel-corpo" ${inclina ? 'data-tilt="9"' : ''}>
+      <div class="cel" style="--w:${largura}px">
+        <div class="cel-corpo" ${inclina ? 'data-tilt="7"' : ''}>
           <i class="cel-bt cel-bt1"></i><i class="cel-bt cel-bt2"></i><i class="cel-bt cel-bt3"></i><i class="cel-bt cel-bt4"></i>
           <div class="cel-tela">
-            <div class="cel-ceu"><i></i><i></i><i></i><i></i><i></i><span>${PR.esc(vazio)}</span></div>
-            <canvas aria-hidden="true"></canvas>
+            <div class="cel-vazia">${PR.icone('filme')}<span>${PR.esc(vazio)}</span></div>
+            <video tabindex="-1" aria-hidden="true"></video>
             <button class="cel-toque" type="button" aria-label="Pausar prévia"><span class="cel-play">${PR.icone('play')}</span></button>
             <div class="cel-app" aria-hidden="true">
               <div class="cel-lado">
@@ -24,13 +24,11 @@
             </div>
             <div class="cel-conteudo">${conteudo}</div>
             <div class="cel-ilha" role="status"><span></span><b></b></div>
-            <div class="cel-reflexo"></div>
           </div>
         </div>
-        <div class="cel-sombra"></div>
       </div>`);
 
-    const canvas = PR.$('canvas', raiz), toque = PR.$('.cel-toque', raiz), ilha = PR.$('.cel-ilha', raiz), barra = PR.$('.cel-barra i', raiz);
+    const tela = PR.$('video', raiz), toque = PR.$('.cel-toque', raiz), ilha = PR.$('.cel-ilha', raiz), barra = PR.$('.cel-barra i', raiz);
     let rep = null, tempoIlha;
 
     const estadoToque = () => {
@@ -44,14 +42,16 @@
       get rep() { return rep; },
       definir(v, { reiniciar = true } = {}) {
         const tinha = raiz.classList.contains('com-video');
-        raiz.classList.toggle('com-video', !!v);
-        toque.hidden = !v;
-        if (!v) { rep && rep.pausar(); return api; }
+        const tem = !!(v && v.clipe);
+        raiz.classList.toggle('com-video', tem);
+        toque.hidden = !tem;
+        if (!tem) { rep && rep.pausar(); return api; }
         if (!rep) {
-          rep = PR.reprodutor(canvas, v, { tocar: tocar });
+          rep = PR.reprodutor(tela, v, { tocar });
           rep.aoAndar = (k) => { barra.style.transform = `scaleX(${k})`; api.aoAndar && api.aoAndar(k); };
         } else {
-          rep.trocar(v, !reiniciar);
+          rep.trocar(v);
+          if (reiniciar) rep.t = 0;
           if (!tinha && tocar && PR.mexe()) rep.tocar();
         }
         PR.$('.cel-pe strong', raiz).textContent = '@' + (PR.estado.marca.arroba || 'sua.marca');
@@ -80,7 +80,7 @@
       if (e.detail === 0) { api.alternar(); return; } // teclado
       if (e.detail >= 2) {
         clearTimeout(espera);
-        const r = canvas.getBoundingClientRect();
+        const r = tela.getBoundingClientRect();
         const h = PR.el(`<span class="cel-amei" style="left:${((e.clientX - r.left) / r.width) * 100}%;top:${((e.clientY - r.top) / r.height) * 100}%">${PR.icone('coracao')}</span>`);
         PR.$('.cel-tela', raiz).append(h);
         raiz.classList.add('curtido');
