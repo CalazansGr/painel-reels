@@ -1,71 +1,82 @@
-# Painel de Reels (protótipo)
+# Painel de Reels
 
-Protótipo navegável de um painel de produção de Reels. HTML, CSS e JavaScript puros, sem instalação.
+Protótipo navegável de um painel para produzir Reels com IA. A pessoa mostra vídeos que gostou, grava, vê a IA editar e aprova. HTML, CSS e JavaScript puros: não precisa instalar nem compilar nada.
 
-**Para abrir:** baixe a pasta e dê dois cliques em `index.html`. Clique em "Entrar com Google" (é simulado).
+**Para abrir:** dois cliques em `index.html`.
 
-**Para ver cada situação:** use o botão **Demonstração** (no menu lateral; no celular, no topo). Ele troca os dados de exemplo entre comprador novo, no meio da configuração, tudo funcionando e com problemas.
+O botão **Demonstração** (no menu) troca entre três situações: comprador novo, em uso e com problemas.
 
 ## Telas
 
-| Tela | O que dá para fazer |
+| Tela | O que tem |
 |---|---|
-| Entrar | Login com Google simulado |
-| Início | Ver o que falta configurar, o que espera aprovação, o dia de hoje e o perfil da marca |
-| Baixar referência | Colar um link, acompanhar o download dentro do celular e refazer |
-| Criar vídeo | Do zero ou a partir de uma referência, com prévia ao vivo e 6 estilos |
-| Meus vídeos | Agenda em colunas por dia: arraste o vídeo para outro dia e escolha a hora. Também tem o quadro por etapa, aprovar e pedir ajuste |
-| Instagram | Com conta: resultados, conversas e respostas automáticas. Sem conta: aprovados para baixar |
-| Conexões e ajustes | Ligar cada serviço, testar chaves, escolher a pasta do Drive, preferências |
-| Guia | Passo a passo com itens para riscar, busca e pedido pronto para o Claude Code |
+| Entrada | Login com Google, simulado |
+| Início | Configuração em 4 passos, vídeo esperando aprovação, o dia de hoje e o perfil da marca |
+| **Referências** | A tela principal. Cole um link, diga o que gostou nele e peça um parecido. O painel resume o gosto aprendido e sugere outros |
+| **Criar vídeo** | Cinco formatos. A edição acontece na tela: linha do tempo, cortes em vermelho, legenda e animação entrando passo a passo |
+| Meus vídeos | Agenda por dia (arraste para outro dia e escolha a hora), quadro por etapa e as pastas do Drive |
+| Instagram | Opcional. Com conta: métricas e comentários. Sem conta: baixar da pasta e postar pelo celular |
+| Conexões e ajustes | Cabos ligando cada conta ao painel (os soltos ainda faltam) e preferências |
+| Guia | Passo a passo com busca |
+
+**Formatos:** animação (com seis estilos e as referências da própria pessoa), tela dividida, novelinha, tela dividida com notícia e vídeo com música.
+
+**Pastas no Drive:** `Referências`, `Vídeos brutos` e `Vídeos prontos`. Quem não conecta o Instagram aprova o vídeo, baixa de `Vídeos prontos` no celular e posta.
+
+**Sem mensagem automática:** o painel não responde nem manda DM sozinho, para não arriscar bloqueio da conta.
 
 ## O que é simulado
 
-- Login, download, produção, postagem, DMs, métricas e testes de conexão. Nada sai do navegador.
-- Os vídeos são desenhos animados feitos em canvas por `js/cenas.js`. A prévia reage à fala, ao estilo e a algumas palavras (pão, café, gato, foguete, planta, noite, azul...).
-- O botão Baixar entrega só a capa em PNG.
-- Chaves digitadas não são guardadas. Use as chaves de exemplo da própria tela.
-- O texto do Guia é um rascunho: os menus de cada serviço precisam ser conferidos antes da venda.
+- Login, conexões (Claude, Google Drive, Instagram, ElevenLabs, Voice Studio, Vibi.pro) e teste de chave. Nada sai do navegador, e a chave digitada nunca é guardada.
+- A edição: cada formato mostra um exemplo já pronto. A linha do tempo, os cortes, a troca de frase da legenda e a agulha funcionam de verdade em cima desse exemplo, mas a IA não edita um vídeo novo.
+- Baixar um link: o painel responde com um vídeo de exemplo.
+- Pastas do Drive, postagem, métricas, comentários e a produção em andamento.
+- As manchetes, os nomes e os números são inventados.
 
-O estado fica no `localStorage` do navegador. Trocar de situação em Demonstração restaura os dados.
+É real: baixar o vídeo de exemplo (mp4), arrastar na agenda, e tudo que você muda fica salvo no navegador.
+
+Os vídeos de exemplo são trechos comprimidos de Reels do dono do projeto.
 
 ## Leis de UX e onde estão
 
-| Lei | Onde foi usada |
+| Lei | Onde |
 |---|---|
-| **Fitts** | Ação principal com 56 px de altura, alvos de toque com 44 px, navegação do celular ao alcance do polegar. O botão magnético vai ao encontro do cursor |
-| **Hick** | Um próximo passo em destaque no Início. Janela de vídeo só com as ações da etapa atual. Problemas mostram primeiro o mais urgente |
-| **Miller** | Menu com 7 itens em 4 grupos, 5 passos de configuração, 5 etapas no quadro, 6 estilos |
-| **Jakob** | Menu lateral, agenda em colunas por dia, arrastar e soltar, conversa em balões. Na prévia, um toque pausa e dois curtem |
-| **Gestalt** | Proximidade nos grupos do menu e formulários. Região comum nos cartões. Continuidade nos cabos que ligam cada serviço ao painel. Semelhança nos selos de estado |
-| **Von Restorff** | O branco cheio fica reservado para a próxima ação e para onde você está |
-| **Zeigarnik** | Fita de progresso da configuração, visível no menu até completar. Contador de passos no Guia |
-| **Limiar de Doherty** | Prévia atualiza a cada tecla. O vídeo arrastado já mostra o dia e a hora de destino. Todo botão com espera muda na hora, e o andamento aparece na "ilha" do celular |
+| Jakob | Miniatura vertical, celular com a interface de Reels, linha do tempo como a dos editores de vídeo (`js/edicao.js`, `js/celular.js`) |
+| Hick | Um botão laranja por tela; Criar vídeo pede só o formato e no máximo três escolhas (`js/telas/criar.js`) |
+| Fitts | Botões de 40 a 50 px, barra de baixo no celular, lista inteira do dia aceita o vídeo arrastado (`css/base.css`, `js/arrastar.js`) |
+| Miller | Menu em grupos, edição em 4 ou 5 passos (`js/app.js`, `js/projetos.js`) |
+| Von Restorff | Laranja só na próxima ação, na palavra-chave e na agulha; vermelho só em corte e erro (`css/base.css`) |
+| Zeigarnik | Barra de configuração incompleta no menu e no Início (`js/telas/inicio.js`) |
+| Gradiente da meta | Os passos acendem conforme a edição avança (`js/edicao.js`) |
+| Doherty | Toda ação responde na hora; as esperas dizem o que está acontecendo ("Ouvindo a fala…") (`js/telas/referencias.js`) |
+| Pico e fim | A edição termina com o vídeo pronto tocando e o botão de aprovar (`js/edicao.js`) |
+| Tesler | O painel sugere horário, estilo e resposta; a pessoa só confirma ou troca (`js/telas/videos.js`, `js/telas/instagram.js`) |
+| Postel | Aceita link com ou sem `https`, `@` com ou sem arroba, busca sem acento (`js/telas/referencias.js`, `js/telas/docs.js`) |
+| Proximidade e região comum | Trilhas alinhadas no mesmo tempo, colunas por dia, pastas separadas (`css/edicao.css`, `css/agenda.css`) |
+| Similaridade | Selecionado é sempre pílula branca, em qualquer tela (`css/base.css`) |
+| Posição serial | Início primeiro e Mais por último na barra do celular; Referências abre o grupo Produzir (`js/app.js`) |
+| Estética e usabilidade | Fundo preto, uma família de letra, um acento (`css/base.css`) |
+| Parkinson | Estimativa de duração enquanto a fala é escrita (`js/telas/criar.js`) |
 
-Também: desfazer em vez de confirmar (excluir, agendar, desconectar) e erro sempre com causa e conserto no mesmo lugar.
+Erros podem ser desfeitos: aprovar, mudar de dia, tirar referência e responder comentário mostram "Desfazer".
 
-## Acessibilidade e movimento
+## Acessibilidade
 
-- Teclado em tudo: arrastar tem equivalente na janela do vídeo (dia e horário). No toque, segure um instante para arrastar, e o gráfico responde às setas e tem tabela.
-- Estados com ícone e texto, nunca só cor. Céu de dia e de noite, com contraste medido nos dois.
-- Respeita `prefers-reduced-motion`, e há um botão para desligar o movimento em Ajustes.
+- Tudo funciona pelo teclado. Arrastar tem alternativa: abra o vídeo e troque dia e hora.
+- Contraste mínimo de 4,5:1 nos textos (3:1 nos grandes), medido na tela em 1400 e 390 px.
+- Com `prefers-reduced-motion`, ou com Movimento desligado nos ajustes, a edição não anda sozinha: a pessoa passa os passos.
+- Estado nunca depende só de cor: há sempre ícone ou texto.
 
 ## Arquivos
 
 ```
 index.html
-css/base.css      cores, tipografia, botões, menu, avisos, janelas
-css/celular.css   mockup do celular
-css/telas.css     cada tela
-css/ceu.css       céu, vidro, animação de entrada e agenda
-js/nucleo.js      estado, ícones, avisos, janelas
-js/dados.js       dados fictícios, cenários e regras
-js/cenas.js       personagens, estilos e reprodutor
-js/celular.js     componente do celular
-js/efeitos.js     estrelas, entrada das telas, reação ao mouse, confete, dia e noite
-js/arrastar.js    arrastar e soltar com mouse e toque
-js/telas/         um arquivo por tela
-js/app.js         rotas, menu, demonstração
-imagens/          nuvens geradas para este projeto
-fontes/           Big Shoulders, Instrument Sans, Pixelify Sans, Nothing You Could Do (licença OFL)
+css/   base (cores, botões, menu) · celular · telas · agenda · edicao
+js/    nucleo (estado e utilidades) · dados (exemplos) · projetos e ondas (linhas do tempo)
+       edicao (o editor) · midia (vídeos) · celular · arrastar · efeitos · app (rotas e menu)
+js/telas/   uma por tela
+midia/      vídeos, capas e tiras de quadros
+fontes/     Inter (licença OFL em Inter-OFL.txt)
 ```
+
+Para ver por um servidor local: `python -m http.server` dentro da pasta.
