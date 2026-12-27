@@ -86,7 +86,7 @@
     const q = el(`<div class="qd" data-filtro="${filtro}">${PR.ESTADOS.map(([id, n]) => {
       const l = S.videos.filter((v) => v.estado === id);
       if (id === 'agendado') l.sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
-      return `<section class="qd-col" data-col="${id}" aria-label="${n}, ${l.length} vídeos"><h2>${n}<span class="nums">${l.length}</span></h2><ul>${l.map(cartao).join('')}</ul>${l.length ? '' : `<p class="qd-vazio">${DICAS[id]}</p>`}${id === 'ideia' ? `<a class="qd-mais" href="#/criar">${icone('adicionar')}Nova ideia</a>` : ''}</section>`;
+      return `<section class="qd-col" data-col="${id}" aria-label="${n}, ${l.length} vídeos"><h2>${n}<span class="nums">${l.length}</span></h2><ul>${l.map(cartao).join('')}</ul>${l.length ? '' : `<p class="qd-vazio">${DICAS[id]}</p>`}${id === 'ideia' ? `<a class="qd-mais" href="#/criar?modo=ideia">${icone('adicionar')}Nova ideia</a>` : ''}</section>`;
     }).join('')}</div>`);
     raiz.append(q);
     PR.miniaturas(q, achar);

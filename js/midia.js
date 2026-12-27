@@ -1,12 +1,14 @@
 /* Vídeos do protótipo: miniaturas que tocam quando o mouse passa e o tocador usado no celular. */
 (function () {
   'use strict';
-  const arq = (c, ext = 'mp4') => `midia/${c}.${ext}`, prontos = {};
+  const prontos = {};
+  PR.locais = {}; /* vídeos que a pessoa escolheu no computador: só existem nesta aba */
+  const arq = (c, ext = 'mp4') => (PR.locais[c] ? PR.locais[c][ext] || '' : `midia/${c}.${ext}`);
   PR.capa = (c) => arq(c, 'webp');
 
   /* Com duplo clique (file://) o vídeo abre direto. Num servidor simples ele vem inteiro para a memória,
      porque nem todo servidor permite pular para o meio do arquivo. */
-  PR.midia = (c, ext) => prontos[c] || (prontos[c] = location.protocol === 'file:' ? Promise.resolve(arq(c, ext))
+  PR.midia = (c, ext) => PR.locais[c] ? Promise.resolve(PR.locais[c].mp4) : prontos[c] || (prontos[c] = location.protocol === 'file:' ? Promise.resolve(arq(c, ext))
     : fetch(arq(c, ext)).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => URL.createObjectURL(b)).catch(() => arq(c, ext)));
 
   /* <span data-mini="id"> vira capa. O elemento [data-anima] em volta toca o vídeo no mouse ou no foco. */
@@ -14,7 +16,7 @@
     if (m.dataset.pronta) return;
     m.dataset.pronta = 1; m.classList.add('mini');
     const v = achar(m.dataset.mini), c = v && v.clipe;
-    if (!c) { m.classList.add('mini-vazia'); m.innerHTML = PR.icone('criar'); return; }
+    if (!c || !PR.capa(c)) { m.classList.add('mini-vazia'); m.innerHTML = PR.icone(c ? 'filme' : 'criar'); return; }
     m.innerHTML = `<img src="${PR.capa(c)}" alt="" loading="lazy" decoding="async" draggable="false">`;
     const dono = m.closest('[data-anima]');
     if (!dono || v.estado === 'produzindo') return;
@@ -35,6 +37,19 @@
     dono.addEventListener('pointerleave', sair);
     dono.addEventListener('focusin', (e) => e.target.matches(':focus-visible') && entrar());
     dono.addEventListener('focusout', sair);
+  });
+
+  /* Duração e uma capa tirada do próprio arquivo. Se o navegador não souber abrir, volta vazio. */
+  PR.lerVideo = (url) => new Promise((ok) => {
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto' }), fim = (x) => { clearTimeout(limite); v.removeAttribute('src'); v.load(); ok(x); };
+    const limite = setTimeout(() => fim({ dur: 0, capa: '' }), 8000);
+    v.addEventListener('error', () => v.src && fim({ dur: 0, capa: '' }));
+    v.addEventListener('loadeddata', () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); }, { once: true });
+    v.addEventListener('seeked', () => {
+      const dur = isFinite(v.duration) ? v.duration : 0;
+      try { const c = document.createElement('canvas'), k = 360 / Math.max(v.videoWidth, v.videoHeight, 1); c.width = v.videoWidth * k; c.height = v.videoHeight * k; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); fim({ dur, capa: c.toDataURL('image/jpeg', 0.8) }); } catch (e) { fim({ dur, capa: '' }); }
+    }, { once: true });
+    v.src = url;
   });
 
   /* Tocador simples em cima de um <video> */

@@ -56,7 +56,7 @@
     return v ? Object.assign(P, JSON.parse(JSON.stringify(v)), { clipe: e[3] }) : P;
   };
 
-  PR.edicao = (P, { musica = 'calma', avisoVoz = '', aoFim } = {}) => {
+  PR.edicao = (P, { musica = 'calma', avisoVoz = '', aoFim, fim: botoesFim } = {}) => {
     const fim = P.passos.length - 1, cortes = P.cortes || [], N = `ed${Date.now() % 1e6}`;
     let passo = 0, bruto = false, auto = PR.mexe(), quer = auto, sel = null, vivo = true, relAuto, vistoUmaVez = false;
 
@@ -176,7 +176,7 @@
     }
     function pintarNav() {
       const ult = passo === fim;
-      $('.ed-nav', raiz).innerHTML = `${passo ? `<button type="button" class="bt bt-nu" data-ir="${passo - 1}">${icone('voltar')}Voltar</button>` : ''}${ult ? `<button type="button" class="bt bt-vai" data-fim="aprovar">${icone('check')}Mandar para aprovação</button><button type="button" class="bt" data-fim="celular">${icone('celular')}Ver no celular</button>` : `<button type="button" class="bt" data-ir="${passo + 1}">Próximo passo${icone('seta')}</button>`}`;
+      $('.ed-nav', raiz).innerHTML = `${passo ? `<button type="button" class="bt bt-nu" data-ir="${passo - 1}">${icone('voltar')}Voltar</button>` : ''}${ult ? botoesFim || `<button type="button" class="bt bt-vai" data-fim="aprovar">${icone('check')}Mandar para aprovação</button><button type="button" class="bt" data-fim="celular">${icone('celular')}Ver no celular</button>` : `<button type="button" class="bt" data-ir="${passo + 1}">Próximo passo${icone('seta')}</button>`}`;
     }
     /* Segura o último quadro e só então devolve o controle ao CSS */
     const animar = (e, k, o) => { const a = e.animate(k, { ...o, fill: 'both' }); a.onfinish = () => a.cancel(); };

@@ -13,7 +13,7 @@ O botão **Demonstração** (no menu) troca entre três situações: comprador n
 | Entrada | Login com Google, simulado |
 | Início | Configuração em 4 passos, vídeo esperando aprovação, o dia de hoje e o perfil da marca |
 | **Referências** | A tela principal. Cole um link, diga o que gostou nele e peça um parecido. O painel resume o gosto aprendido e sugere outros |
-| **Criar vídeo** | Cinco formatos. A edição acontece na tela: linha do tempo, cortes em vermelho, legenda e animação entrando passo a passo |
+| **Criar vídeo** | Três começos: de uma referência, de um vídeo bruto (escolha o arquivo e o formato) ou de uma ideia (texto, estilos e cores, com prévia ao vivo). Depois a edição acontece na tela, na linha do tempo. A caixinha "Visualizar passo a passo", no topo, mostra um exemplo pronto de cada formato |
 | Meus vídeos | Agenda por dia (arraste para outro dia e escolha a hora), quadro por etapa e as pastas do Drive |
 | Instagram | Opcional. Com conta: métricas e comentários. Sem conta: baixar da pasta e postar pelo celular |
 | Conexões e ajustes | Cabos ligando cada conta ao painel (os soltos ainda faltam) e preferências |
@@ -29,11 +29,12 @@ O botão **Demonstração** (no menu) troca entre três situações: comprador n
 
 - Login, conexões (Claude, Google Drive, Instagram, ElevenLabs, Voice Studio, Vibi.pro) e teste de chave. Nada sai do navegador, e a chave digitada nunca é guardada.
 - A edição: cada formato mostra um exemplo já pronto. A linha do tempo, os cortes, a troca de frase da legenda e a agulha funcionam de verdade em cima desse exemplo, mas a IA não edita um vídeo novo.
+- Seu arquivo de vídeo: aparece na prévia, mas não sai do navegador nem é editado. A edição mostrada continua sendo o exemplo.
 - Baixar um link: o painel responde com um vídeo de exemplo.
 - Pastas do Drive, postagem, métricas, comentários e a produção em andamento.
 - As manchetes, os nomes e os números são inventados.
 
-É real: baixar o vídeo de exemplo (mp4), arrastar na agenda, e tudo que você muda fica salvo no navegador.
+É real: a prévia da ideia (animação feita em código, com o seu texto e as suas cores), baixar o vídeo de exemplo (mp4), arrastar na agenda, e tudo que você muda fica salvo no navegador.
 
 Os vídeos de exemplo são trechos comprimidos de Reels do dono do projeto.
 
@@ -42,7 +43,7 @@ Os vídeos de exemplo são trechos comprimidos de Reels do dono do projeto.
 | Lei | Onde |
 |---|---|
 | Jakob | Miniatura vertical, celular com a interface de Reels, linha do tempo como a dos editores de vídeo (`js/edicao.js`, `js/celular.js`) |
-| Hick | Um botão laranja por tela; Criar vídeo pede só o formato e no máximo três escolhas (`js/telas/criar.js`) |
+| Hick | Um botão laranja por tela; Criar vídeo começa por três caminhos e só mostra os passos do escolhido (`js/telas/criar.js`) |
 | Fitts | Botões de 40 a 50 px, barra de baixo no celular, lista inteira do dia aceita o vídeo arrastado (`css/base.css`, `js/arrastar.js`) |
 | Miller | Menu em grupos, edição em 4 ou 5 passos (`js/app.js`, `js/projetos.js`) |
 | Von Restorff | Laranja só na próxima ação, na palavra-chave e na agulha; vermelho só em corte e erro (`css/base.css`) |
@@ -73,7 +74,7 @@ Erros podem ser desfeitos: aprovar, mudar de dia, tirar referência e responder 
 index.html
 css/   base (cores, botões, menu) · celular · telas · agenda · edicao
 js/    nucleo (estado e utilidades) · dados (exemplos) · projetos e ondas (linhas do tempo)
-       edicao (o editor) · midia (vídeos) · celular · arrastar · efeitos · app (rotas e menu)
+       edicao (o editor) · previa (animação da ideia) · midia (vídeos) · celular · arrastar · efeitos · app (rotas e menu)
 js/telas/   uma por tela
 midia/      vídeos, capas e tiras de quadros
 fontes/     Inter (licença OFL em Inter-OFL.txt)
