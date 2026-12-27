@@ -19,7 +19,7 @@ window.PR = { telas: {} };
   PR.espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
   const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
-  PR.mexe = () => PR.estado.movimento && !reduzir.matches;
+  PR.mexe = () => !!PR.estado && PR.estado.movimento && !reduzir.matches; /* o mouse pode se mexer antes de o estado carregar */
   PR.aplicarMovimento = () => document.documentElement.classList.toggle('sem-mov', !PR.mexe());
   reduzir.addEventListener('change', PR.aplicarMovimento);
 
