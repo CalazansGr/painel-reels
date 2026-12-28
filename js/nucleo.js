@@ -102,7 +102,11 @@ window.PR = { telas: {} };
   };
 
   /* ---------- Aviso rápido (toast) ---------- */
+  PR.SEM_DRIVE = 'Ligue o Google Drive primeiro. É nele que tudo fica guardado.';
   PR.avisar = (texto, { tipo = 'ok', acao, aoAgir, ms = 4600 } = {}) => {
+    if (texto === PR.SEM_DRIVE) { acao = 'Ligar'; ms = 8000; aoAgir = () => { PR.fecharJanelas(); PR.ir('#/conexoes?abrir=drive'); }; }
+    /* erro do próprio código nunca aparece cru para a pessoa */
+    if (tipo === 'erro' && /^(Cannot |Failed to|NetworkError|Unexpected )|is not (a|defined|iterable)|undefined/.test(texto)) { console.error(texto); texto = 'Algo falhou aqui. Atualize a página e tente de novo.'; }
     const caixa = PR.$('#avisos'), casa = PR.$$('dialog[open]').at(-1) || document.body;
     if (caixa.parentElement !== casa) casa.append(caixa); /* com janela aberta, só o que está dentro dela recebe clique */
     const n = PR.el(`<div class="aviso aviso-${tipo}">${PR.icone(tipo === 'erro' ? 'alerta' : 'check')}<span>${PR.esc(texto)}</span>${acao ? `<button class="aviso-acao" type="button">${PR.esc(acao)}</button>` : ''}</div>`);

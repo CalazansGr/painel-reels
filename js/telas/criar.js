@@ -55,6 +55,8 @@ PR.telas.criar = {
     /* ---------- 1. Parecido com qual? ---------- */
     const midiaDe = () => { const x = R.tipo === 'jeito' ? null : refDe(0), j = PR.jeito(R.id); return x || (j && { clipe: j[4] }); };
     function um(foco) {
+      /* apagada enquanto a tela estava aberta */
+      if (!escolhendo && R.tipo !== 'jeito' && !refDe(0)) { R.id = ''; semNada(); escolhendo = !R.id; }
       if (!escolhendo) {
         const x = refDe(0), j = PR.jeito(R.id), n = R.tipo === 'pasta' ? daPasta(R.id).length : 0;
         const nome = R.tipo === 'ref' ? x.titulo : R.tipo === 'pasta' ? `Pasta ${R.id}` : j[1];

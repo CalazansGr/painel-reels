@@ -210,7 +210,11 @@ def estilo_do_video(estilo, p):
 def ler_ajustes():
     try:
         d = P.ler_json(P.raiz() / "_marca.json", {})
-    except ValueError:
+    except ValueError:  # arquivo estragado: guarda uma cópia e recomeça
+        with P.trava:
+            arq = P.raiz() / "_marca.json"
+            if arq.exists():
+                arq.replace(P.livre(P.raiz(), "_marca-estragado.json"))
         d = {}
     return {**MARCA, **d.get("marca", {})}, {**RITMO, **d.get("ritmo", {})}, estilo_limpo(d.get("estilo"))
 

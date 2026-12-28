@@ -18,7 +18,7 @@
       return x || true;
     } catch (e) { PR.avisar(e.message, { tipo: 'erro' }); return null; }
   }
-  const agendar = (v, dia, hora, mais = {}) => { pousou = v.id; return agir(() => P.aprovar([{ id: v.id, dia, hora, ...mais }]), `“${v.titulo}” vai para ${PR.dataCurta(dia)}, ${hora}.`); };
+  const agendar = (v, dia, hora, mais = {}) => { if (!v) { redesenhar(); return PR.avisar('Esse post não está mais aqui.', { tipo: 'erro' }); } pousou = v.id; return agir(() => P.aprovar([{ id: v.id, dia, hora, ...mais }]), `“${v.titulo}” vai para ${PR.dataCurta(dia)}, ${hora}.`); };
   const tirar = (v) => { pousou = v.id; return agir(() => P.tirarHorario(v.id), `“${v.titulo}” saiu da agenda.`); };
   function aprovarTodos() {
     const l = daEtapa('aprovar'), vagas = PR.vagasLivres(l.length);
@@ -76,6 +76,7 @@
     $('.ap-cel', d).append(cel.el);
     const v = () => achar(fila[i]);
     function pintar() {
+      while (i < fila.length && (!v() || v().estado !== 'aprovar')) i++; /* sumiu do Drive ou foi decidido em outra aba: passa para o próximo */
       const x = v();
       mudando = false;
       if (!x) {
@@ -95,6 +96,7 @@
       if (ocupado) return;
       ocupado = true;
       const x = v();
+      if (!x) { ocupado = false; PR.avisar('Esse post não está mais aqui. Vamos para o próximo.', { tipo: 'erro' }); vaga = null; pintar(); return; }
       try {
         const res = await fazer(x);
         if (conta) feitos++;

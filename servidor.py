@@ -569,6 +569,13 @@ def nuvem():
     return {"url": url, "chave": chave, "capas": [p.stem for p in (CASA / "capas").glob("*.jpg")]}
 
 
+def parece_video(p):
+    """Olha o começo do arquivo: o nome pode dizer .mp4 e ser outra coisa."""
+    with open(p, "rb") as f:
+        c = f.read(12)
+    return c[4:8] in (b"ftyp", b"moov", b"mdat", b"wide", b"free", b"skip") or c[:4] == b"\x1aE\xdf\xa3"
+
+
 # ---------- Guardar o que chegou: um vídeo (link ou arquivo) ou a pasta de um carrossel ----------
 def tamanho_de(p):
     return Medida(slides_de(p)).st_size if p.is_dir() else p.stat().st_size
@@ -613,6 +620,14 @@ def site(link):
     return next((n for s, n in SITES.items() if casa == s or casa.endswith("." + s)), None) if u.scheme in ("http", "https") else None
 
 
+# Perfil, stories e página inicial não são um vídeo. O baixador tentaria o perfil inteiro
+UM_VIDEO = {"Instagram": r"/(reels?|p|tv|share)/[^/]+", "TikTok": r"/(video|photo|v|t)/[^/]+|^/[A-Za-z0-9]{6,}/?$", "YouTube Shorts": r"^/watch$|^/(shorts|live|embed)/[^/]+|^/[\w-]{11}/?$"}
+
+
+def um_video(link):
+    return bool(site(link)) and bool(re.search(UM_VIDEO[site(link)], urlparse(link).path))
+
+
 def limpo(link):
     """O mesmo vídeo com ou sem rastreador no fim do link é o mesmo vídeo."""
     u = urlparse(link)
@@ -643,7 +658,7 @@ def por_links(d):
         novos = repetidos = 0
         for link in d.get("links") or []:
             link = str(link).strip()
-            if not site(link):
+            if not um_video(link):
                 continue
             if limpo(link) in ja:
                 repetidos += 1
@@ -666,10 +681,10 @@ def tirar_da_fila(d):
 
 def explicar(saida):
     s = saida.lower()
-    if any(x in s for x in ("login", "private", "cookies", "rate-limit", "not granting access", "empty media response", "age")):
+    if any(x in s for x in ("getaddrinfo", "timed out", "connection", "failed to resolve", "proxy")):
+        return "A internet falhou. Confira a conexão e tente de novo."
+    if any(x in s for x in ("login", "log in", "sign in", "private", "cookies", "rate-limit", "not granting access", "empty media response", "age-restricted", "confirm your age")):
         return "Vídeo privado ou só para quem está logado. Baixe pelo celular e solte o arquivo aqui."
-    if any(x in s for x in ("getaddrinfo", "timed out", "connection", "resolve")):
-        return "A internet falhou no meio. Tente de novo."
     if "instagram" in s and "no video" in s:
         return "Esse post não tem vídeo. Se for carrossel, salve as imagens e mande em “Mandar um carrossel”."
     if any(x in s for x in ("no video", "unsupported url", "requested format")):
@@ -934,6 +949,8 @@ class Painel(SimpleHTTPRequestHandler):
                             raise Falha("O envio parou no meio. Tente de novo.")
                         f.write(pedaco)
                         falta -= len(pedaco)
+                if not parece_video(lugar / "video"):
+                    raise Falha(f"“{Path(nome).stem[:40]}” não abre: o arquivo está vazio ou estragado. Mande de novo.")
                 r = guardar(lugar / "video", nome_de_arquivo(Path(nome).stem) + Path(nome).suffix.lower())
             finally:
                 shutil.rmtree(lugar, ignore_errors=True)
@@ -977,6 +994,11 @@ class Servidor(ThreadingHTTPServer):
     request_queue_size = 128  # o painel pede uns 30 arquivos de uma vez; com o padrão (5), sobravam recusados e a tela abria quebrada
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # no Windows, isso deixaria dois painéis na mesma porta
+
+    def handle_error(self, pedido, de):
+        """A página trocou no meio de um arquivo: é normal, e não deve encher de texto a janela da pessoa."""
+        if not isinstance(sys.exc_info()[1], ConnectionError):
+            super().handle_error(pedido, de)
 
 
 def main():

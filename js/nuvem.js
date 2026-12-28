@@ -34,6 +34,7 @@
     const r = await bater(caminho, { method: metodo, headers: { apikey: chave, Authorization: 'Bearer ' + await token(), ...(corpo !== undefined ? { 'Content-Type': tipo || 'application/json' } : {}), ...cab }, body: corpo === undefined ? undefined : tipo ? corpo : JSON.stringify(corpo) });
     const d = await r.json().catch(() => null);
     if (r.status === 401) { guardar(null); throw erroDe('Sua entrada venceu. Entre de novo.', { tipo: 'sessao' }); }
+    if (r.status >= 500 && !/^\/functions\//.test(caminho)) throw erroDe('A sua nuvem não respondeu agora. Tente de novo em instantes.', { tipo: 'rede', dados: d });
     if (!r.ok) throw erroDe((d && (d.erro || d.message || d.error)) || 'A nuvem recusou. Tente de novo.', { dados: d });
     return d;
   }
@@ -118,7 +119,7 @@
       N.stories = posts.filter((p) => p.format === 'story').map((p) => ({ ...p, midia: link(p.outbox_path), video: video(p.outbox_path), ...(p.scheduled_at ? partes(p.scheduled_at) : {}) }));
       N.fora = ''; N.lido = Date.now();
     } catch (e) {
-      if (e.tipo === 'sessao') { N.sair(); PR.mostrar && PR.mostrar(); return; }
+      if (e.tipo === 'sessao') { N.sair(); PR.estado.logado = false; PR.fecharJanelas(); PR.mostrar(); PR.avisar('Sua entrada venceu. Entre de novo: nada foi perdido.', { tipo: 'erro', ms: 8000 }); return; }
       N.fora = e.message; if (!N.lido) throw e;
     } finally { N.juntar(); }
   }

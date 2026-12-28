@@ -27,7 +27,7 @@ PR.telas.referencias = {
     r.append(el('<header class="heroi"><h1>Quero um post parecido com <em>isso</em>.</h1><p class="apoio">Cole os links dos vídeos que você gostou ou mande as imagens de um carrossel. Depois é só pedir.</p></header>'));
     const form = el(`<form class="rf-cola" novalidate><label class="so-leitor" for="link">Links dos vídeos, quantos quiser</label><div class="rf-campo">${icone('link')}<textarea id="link" rows="1" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${innerWidth < 560 ? 'Cole os links, quantos quiser' : 'Cole um ou vários links do Instagram, TikTok ou YouTube'}" aria-describedby="link-erro"></textarea><button class="bt bt-vai" type="submit">Salvar</button></div>
       <p class="msg-erro" id="link-erro" role="alert"></p>
-      <div class="rf-nota"><span class="rf-onde"></span><label class="bt bt-mini rf-arq"><input type="file" accept="image/*" multiple class="so-leitor" data-carro>${icone('camada')}Mandar um carrossel</label><label class="elo rf-arq"><input type="file" accept="video/*,.mkv" multiple class="so-leitor">Vídeos do computador</label>${A.real ? '' : '<button type="button" class="elo" id="exemplo">Usar links de exemplo</button>'}</div></form>`);
+      <div class="rf-nota"><span class="rf-onde"></span><label class="bt bt-mini rf-arq"><input type="file" accept="image/*" multiple class="so-leitor" data-carro>${icone('camada')}Mandar um carrossel</label><label class="elo rf-arq"><input type="file" accept="video/*,.mkv" multiple class="so-leitor">Vídeos do computador</label>${A.real || A.servidor ? '' : '<button type="button" class="elo" id="exemplo">Usar links de exemplo</button>'}</div></form>`);
     const corpo = el('<div class="rf-corpo"></div>');
     r.append(form, corpo);
 
@@ -208,7 +208,9 @@ PR.telas.referencias = {
     /* ---------- Colar links: um, vários, com ou sem https, grudados ou em linhas ---------- */
     const campo = $('#link', form), erro = $('#link-erro', form), bt = $('[type=submit]', form);
     const SITES = { 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube Shorts', 'youtu.be': 'YouTube Shorts' };
-    const origem = (u) => { try { const h = new URL(u).hostname; const s = Object.keys(SITES).find((k) => h === k || h.endsWith('.' + k)); return s ? SITES[s] : null; } catch (e) { return null; } };
+    /* Perfil e stories não servem: tem de ser o link de um vídeo só (a mesma regra está em servidor.py) */
+    const VIDEO = { 'instagram.com': /\/(reels?|p|tv|share)\/[^/]+/, 'tiktok.com': /\/(video|photo|v|t)\/[^/]+|^\/[A-Za-z0-9]{6,}\/?$/, 'youtube.com': /^\/watch$|^\/(shorts|live|embed)\/[^/]+/, 'youtu.be': /^\/[\w-]{11}\/?$/ };
+    const origem = (u) => { try { const h = new URL(u).hostname; const s = Object.keys(SITES).find((k) => h === k || h.endsWith('.' + k)); return s && VIDEO[s].test(new URL(u).pathname) ? SITES[s] : null; } catch (e) { return null; } };
     const separar = (t) => [...new Set(t.replace(/(https?:\/\/)/gi, ' $1').split(/[\s,;]+/).filter((x) => /\.\w+\//.test(x)).map((x) => (/^https?:/i.test(x) ? x : 'https://' + x)))].map((link) => ({ link, origem: origem(link) }));
     const falhar = (t) => { erro.innerHTML = t ? icone('alerta') + `<span>${esc(t)}</span>` : ''; campo.setAttribute('aria-invalid', !!t); if (t) campo.focus(); };
     const crescer = () => { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 220) + 'px'; const n = separar(campo.value).filter((l) => l.origem).length; bt.textContent = n > 1 ? `Salvar ${n} vídeos` : 'Salvar'; };
@@ -227,7 +229,7 @@ PR.telas.referencias = {
       if (bt.disabled) return;
       const todos = separar(campo.value), bons = todos.filter((l) => l.origem), ruins = todos.length - bons.length, pasta = paraOnde();
       if (!campo.value.trim()) return falhar('Cole o link de um vídeo para salvar.');
-      if (!bons.length) return falhar('Não achei link do Instagram, TikTok ou YouTube aí. Confira se copiou o link do vídeo.');
+      if (!bons.length) return falhar('Não achei link de vídeo aí. Abra o vídeo no Instagram, TikTok ou YouTube, toque em Compartilhar e em Copiar link. Link de perfil ou de stories não serve.');
       bt.disabled = true;
       const x = await agir(() => A.links(bons, pasta));
       bt.disabled = false;

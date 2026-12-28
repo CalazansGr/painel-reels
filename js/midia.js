@@ -78,7 +78,7 @@
 
   /* Imagem escolhida no computador vira JPEG de até 1440 de largura: é o que o Instagram aceita e o que cabe no Drive */
   PR.paraJpeg = async (f, maior = 1440, q = 0.9) => {
-    const img = await createImageBitmap(f).catch(() => { throw new Error(`“${f.name || 'A imagem'}” não abriu. Use JPG ou PNG.`); }), k = Math.min(1, maior / img.width), c = document.createElement('canvas');
+    const img = await createImageBitmap(f).catch(() => { throw new Error(/\.hei[cf]$/i.test(f.name) ? `“${f.name}” é uma foto no formato do iPhone, que este navegador não abre. Tire um print dela e mande o print.` : `“${f.name || 'A imagem'}” não abriu. Use JPG ou PNG.`); }), k = Math.min(1, maior / img.width), c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); img.close();
     return new Promise((ok, nao) => c.toBlob((b) => (b ? ok(b) : nao(new Error('A imagem não abriu.'))), 'image/jpeg', q));

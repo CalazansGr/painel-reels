@@ -61,6 +61,9 @@
     } catch (e) { /* sem capa, o cartão mostra o ícone de filme */ } finally { fazendo = false; }
   }
 
+  /* Painel instalado e ainda sem o Drive: guardar de mentira faria a pessoa perder tudo. Simular, só na Demonstração escolhida por ela */
+  A.exigir = () => { if (A.servidor && !A.real && S().cenario === 'novo') throw new Error(PR.SEM_DRIVE); };
+
   /* ---------- Ligar e acompanhar ---------- */
   A.iniciar = async () => {
     if (!/^http/.test(location.protocol) || !['localhost', '127.0.0.1'].includes(location.hostname)) return;
@@ -81,7 +84,16 @@
     if (sim) { est.conexoes.drive = A.servidor.ligado ? 'ok' : 'falta'; est.pasta = A.servidor.ligado ? 'Painel de Reels' : null; await Promise.all([A.atualizar(), PR.producao.atualizar()]); N.juntar(); } else A.baixando = [];
     PR.salvar();
   };
-  A.ligar = async () => { A.servidor = await api('ligar', {}); await A.acertar(); };
+  /* A marca e o jeito preenchidos antes de ligar vão junto, se o Drive ainda não tiver os dela */
+  A.ligar = async () => {
+    const { real, cenario, marca, estilo } = S();
+    A.servidor = await api('ligar', {}); await A.acertar();
+    if (real || cenario !== 'novo') return;
+    const m = S().marca, levaM = !m.arroba && !m.nicho && (marca.arroba || marca.nicho), levaE = !Object.keys(S().estilo || {}).length && Object.keys(estilo || {}).length;
+    if (levaM) Object.assign(m, marca);
+    if (levaE) S().estilo = estilo;
+    if (levaM || levaE) PR.producao.ajustes();
+  };
   A.desligar = async () => { A.servidor = await api('desligar', {}); await A.acertar(); };
   /* Drive fechado não é Drive vazio: mantém o que estava na tela e avisa */
   A.atualizar = async () => {
@@ -115,6 +127,7 @@
 
   /* ---------- Ações ---------- */
   A.criarPasta = async (nome) => {
+    A.exigir();
     nome = nomeValido(nome);
     if (A.real) return (await agir('pasta/criar', { nome })).nome;
     S().pastas.push(nome); mudei();
@@ -166,6 +179,7 @@
   };
   A.analisar = async (id) => { if (A.real) return agir('ref/analisar', { id }); };
   A.links = async (links, pasta) => {
+    A.exigir();
     if (A.real) return agir('links', { links: links.map((l) => l.link), pasta });
     const ja = new Set([...S().refs, ...A.baixando].map((x) => x.link)), novos = links.filter((l) => !ja.has(l.link));
     A.baixando.push(...novos.map((l, i) => ({ id: String(Date.now()) + i, ...l, pasta, estado: 'fila', pct: 0, erro: '' })));
@@ -175,6 +189,7 @@
   A.tirarDaFila = async (id) => { if (A.real) return agir('links/tirar', { id }); A.baixando = A.baixando.filter((t) => t.id !== id); avisarTela(); };
   /* imgs: arquivos já na ordem. Vira JPEG aqui e vai tudo num pedido só: ou entra o carrossel inteiro, ou nada */
   A.guardarCarrossel = async (imgs, nome, pasta) => {
+    A.exigir();
     const fotos = []; for (const f of imgs) fotos.push(await PR.paraJpeg(f));
     if (A.real) return aplicar(await api(`slides?nome=${encodeURIComponent(nome)}&pasta=${encodeURIComponent(pasta)}&tams=${fotos.map((b) => b.size)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: new Blob(fotos) }));
     const clipe = 'meu-' + Date.now(), slides = fotos.map((b) => ({ src: URL.createObjectURL(b), video: false }));
@@ -183,6 +198,7 @@
     mudei();
   };
   A.guardarArquivo = async (f, pasta) => {
+    A.exigir();
     if (A.real) return aplicar(await api(`arquivo?nome=${encodeURIComponent(f.name)}&pasta=${encodeURIComponent(pasta)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: f }));
     const url = URL.createObjectURL(f), lido = await PR.lerVideo(url), clipe = 'meu-' + Date.now() + f.size;
     PR.locais[clipe] = { mp4: url, webp: lido.capa };

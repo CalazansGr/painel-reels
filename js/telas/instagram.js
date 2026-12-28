@@ -104,7 +104,7 @@
         PR.mensagens(r, PR.estado.conexoes.instagram === 'ok');
         return null;
       }
-      if (q.get('aba')) { aba = q.get('aba'); history.replaceState(null, '', '#/instagram'); }
+      if (q.get('aba')) { aba = ['resultados', 'comentarios', 'mensagens'].includes(q.get('aba')) ? q.get('aba') : 'resultados'; /* "ajustes" só existe com a nuvem */ history.replaceState(null, '', '#/instagram'); }
       const real = PR.estado.conexoes.instagram === 'ok' ? 'com' : 'sem';
       if (visao === null || visao.real !== real) visao = { real, v: real };
       const com = visao.v === 'com';

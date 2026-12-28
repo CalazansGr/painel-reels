@@ -185,3 +185,8 @@
 .ag-c .mini-slides b, .ag-pilha .mini-slides b, .ig-tab .mini-slides b { top: 3px; right: 3px; min-width: 0; padding: 0 5px; font-size: .6875rem; box-shadow: none; }
 .fino .mini-slides b, .ag-pilha .mini-slides b { display: none; }
 .cr2-base .mini-slides b { top: 4px; right: 4px; min-width: 0; padding: 0 5px; font-size: .6875rem; box-shadow: none; }
+/* Palavra enorme sem espaço não empurra a tela para o lado */
+.vd-meio section, .vd-meio ul, .vd-meio li, .vd-ok, .in-prox li { min-width: 0; }
+.vd-l strong, .vd-l small, .ap-d h2, .jv h2, .vd-f > span:last-child, .problema p, .aviso span { overflow-wrap: anywhere; }
+@media (max-width: 400px) { .segmentos { flex-wrap: wrap; max-width: 100%; } }
+@media (max-height: 640px) and (min-width: 901px) { .ed-topo { flex-wrap: wrap; } }

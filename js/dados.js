@@ -291,6 +291,7 @@
   /* Problemas são calculados a partir do estado: resolveu a causa, o aviso some sozinho */
   PR.problemas = () => {
     const N = PR.nuvem, s = PR.estado, fora = N.ativo && N.dentro ? N.avisos() : [], parados = s.videos.filter((v) => v.estado === 'produzindo' && v.erro);
+    if (PR.acervo.real && PR.acervo.fora) fora.unshift({ titulo: /parou/.test(PR.acervo.fora) ? 'O painel parou de responder' : 'Sem acesso ao Drive', texto: /parou/.test(PR.acervo.fora) ? 'Abra de novo pelo arquivo “Abrir painel”. Nada foi perdido.' : PR.acervo.fora, acao: 'Como resolver', rota: /parou/.test(PR.acervo.fora) ? '#/docs?g=guia' : '#/conexoes?abrir=drive' });
     if (s.conexoes.claude === 'erro') fora.push({ titulo: 'O Claude parou de responder', texto: 'Seus pedidos estão guardados e continuam assim que ele voltar.', acao: 'Ligar de novo', rota: '#/conexoes?abrir=claude' });
     if (s.conexoes.instagram === 'erro' && !N.ativo) fora.push({ titulo: 'O Instagram desconectou', texto: 'As mensagens automáticas pararam. Gere outra chave e cole em Conexões.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
     ['eleven', 'vibi'].filter((k) => s.conexoes[k] === 'erro').forEach((k) => fora.push(s.motivos[k] === 'chave'

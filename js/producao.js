@@ -54,7 +54,7 @@
     const d = aplicar(await PR.api(rota, dados));
     return { ...d, volta: d.desfazer ? async () => { aplicar(await PR.api('producao/desfazer', { chave: d.desfazer })); } : null };
   };
-  P.atualizar = async () => { if (A().real && A().servidor.ligado) try { aplicar(await PR.api('producao')); } catch (e) { /* o acervo já avisa que o Drive ou o painel caiu */ } };
+  P.atualizar = async () => { if (A().real && A().servidor.ligado) try { aplicar(await PR.api('producao')); if (A().fora) A().atualizar(); } catch (e) { if (A().fora !== e.message) { A().fora = e.message; PR.desenharProblemas(); } } };
 
   const semCapa = new Set();
   let fazendo = false;
@@ -82,6 +82,7 @@
   /* ---------- Pedir ---------- */
   P.titulo = (t) => { t = t.replace(/https?:\/\/\S+/g, '').trim() || 'Comentário da notícia'; return t.length > 64 ? t.slice(0, 64).replace(/\s+\S*$/, '') + '…' : t; };
   P.pedir = async (lista) => {
+    A().exigir();
     if (A().real) return agir('producao/pedir', { pedidos: lista });
     const p = PR.pessoa(), agora = Date.now();
     const sai = (j) => (p.feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4];
@@ -90,6 +91,7 @@
   };
   /* Dez assuntos novos. No real, quem pensa é o Claude; a tela espera e a pessoa pode cancelar. */
   P.sugerir = async (dados, vivo) => {
+    A().exigir();
     if (!A().real) { await PR.espera(900); const t = PR.pessoa().temas; return [...t].sort(() => Math.random() - 0.5).slice(0, dados.n); }
     const { id } = await PR.api('producao/sugerir', dados);
     while (vivo()) {
@@ -168,6 +170,7 @@
 
   /* ---------- Mensagens automáticas ---------- */
   P.salvarDm = async (d) => {
+    A().exigir();
     if (A().real) return agir('dms/salvar', { dm: d });
     const l = S().dms, i = l.findIndex((x) => x.id === d.id);
     i >= 0 ? (l[i] = d) : l.unshift({ ...d, id: d.id || 'd' + Date.now() });
@@ -181,6 +184,7 @@
   };
   /* O Claude monta e deixa desligado: quem liga é a pessoa, depois de ler */
   P.montarDms = async (pedido) => {
+    A().exigir();
     if (A().real) return agir('dms/montar', pedido);
     S().dmPedido = { pedido, anda: 0 };
     return mudei();
@@ -201,6 +205,7 @@
 
   /* ---------- Gravações, marca e ritmo ---------- */
   P.guardarBruto = async (f) => {
+    A().exigir();
     if (A().real) {
       const d = await PR.api(`bruto?nome=${encodeURIComponent(f.name)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: f });
       aplicar(d);
