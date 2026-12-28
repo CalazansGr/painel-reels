@@ -75,9 +75,23 @@ def achar_drive():
     return None
 
 
+def insistir(fazer):
+    """O Windows nega trocar ou apagar um arquivo enquanto outra parte do painel o lê. Dura milésimos: tenta de novo."""
+    for _ in range(40):
+        try:
+            return fazer()
+        except PermissionError:
+            time.sleep(0.025)
+    return fazer()
+
+
+def apagar(caminho):
+    insistir(lambda: Path(caminho).unlink(missing_ok=True))
+
+
 def ler_json(caminho, padrao):
     try:
-        return json.loads(Path(caminho).read_text(encoding="utf-8"))
+        return json.loads(insistir(lambda: Path(caminho).read_text(encoding="utf-8")))
     except FileNotFoundError:
         return padrao
 
@@ -86,8 +100,8 @@ def gravar_json(caminho, dados):
     caminho = Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     novo = caminho.with_name(caminho.name + ".novo")
-    novo.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8")
-    os.replace(novo, caminho)
+    insistir(lambda: novo.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf-8"))
+    insistir(lambda: os.replace(novo, caminho))
 
 
 def ligado():
@@ -820,6 +834,7 @@ class Painel(SimpleHTTPRequestHandler):
 
 
 class Servidor(ThreadingHTTPServer):
+    request_queue_size = 128  # o painel pede uns 30 arquivos de uma vez; com o padrão (5), sobravam recusados e a tela abria quebrada
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # no Windows, isso deixaria dois painéis na mesma porta
 

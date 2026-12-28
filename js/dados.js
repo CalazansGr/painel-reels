@@ -29,6 +29,7 @@
     drive: { nome: 'Google Drive', papel: 'Guarda tudo na sua conta', tipo: 'conta', icone: 'pasta', essencial: true },
     eleven: { nome: 'ElevenLabs', papel: 'Voz das animações', tipo: 'chave', icone: 'microfone', site: 'https://elevenlabs.io/app/settings/api-keys' },
     vibi: { nome: 'Vibi.pro', papel: 'Voz reserva', tipo: 'chave', icone: 'microfone', site: 'https://vibi.pro' },
+    nuvem: { nome: 'Supabase', papel: 'Posta e responde DMs sozinho', tipo: 'nuvem', icone: 'nuvem', site: 'https://supabase.com/dashboard' },
     instagram: { nome: 'Instagram', papel: 'Postar, números e mensagens', tipo: 'chave', icone: 'instagram', site: 'https://developers.facebook.com/apps/' }
   };
   PR.ROTULO_CONEXAO = { ok: 'Conectado', falta: 'Falta conectar', erro: 'Deu erro' };

@@ -299,7 +299,7 @@ def pedidos_dms():
 def cancelar_dms(_):
     with P.trava:
         for x in pedidos_dms():
-            (pasta_pedidos() / f"{x['id']}.json").unlink(missing_ok=True)
+            P.apagar(pasta_pedidos() / f"{x['id']}.json")
         return {}
 
 
@@ -400,7 +400,7 @@ def sugestoes(pid):
 def cancelar_sugestao(d):
     x = ler(d.get("id"))
     if x["tipo"] == "assuntos":
-        (pasta_pedidos() / f"{x['id']}.json").unlink(missing_ok=True)
+        P.apagar(pasta_pedidos() / f"{x['id']}.json")
     return {}
 
 
@@ -728,7 +728,7 @@ def m_entregar(d):
             final = P.livre(r / APROVAR, P.nome_de_arquivo(titulo) + ".mp4")
             tam = parcial.stat().st_size
             renomear(parcial, final)
-            (P.CASA / "capas" / f"{x['id']}.jpg").unlink(missing_ok=True)
+            P.apagar(P.CASA / "capas" / f"{x['id']}.jpg")
             x.update(estado="aprovar", titulo=titulo, arquivo=final.relative_to(r).as_posix(), tam=tam, versao=x["versao"] + 1, pct=0, etapa="", erro="", pego=0,
                      fala=texto(d.get("fala"), 4000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), legenda=str(d.get("legenda") or "").strip()[:2200] or x.get("legenda", ""), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
             if d.get("formato") in JEITOS - {"auto"}:

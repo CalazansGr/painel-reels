@@ -47,7 +47,7 @@
   }
 
   N.iniciar = async () => {
-    const d = await fetch('/api/nuvem').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const d = await PR.perguntar('/api/nuvem');
     if (!d || !d.url) return;
     url = d.url.replace(/\/+$/, ''); chave = d.chave; gaveta = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
     N.ativo = true; N.capas = new Set(d.capas);

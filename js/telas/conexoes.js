@@ -3,10 +3,12 @@
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR, A = PR.acervo, P = PR.producao;
-  const LADOS = () => [['claude', 'drive'], ['eleven', 'vibi', 'instagram']];
+  const LADOS = () => [['claude', 'drive'], ['eleven', 'vibi', 'nuvem', 'instagram']];
   const IC = { ok: 'check', falta: 'conexoes', erro: 'alerta' };
-  const estado = (k) => { const s = PR.estado.conexoes[k]; return `<span class="estado estado-${s}">${icone(IC[s])}${k === 'claude' ? { ok: 'Ligado', falta: 'Desligado', erro: 'Parou' }[s] : PR.ROTULO_CONEXAO[s]}</span>`; };
-  const ERROS = { eleven: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo.', vibi: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo.', instagram: 'A chave venceu ou foi cancelada. Gere outra e cole aqui.', claude: 'O Claude parou de responder. Volte à conversa dele e escreva “começar”.', drive: 'O Drive não respondeu. Conecte de novo.' };
+  /* A nuvem não guarda estado: ou o painel está falando com ela, ou não. Na demonstração, vem junto com o Instagram */
+  const situacao = (k) => { const c = PR.estado.conexoes, N = PR.nuvem; return k !== 'nuvem' ? c[k] : N.ativo ? (N.fora ? 'erro' : 'ok') : A.servidor ? 'falta' : c.nuvem || c.instagram; };
+  const estado = (k) => { const s = situacao(k); return `<span class="estado estado-${s}">${icone(IC[s])}${k === 'claude' ? { ok: 'Ligado', falta: 'Desligado', erro: 'Parou' }[s] : PR.ROTULO_CONEXAO[s]}</span>`; };
+  const ERROS = { eleven: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo.', vibi: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo.', instagram: 'A chave venceu ou foi cancelada. Gere outra e cole aqui.', nuvem: 'Não consegui falar com a sua nuvem. Confira a internet. O que está agendado continua saindo.', claude: 'O Claude parou de responder. Volte à conversa dele e escreva “começar”.', drive: 'O Drive não respondeu. Conecte de novo.' };
   const PASSOS = {
     drive: ['Instale o Google Drive para computador e entre na sua conta.', 'Clique em Conectar aqui embaixo.', 'Pronto: três pastas aparecem no seu Drive.']
   };
@@ -38,10 +40,18 @@
         <p class="dica">O painel nunca pede a sua senha do Claude. O uso sai do plano que você já tem.</p>${lig || A.servidor ? (lig ? '' : '<p class="cx-espera"><span class="giro" aria-hidden="true"></span>Esperando o Claude aparecer…</p>') : '<button type="button" class="bt bt-vai" data-a="claude">Já escrevi “começar”</button>'}`;
     };
 
+    const nuvemHtml = (s) => (s !== 'falta' ? `<p class="apoio">Seus posts saem no horário e as mensagens são respondidas, mesmo com o computador desligado.</p><div class="bts"><a class="bt bt-vai" href="#/instagram?aba=mensagens">Ver mensagens</a><a class="bt" href="#/instagram?aba=ajustes">Ajustes</a></div>`
+      : `<p class="apoio">É opcional. Com ele, os vídeos aprovados saem sozinhos e quem comenta recebe a sua mensagem no direct, mesmo com o computador desligado.</p><ol class="cx-passos">
+        <li><b>1</b><div><span>Crie sua conta no Supabase e um projeto novo. Dá para começar no plano grátis.</span><a class="bt bt-mini" href="${sv.site}" target="_blank" rel="noopener noreferrer">${icone('nuvem')}Abrir o Supabase</a></div></li>
+        <li><b>2</b><span>No Claude, clique no <strong>+</strong> da mensagem, em <strong>Conectores</strong>, e conecte o Supabase.</span></li>
+        <li><b>3</b><span>Na conversa do painel, escreva <strong>conectar a nuvem</strong>. O Claude monta tudo e mostra cada clique.</span></li></ol>
+        <p class="dica">Reserve uma hora. Sua senha e suas chaves não passam pela conversa.</p>${A.servidor ? '<p class="cx-espera"><span class="giro" aria-hidden="true"></span>Esperando o Claude terminar…</p>' : '<button type="button" class="bt bt-vai" data-a="conta">Conectar</button><p class="dica">Exemplo: nenhuma conta é aberta aqui.</p>'}`);
+
     function pintar(foco) {
-      const s = PR.estado.conexoes[k];
+      const s = situacao(k);
       const topo = `<div class="cx-topo"><span class="cx-ic">${icone(sv.icone)}</span><div><h2>${sv.nome}</h2>${estado(k)}</div></div>${s === 'erro' ? `<p class="msg-erro cx-erro">${icone('alerta')}<span>${PR.estado.motivos[k] === 'chave' ? 'Essa chave não funcionou. Confira se copiou inteira, ou crie outra.' : ERROS[k]}</span></p>` : ''}`;
       if (k === 'claude') c.innerHTML = topo + claudeHtml();
+      else if (k === 'nuvem') c.innerHTML = topo + nuvemHtml(s);
       else if (s === 'ok') c.innerHTML = `${topo}${k === 'drive' ? pastas() : `<p class="apoio">${k === 'instagram' ? `Conta @${esc((A.servidor && PR.estado.ig.usuario) || PR.estado.marca.arroba || 'sua.marca')} conectada. ${A.servidor ? 'Agora escolha as respostas em Instagram.' : 'Postagem, números e mensagens.'}` : 'A chave funcionou. As animações saem com voz.'}</p>`}<div class="bts"><button type="button" class="bt bt-vai" data-a="fechar">Pronto</button><button type="button" class="bt bt-nu bt-perigo" data-a="desligar">Desconectar</button></div>`;
       else if (sv.tipo === 'conta') c.innerHTML = `${topo}<ol class="cx-passos">${PASSOS[k].map((p, i) => `<li><b>${i + 1}</b><span>${p}</span></li>`).join('')}</ol><button type="button" class="bt bt-vai" data-a="conta">${s === 'erro' ? 'Reconectar' : 'Conectar'}</button><p class="dica">${k === 'drive' && A.servidor ? (A.servidor.drive ? `O painel vai usar ${esc(A.servidor.drive)}` : 'O Google Drive ainda não apareceu neste computador.') : 'Exemplo: nenhuma conta é aberta aqui.'}</p>`;
       else c.innerHTML = `${topo}<ol class="cx-passos">
@@ -56,8 +66,12 @@
     /* Ligou o Claude do outro lado? A janela percebe sozinha */
     if (k === 'claude' && A.servidor) { let antes = P.claude(); relogio = setInterval(async () => { await P.atualizar(); const n = P.claude(); if ((n === 'desligado') !== (antes === 'desligado')) { if (n !== 'desligado') ligou(); pintar(); } antes = n; }, 2000); }
 
+    /* O Claude terminou de montar? Recarrega e já pede a entrada */
+    if (k === 'nuvem' && A.servidor && !PR.nuvem.ativo) relogio = setInterval(async () => { try { const x = await (await fetch('/api/nuvem')).json(); if (x.url) location.reload(); } catch (x) { /* tenta de novo na próxima volta */ } }, 4000);
+
     d.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
+      if (e.target.closest('a[href^="#/"]')) return d.fechar();
       if (!b || ocupado) return;
       const campo = $('#cx-chave', c), a = b.dataset.a;
       if (b.dataset.ex) { campo.value = b.dataset.ex; $('#cx-msg', c).innerHTML = ''; $('[data-a=testar]', c).focus(); return; }
@@ -109,7 +123,7 @@
     svg.setAttribute('viewBox', `0 0 ${m.width} ${m.height}`);
     let h = '';
     LADOS().forEach((lado, l) => lado.forEach((k, i) => {
-      const b = caixa($(`[data-k=${k}]`, mapa)), s = PR.estado.conexoes[k], dir = l ? 1 : -1;
+      const b = caixa($(`[data-k=${k}]`, mapa)), s = situacao(k), dir = l ? 1 : -1;
       const x0 = l ? hub.right : hub.left, y0 = hub.top + hub.height * (0.5 + (i - (lado.length - 1) / 2) * 0.24);
       const x1 = l ? b.left : b.right, y1 = b.top + b.height / 2, meio = Math.abs(x1 - x0) * 0.55;
       if (s === 'falta') {
@@ -153,9 +167,9 @@
   PR.telas.conexoes = {
     titulo: 'Conexões',
     desenhar(r, q) {
-      const S = PR.estado, lados = LADOS(), todos = lados.flat(), n = todos.filter((k) => S.conexoes[k] === 'ok').length;
+      const S = PR.estado, lados = LADOS(), todos = lados.flat(), n = todos.filter((k) => situacao(k) === 'ok').length;
       r.append(el('<header class="tela-topo"><div><h1>Conexões</h1><p class="apoio">Só o Drive e o Claude são obrigatórios. O resto você liga quando quiser.</p></div></header>'));
-      const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'instagram' && A.servidor ? PR.nuvem.ativo ? 'Posta e responde sozinho' : 'Mensagens automáticas' : sv.papel}</small></span>${estado(k)}</button>`; };
+      const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'instagram' && A.servidor ? PR.nuvem.ativo ? 'Sua conta e a chave da Meta' : 'Responde DMs com o computador ligado' : sv.papel}</small></span>${estado(k)}</button>`; };
       const mapa = el(`<section class="cx-mapa" aria-label="Serviços"><svg class="cabos" aria-hidden="true"></svg>
         <div class="cx-lado"><h2>Obrigatórios</h2>${lados[0].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div>
         <div class="cx-hub">${PR.LOGO}<b class="nums">${n} de ${todos.length}</b><span>ligados</span></div>

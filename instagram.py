@@ -132,7 +132,7 @@ def ligar(d):
         antes = conta()
         guardar_conta({"chave": chave, "id": str(eu["user_id"]), "usuario": eu["username"], "desde": time.time(), "renovada": time.time(), "erro": ""})
         if antes.get("id") and antes["id"] != str(eu["user_id"]):
-            (P.CASA / "instagram_estado.json").unlink(missing_ok=True)  # outra conta: nada da antiga vale
+            P.apagar(P.CASA / "instagram_estado.json")  # outra conta: nada da antiga vale
             desligar_todas()
         mudar(lambda e: e.update(avisos={}, medias={}))
     for ler in (atualizar_posts, conferir_comentarios, conferir_mensagens):  # diz já o que falta, em vez de falhar calado depois
@@ -152,8 +152,8 @@ def desligar_todas():
 
 def sair(_):
     with P.trava:
-        (P.CASA / "instagram.json").unlink(missing_ok=True)
-        (P.CASA / "instagram_estado.json").unlink(missing_ok=True)
+        P.apagar(P.CASA / "instagram.json")
+        P.apagar(P.CASA / "instagram_estado.json")
         desligar_todas()
     return {}
 

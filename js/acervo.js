@@ -63,7 +63,7 @@
   /* ---------- Ligar e acompanhar ---------- */
   A.iniciar = async () => {
     if (!/^http/.test(location.protocol) || !['localhost', '127.0.0.1'].includes(location.hostname)) return;
-    try { const r = await fetch('/api/estado'); if (r.ok) A.servidor = await r.json(); } catch (e) { return; }
+    A.servidor = await PR.perguntar('/api/estado');
     if (A.servidor) { await PR.nuvem.iniciar(); await A.acertar(); }
   };
   /* Também roda depois de trocar a situação da Demonstração. Com o painel instalado de verdade, nada inventado

@@ -16,6 +16,14 @@ window.PR = { telas: {} };
   };
   PR.num = (n) => Number(n).toLocaleString('pt-BR');
   PR.limitar = (v, a, b) => Math.min(b, Math.max(a, v));
+  /* Pergunta ao servidor deste computador e insiste: uma falha ao abrir faria a pessoa ver a demonstração no lugar dos dados dela */
+  PR.perguntar = async (rota) => {
+    for (let i = 0; i < 6; i++) {
+      if (i) await PR.espera(300 * i);
+      try { const r = await fetch(rota); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { /* tenta de novo */ }
+    }
+    return null;
+  };
   PR.espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
   const reduzir = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,6 +38,7 @@ window.PR = { telas: {} };
     criar: '<path d="M4 10h16v10H4z"/><path d="m4 10-.8-3.6 15.6-3.5.8 3.6z"/><path d="m8 5.4 2.2 3.6M13 4.2l2.200 3.700"/>',
     videos: '<rect x="3.500" y="4" width="7" height="16" rx="1.500"/><rect x="13.500" y="4" width="7" height="9" rx="1.500"/><path d="M13.500 17h7M13.500 20h4"/>',
     instagram: '<rect x="4" y="4" width="16" height="16" rx="4.500"/><circle cx="12" cy="12" r="3.600"/><path d="M16.600 7.400h.01"/>',
+    nuvem: '<path d="M7 18.500h10a4 4 0 0 0 .800-7.920A6 6 0 0 0 6.300 9.700 4.450 4.450 0 0 0 7 18.500z"/>',
     conexoes: '<path d="M9 3v5M15 3v5"/><path d="M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0z"/><path d="M12 17v4"/>',
     docs: '<path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500z"/><path d="M5 19.500A1.500 1.500 0 0 0 6.500 21H19v-3"/><path d="M9 7.500h6M9 11h4"/>',
     mais: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
