@@ -1,0 +1,114 @@
+---
+name: produzir
+description: Atende a fila de pedidos do painel, do pedido ao vídeo entregue. Use quando a pessoa escrever "produzir", "faz os vídeos", "tem pedido?", depois de começar, e sempre que o comando esperar trouxer um pedido.
+---
+
+# Produzir
+
+## A rotina
+
+1. Conversa nova? `python motor/painel.py retomar` (uma vez só, e só se nenhuma outra conversa estiver produzindo).
+2. `python motor/painel.py proximo`
+   - **PEDIDO**: faça, entregue e volte ao passo 2, sem perguntar nada. A pessoa pediu a fila inteira.
+   - **FILA VAZIA**: passo 3.
+3. Rode em **segundo plano**: `python motor/painel.py esperar`. Diga "Estou esperando. Peça no painel que eu faço." e termine a sua vez. Quando chegar um pedido, o comando acaba e traz o pedido para você: faça, e volte ao passo 2.
+   - **NADA CHEGOU**: rode de novo, calado.
+   - Se não der para rodar em segundo plano, diga: "Quando pedir vídeos no painel, escreva *produzir* aqui."
+
+Nunca deixe dois `esperar` rodando ao mesmo tempo.
+
+## O pedido
+
+O que importa em cada campo:
+
+- `tipo`: `video` ou `assuntos`.
+- `fazer`: `video`, ou `roteiro` (a pessoa vai gravar: ela só quer o texto).
+- `pedido.assunto`: o que ela quer dizer. Pode ser um tema, uma ideia solta ou uma notícia colada.
+- `pedido.jeito`: o formato. `pedido.copiar` e `pedido.nota`: o que ela gostou na referência. **É isso que tem de aparecer no resultado.**
+- `referencia`: o vídeo que ela quer parecido. Se `analise` estiver vazia, faça antes a skill `analisar-referencia`. `pasta_fala_de` diz de que assunto aquela pasta trata.
+- `gravacao`: o vídeo da pessoa falando.
+- `mudar`: ela já viu e pediu mudança. A última da lista é a que vale agora; as antigas continuam valendo.
+- `marca`: @, assunto, público, tom e cores. `tem_voz`: vazio quer dizer sem narração. `pedido.voz`: se ela quer narração.
+
+## Fazer um vídeo
+
+Trabalhe em `pasta_de_trabalho` (chamada de `P` aqui). Avise o andamento em cada etapa, com nome que ela entende: `python motor/painel.py andamento <id> <pct> "Escrevendo o texto"`.
+
+| pct | Etapa | O que fazer |
+|---|---|---|
+| 10 | Olhando a referência | leia a `analise`; sem ela, skill `analisar-referencia` |
+| 25 | Escrevendo o texto | `P/roteiro.txt`, uma frase por linha (pule se há gravação) |
+| 35 | Gravando a voz | com voz: `python motor/fala.py voz P`. Sem voz ou `pedido.voz` falso: `python motor/fala.py mudo P`. Com gravação: `python motor/fala.py gravacao P "<gravacao>"` |
+| 50 | Desenhando as cenas | `python motor/filme.py novo P <formato>` e escreva `P/video.html` seguindo a skill do formato |
+| 70 | Conferindo | `python motor/filme.py testar P`, **olhe** `P/teste.jpg`, corrija |
+| 85 | Gravando o vídeo | `P/som.json`, `python motor/filme.py gravar P`, **olhe** `P/conferir.jpg` |
+| | Entregar | `python motor/painel.py entregar <id> --titulo "..." --formato <formato>` |
+
+Título: até 60 letras, como a pessoa falaria do vídeo ("Por que a laje não cai"). `--obs` só quando ela precisa saber algo em uma frase ("Troquei o valor porque não achei a fonte").
+
+Se aparecer **CANCELADO**, pare na hora e pegue o próximo.
+
+### O texto
+
+- Primeira frase: o problema concreto, na língua dela. "Sua casa pode rachar por causa disso."
+- Depois: a causa, o passo a passo ou a virada, e um fim com um pedido só (salvar, comentar, mandar para alguém).
+- Se há referência, siga a estrutura dela frase por frase: mesma função, mesmo tamanho, outro assunto. Referência: "Por que o avião não cai quando o motor para?" Obra: "Por que a laje não cai quando você tira a escora?"
+- Fato que você não tem certeza: pesquise e leia a fonte, ou tire.
+- Escreva número por extenso como se fala. Leia em voz alta na cabeça: travou, encurte.
+
+### A gravação da pessoa
+
+`fala.py gravacao` corta silêncio, deixa na vertical e transcreve. Leia o texto que aparece e:
+
+- Tomada repetida ("vou falar de novo", mesma frase duas vezes): fique com a última. `python motor/fala.py tirar P <de> <ate>`, do **fim para o começo**, porque os tempos mudam a cada corte.
+- Palavra transcrita errada: `python motor/fala.py trocar P "fero=ferro"`. Nome próprio e termo técnico: passe antes em `--termos "radier, baldrame"`.
+- Não mude o sentido do que ela disse.
+
+### O som
+
+`P/som.json`. Efeito só no impacto (4 a 6 num vídeo de 25 s). `"musica"` só se `pedido.musica` for verdadeiro.
+
+```json
+{"musica": {"som": "calma", "db": -24}, "efeitos": [{"som": "impacto", "em": "rachar"}, {"som": "pop", "em": "brita"}]}
+```
+
+`em` é uma palavra da fala ou segundos. Efeitos: pop, clique, whoosh, ding, impacto, grave, subida, carimbo, caixa. Músicas: calma, animada, tensa.
+
+### Conferir
+
+Olhe a imagem inteira e responda para si:
+
+- O primeiro quadro já prende, ou está vazio?
+- Dá para ler tudo num celular? Algo cortado, encostado na borda ou em cima do rosto?
+- O que está na tela é o que está sendo dito naquele instante?
+- Tem quadro repetido ou parado demais?
+- O que ela gostou na referência aparece?
+
+Junte tudo que achou e corrija de uma vez. Duas rodadas bastam; se na terceira ainda estiver ruim, simplifique a cena.
+
+## Pedido de mudança (`mudar`)
+
+A pasta de trabalho ainda tem tudo. Mude **só o que ela pediu**.
+
+- "Fazer em 2D" / "Fazer em 3D": mesmo roteiro e mesma voz. `filme.py novo` com o outro formato e cenas novas.
+- "Outra abertura": só a primeira frase e a primeira cena. Com voz, `fala.py voz P --refazer 1` refaz só ela.
+- "Mais rápido": corte palavras do texto, não acelere a voz.
+- Pasta vazia (outro computador): refaça a partir de `fala_atual`.
+
+## Só o texto (`fazer: roteiro`)
+
+A pessoa vai gravar. Escreva como fala, em até 90 palavras, uma frase por linha, sem marcação de cena. Salve em `P/roteiro.txt` e:
+
+`python motor/painel.py roteiro <id> P/roteiro.txt --titulo "..." --formato <formato>`
+
+O pedido volta para a fila sozinho quando ela mandar a gravação.
+
+## Assuntos (`tipo: assuntos`)
+
+Ela está com a tela aberta, esperando: seja rápido. Escreva `pedido.n` assuntos para a marca dela, no jeito da referência se houver, sem repetir `pedido.menos`. Cada um numa linha, já como primeira frase de vídeo ("O erro que faz o reboco cair em 6 meses"), concreto, um diferente do outro. Salve num arquivo de texto e `python motor/painel.py assuntos <id> <arquivo>`.
+
+## Quando não dá
+
+Tentou duas vezes e não saiu, ou falta algo que só ela tem: `python motor/painel.py falhar <id> "..."` com uma frase que diga o que fazer: "A gravação está sem som. Grave de novo e mande por aqui." Depois siga para o próximo. Um pedido travado não para a fila.
+
+Acabou o uso do plano dela no meio: ao voltar, `retomar` e continue.

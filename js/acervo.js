@@ -71,7 +71,7 @@
   A.acertar = async () => {
     if (!A.servidor) return;
     const sim = A.servidor.ligado;
-    if (sim !== !!S().real) {
+    if (sim !== S().real) { // sem nada escolhido ainda (undefined), quem instalou começa do zero, não na demonstração
       const { movimento, docs } = S();
       PR.estado = Object.assign(PR.cenario('novo'), { movimento, docs, real: sim });
     }

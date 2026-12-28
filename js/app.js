@@ -80,7 +80,7 @@
     const d = PR.janela(`<h2>Ver o painel como…</h2><p class="apoio">São dados de exemplo. Escolha uma pessoa e use à vontade: nada sai daqui.</p><div class="opcoes demo-ops">${ops.map(([id, t, s]) => `<button type="button" class="opcao" data-c="${id}" aria-pressed="${PR.estado.cenario === id}"><strong>${t}</strong><span>${s}</span></button>`).join('')}</div>`, { rotulo: 'Demonstração' });
     $$('.opcao', d).forEach((b) => b.addEventListener('click', () => {
       const { movimento } = PR.estado;
-      PR.estado = Object.assign(PR.cenario(b.dataset.c), { movimento });
+      PR.estado = Object.assign(PR.cenario(b.dataset.c), { movimento, real: false });
       PR.acervo.baixando = [];
       Object.values(PR.telas).forEach((t) => { delete t.pasta; });
       PR.salvar(); PR.fecharJanelas(); atual = null; PR.ir('#/inicio');

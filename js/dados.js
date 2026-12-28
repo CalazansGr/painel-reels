@@ -89,13 +89,13 @@
       marca: { arroba: 'obra.exemplo', nicho: 'Construção civil', publico: 'Quem vai construir ou reformar', tom: ['Direto', 'Próximo'], cores: ['#FFB020', '#FFFFFF'] },
       pastas: ['Obra', 'Eu falando'], sobre: { Obra: 'como fazer cada etapa de uma obra', 'Eu falando': 'erros que encarecem a obra' },
       refs: [
-        ref('r1', 'Por que a janela do avião é redonda', 'dividida', 'aviao', 9, 'Eu falando', ['Texto', 'Jeito de explicar', 'Transição'], 'A divisão da tela esfumaçada', 'Você já reparou que a janela do avião nunca é quadrada?'),
-        ref('r2', 'Concretagem passo a passo', '2d', 'obra-laje', 9, 'Obra', ['Ritmo', 'Legenda']),
-        ref('r3', 'O ferro que segura o prédio', '2d', 'obra-ferragem', 9, 'Obra', ['Abertura', 'Visual']),
+        ref('r1', 'Por que o avião não cai sem motor', 'dividida', 'aviao', 9, 'Eu falando', ['Texto', 'Jeito de explicar', 'Transição'], 'A divisão da tela esfumaçada', 'Por que o avião não cai quando o motor para? Porque quem segura o avião é a asa. Sem motor, ele vira um planador, e desce devagar até a pista.'),
+        ref('r2', 'Concreto não seca, endurece', '2d', 'obra-laje', 19, 'Obra', ['Ritmo', 'Legenda']),
+        ref('r3', 'Chefe, a laje vai cair!', '3d', 'obra-ferragem', 15, 'Obra', ['Abertura', 'Visual']),
         ref('r4', 'Desenho simples, cor forte', '2d', 'bombar', 29, 'Obra', ['Visual'])
       ],
       brutos: [['Falando na obra', 'obra-bruto1', 9], ['Explicando a parede', 'obra-bruto2', 10]],
-      feitos: [['Como fazer uma fundação', '2d', 'obra-fundacao'], ['3 erros que encarecem a obra', 'dividida', 'obra-dividida'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje'], ['O ferro certo para a laje', '2d', 'obra-ferragem']],
+      feitos: [['Por que a laje não cai', 'dividida', 'obra-dividida'], ['O erro que racha a casa', '2d', 'obra-fundacao'], ['Chefe, a laje vai cair!', '3d', 'obra-ferragem'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje']],
       temas: ['Como fazer uma fundação', 'Como nivelar o contrapiso', 'Quando tirar a escora da laje', 'Como calcular tijolo sem sobrar', 'Impermeabilizar antes do piso', 'O erro que racha a parede', 'Como escolher a areia certa', 'Quantos sacos de cimento por metro', 'Como não errar o nível da porta', 'O que olhar antes de pagar o pedreiro', 'Telhado: qual inclinação usar', 'Como passar o cano sem quebrar tudo'],
       roteiro: ['A parede que ninguém deveria encostar', 'dividida', 'Você já reparou que o pedreiro nunca encosta a parede no muro do vizinho? Não é capricho. É que cada parede se mexe de um jeito. Quando uma puxa a outra, racha. Deixe dois centímetros de folga e a sua casa agradece.']
     },
@@ -105,8 +105,8 @@
       marca: { arroba: 'clinica.exemplo', nicho: 'Estética facial', publico: 'Mulheres que querem cuidar da pele sem exagero', tom: ['Próximo', 'Técnico'], cores: ['#E59A8B', '#FFF4EE'] },
       pastas: ['Tratamentos', 'Dúvidas'], sobre: { Tratamentos: 'como funciona cada tratamento da clínica', 'Dúvidas': 'perguntas que as clientes fazem' },
       refs: [
-        ref('r1', 'O laser visto de perto', 'dividida', 'pele-laser', 9, 'Tratamentos', ['Visual', 'Ritmo'], 'O zoom devagar na pele'),
-        ref('r2', 'Rotina em três passos', '2d', 'pele-pincel', 9, 'Dúvidas', ['Jeito de explicar', 'Legenda']),
+        ref('r1', 'O laser visto de perto', 'dividida', 'pele-laser', 12, 'Tratamentos', ['Visual', 'Ritmo'], 'A pele em corte, com a luz descendo'),
+        ref('r2', 'Rotina em três passos', '2d', 'pele-pincel', 17, 'Dúvidas', ['Jeito de explicar', 'Legenda']),
         ref('r3', 'Claro e direto', '2d', 'fone', 11, 'Dúvidas', ['Visual', 'Abertura'])
       ],
       brutos: [['Falando da rotina', 'pele-bruto', 9]],
@@ -120,12 +120,12 @@
       marca: { arroba: 'advocacia.exemplo', nicho: 'Direito do consumidor', publico: 'Quem teve um problema com uma empresa', tom: ['Sério', 'Direto'], cores: ['#C9A25D', '#FFFFFF'] },
       pastas: ['Notícias', 'Explicação'], sobre: { 'Notícias': 'notícias que mexem com o direito do consumidor', 'Explicação': 'direitos que pouca gente conhece' },
       refs: [
-        ref('r1', 'Comentando a manchete do dia', 'noticia', 'adv-noticia', 9, 'Notícias', ['Abertura', 'Visual', 'Ritmo'], 'A manchete parada em cima, com o trecho marcado'),
-        ref('r2', 'Balança e uma frase forte', '2d', 'adv-balanca', 9, 'Explicação', ['Abertura', 'Texto'])
+        ref('r1', 'Comentando a manchete do dia', 'noticia', 'adv-noticia', 10, 'Notícias', ['Abertura', 'Visual', 'Ritmo'], 'A manchete parada em cima, com o trecho marcado'),
+        ref('r2', 'Balança e uma frase forte', '2d', 'adv-balanca', 20, 'Explicação', ['Abertura', 'Texto'])
       ],
       brutos: [['Comentário gravado no escritório', 'adv-bruto', 9]],
-      feitos: [['Voo cancelado: o que você pode pedir', 'noticia', 'adv-noticia'], ['O prazo que quase ninguém conhece', '2d', 'adv-balanca']],
-      temas: ['Voo cancelado: o que você pode pedir', 'Comprei e me arrependi: e agora?', 'Nome sujo por dívida paga', 'Cobrança que você não reconhece', 'Produto com defeito: quem troca?', 'Plano de saúde negou o exame', 'Multa para cancelar internet', 'Entrega atrasou: seus direitos'],
+      feitos: [['Comprou pela internet e se arrependeu?', 'noticia', 'adv-noticia'], ['Produto com defeito: qual é o prazo', '2d', 'adv-balanca']],
+      temas: ['Voo cancelado: o que você pode pedir', 'Nome sujo por dívida paga', 'Cobrança que você não reconhece', 'Produto com defeito: quem troca?', 'Plano de saúde negou o exame', 'Multa para cancelar internet', 'Entrega atrasou: seus direitos', 'Veio o produto errado: e agora?'],
       roteiro: ['Comprei e me arrependi', 'noticia', 'Comprou pela internet e se arrependeu? Você pode devolver em até sete dias, mesmo sem defeito. Guarde o comprovante, avise a loja por escrito e peça o dinheiro de volta. Salva este vídeo para quando precisar.']
     },
     criador: {
@@ -154,10 +154,10 @@
   /* Monta a agenda de cada pessoa em volta de hoje, no ritmo dela */
   function agenda(p) {
     const hs = PR.horarios(p.ritmo.n, p.ritmo.das, p.ritmo.ate), agora = PR.agora(), fora = [];
-    let k = 0;
-    const novo = (estado, extra) => {
-      const [titulo, formato, clipe] = p.feitos[k % p.feitos.length], volta = Math.floor(k / p.feitos.length);
-      const t = volta ? p.temas[(k - p.feitos.length) % p.temas.length] : titulo;
+    let k = 0, a = 0;
+    const novo = (estado, extra) => { // quem espera aprovação aparece grande: ali o título é sempre o do próprio vídeo
+      const n = estado === 'aprovar' ? a++ : k, [titulo, formato, clipe] = p.feitos[n % p.feitos.length];
+      const t = estado === 'aprovar' && n < p.feitos.length ? titulo : p.temas[k % p.temas.length];
       fora.push({ id: 'v' + ++k, titulo: t, fala: `${t}. Veja até o fim.`, formato, clipe, estado, ...extra });
     };
     hs.forEach((h, i) => { if (h <= agora) novo('publicado', { dia: PR.dia(), hora: h, m: numeros(k) }); else if (i < hs.length - Math.ceil(hs.length / 5)) novo('agendado', { dia: PR.dia(), hora: h }); });
