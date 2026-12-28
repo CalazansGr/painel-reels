@@ -28,6 +28,15 @@ FILME({
 - `s.t` = segundos desde o começo da cena; `s.k` = 0 a 1 dentro dela; `s.T` ou `F.T` = tempo do vídeo.
 - `P` neste arquivo é o conjunto de peças; a tela tem 1080 x 1920; o que importa fica entre x 70 e 970, y 230 e 1440.
 
+## O modelo de cartões
+
+Referência de fundo escuro, com título enorme, cartão no meio e uma cor por assunto (muito comum em vídeo de ferramenta, aplicativo, lista ou preço)? Comece por `python motor/filme.py novo P cartoes`. As peças já vêm no arquivo, explicadas no começo dele: título que entra na palavra, cartão, ícone com vidro, etiqueta, onda de som, risco, cursor, contador de passos e a legenda `editor`. Apague as cenas de exemplo e escreva as suas.
+
+- **Uma cena por ideia, de 1 a 3 segundos.** Um vídeo de 45 s tem perto de 20. Dentro da cena, algo entra a cada palavra forte.
+- A cor muda com o assunto: vermelho no preço, verde no "de graça", amarelo no número.
+- Mostre a coisa: formulário riscado para "sem conta", contador subindo para "117 mil", cadeado abrindo para "ninguém te conta".
+- Troque as cores do começo do arquivo pelas da referência. Entregue com `--formato 2d`.
+
 ## As peças
 
 Todas aceitam `em` (quando entram). Sem `x`/`y`, elas se ajeitam na área livre.
