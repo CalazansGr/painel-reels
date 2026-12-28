@@ -60,7 +60,7 @@ python motor/painel.py marca '{"arroba":"obra.facil","nicho":"dicas de construç
 
 `cores` são sempre duas: a principal e a de apoio.
 
-Se ela já tem um modo de editar (letra, legenda, frases que usa), mostre a tela **Meu jeito** ou preencha por ela com a skill `meu-jeito`. É opcional: não segure o começo por isso.
+Se ela já tem um modo de editar (fonte, cores, legenda, frases que usa), mostre a tela **Meu jeito** ou preencha por ela com a skill `meu-jeito`. É opcional: não segure o começo por isso.
 
 ## 5. Voz (opcional)
 

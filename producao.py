@@ -13,6 +13,7 @@ O painel nunca chama o Claude. É o Claude da pessoa, com esta pasta aberta, que
 pelas rotas "motor/..." (motor/painel.py cuida disso) e devolve os vídeos.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -24,6 +25,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import folha
 import instagram
 
 P = None  # o módulo servidor, entregue por usar()
@@ -180,22 +182,8 @@ def achar_bruto(bid):
 # ---------- Marca e ritmo ----------
 MARCA = {"arroba": "", "nicho": "", "publico": "", "tom": [], "cores": ["#FF6A1A", "#FFFFFF"]}
 RITMO = {"n": 3, "das": "08:00", "ate": "21:00"}
-# A folha "Meu jeito": cada campo vazio quer dizer "copie da referência ou decida". Os mesmos valores estão em js/telas/estilo.js.
-ESTILO = {
-    "letra": {"grossa", "larga", "media", "serifa"}, "tamanho": {"pequena", "media", "grande"}, "palavras": {"1", "2", "3", "4"}, "maiusculas": {"sim", "nao"},
-    "destaque": {"cor", "marcador", "acesa", "nada"}, "fundo": {"contorno", "cartao"}, "tema": {"claro", "escuro", "marca"}, "ritmo": {"calmo", "normal", "agitado"},
-    "duracao": {"curto", "medio", "longo"}, "efeitos": {"nenhum", "poucos", "muitos"}, "fim": {"seguir", "comentar", "salvar", "mandar", "nenhum"},
-}
-REGRAS_MAX = 6000
 # O que ela marcou para copiar de uma referência vale mais que a folha, só naquele vídeo
-COPIAR_VENCE = {"Legenda": ("letra", "tamanho", "palavras", "maiusculas", "destaque", "fundo"), "Ritmo": ("ritmo",), "Visual": ("tema",), "Cores": ("tema",), "Letras": ("letra", "maiusculas")}
-
-
-def estilo_limpo(d):
-    d = d if isinstance(d, dict) else {}
-    fora = {k: str(d[k]) for k, v in ESTILO.items() if str(d.get(k) or "") in v}
-    regras = re.sub(r"[\x00-\x08\x0b-\x1f]", " ", str(d.get("regras") or "").replace("\r\n", "\n")).strip()[:REGRAS_MAX]
-    return {**fora, "regras": regras} if regras else fora
+COPIAR_VENCE = {"Legenda": ("fonte", "peso", "italico", "tamanho", "palavras", "maiusculas", "destaque", "fundo", "cor_letra", "cor_forte", "cor_fundo"), "Ritmo": ("ritmo",), "Visual": ("cor_tela",), "Cores": ("cor_tela", "cor_letra", "cor_forte"), "Letras": ("fonte", "peso", "italico", "maiusculas")}
 
 
 def estilo_do_video(estilo, p):
@@ -216,7 +204,88 @@ def ler_ajustes():
             if arq.exists():
                 arq.replace(P.livre(P.raiz(), "_marca-estragado.json"))
         d = {}
-    return {**MARCA, **d.get("marca", {})}, {**RITMO, **d.get("ritmo", {})}, estilo_limpo(d.get("estilo"))
+    marca, estilo = {**MARCA, **d.get("marca", {})}, d.get("estilo")
+    try:  # o arquivo manda: ela pode ter mudado no bloco de notas
+        lido = folha.ler(ler_folha())
+    except (OSError, UnicodeError):
+        lido = None
+    if lido:
+        estilo, cores, tom, folha_duvidas[:] = lido
+        marca["cores"] = [cores.get(i, c) for i, c in enumerate(marca["cores"])]
+        marca["tom"] = marca["tom"] if tom is None else tom
+    else:
+        folha_duvidas.clear()
+    return marca, {**RITMO, **d.get("ritmo", {})}, folha.limpa(estilo, marca["cores"])
+
+
+folha_duvidas = []
+
+
+def ler_folha():
+    cru = P.insistir(lambda: (P.raiz() / folha.NOME).read_bytes()) if (P.raiz() / folha.NOME).is_file() else b""
+    if cru[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return cru.decode("utf-16")
+    try:
+        return cru.decode("utf-8-sig")
+    except UnicodeDecodeError:  # bloco de notas antigo
+        return cru.decode("cp1252", "replace")
+
+
+def guardar_folha(estilo, marca):
+    arq, texto_ = P.raiz() / folha.NOME, folha.escrever(estilo, marca).encode("utf-8-sig")
+    if arq.is_file() and arq.read_bytes() == texto_:
+        return
+    novo_ = arq.with_name(arq.name + ".novo")
+    P.insistir(lambda: novo_.write_bytes(texto_))
+    P.insistir(lambda: novo_.replace(arq))
+
+
+def usar_folha(d):
+    """Ela mandou um arquivo pronto, feito aqui ou por outra pessoa."""
+    lido = folha.ler(str(d.get("texto") or "")[:40_000])
+    if not lido:
+        raise P.Falha("Esse arquivo não é uma folha do Meu jeito. Baixe a sua, mude e mande de volta.")
+    with P.trava:
+        marca = ler_ajustes()[0]
+        estilo, cores, tom, duvidas = lido
+        ajustes({"estilo": estilo, "marca": {"cores": [cores.get(i, c) for i, c in enumerate(marca["cores"])], **({} if tom is None else {"tom": tom})}})
+    return {"duvidas": duvidas}
+
+
+def abrir_folha(_):
+    """Abre o arquivo no bloco de notas dela."""
+    with P.trava:
+        marca, _, estilo = ler_ajustes()
+        if not (P.raiz() / folha.NOME).is_file():
+            guardar_folha(estilo, marca)
+    arq = P.raiz() / folha.NOME
+    try:
+        os.startfile(arq) if os.name == "nt" else subprocess.run(["open", arq], check=True)
+    except (OSError, subprocess.SubprocessError):
+        raise P.Falha(f"Não consegui abrir. O arquivo é “{folha.NOME}”, na pasta Painel de Reels do seu Drive.") from None
+    return {}
+
+
+FONTE = {".ttf": "font/ttf", ".otf": "font/otf", ".woff2": "font/woff2", ".woff": "font/woff"}
+
+
+def fontes():
+    """As fontes que ela mandou, na pasta Fontes. O nome do arquivo é o nome da fonte."""
+    d = P.raiz() / "Fontes"
+    return {p.stem: p for p in sorted(d.iterdir()) if p.suffix.lower() in FONTE and P.visivel(p)} if d.is_dir() else {}
+
+
+def guardar_fonte(nome, corpo):
+    nome, fim = P.nome_de_arquivo(Path(nome).stem), Path(nome).suffix.lower()
+    if fim not in FONTE or corpo[:4] not in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"wOF2", b"wOFF"):
+        raise P.Falha("Isso não é uma fonte. Use um arquivo TTF ou OTF. Se veio num ZIP, abra o ZIP antes.")
+    nome = re.sub(r"[\"'<>{};]", "", nome)[:60]
+    d = P.raiz() / "Fontes"
+    d.mkdir(exist_ok=True)
+    for velha in [p for n, p in fontes().items() if n.casefold() == nome.casefold()]:
+        velha.unlink()
+    P.insistir(lambda: (d / (nome + fim)).write_bytes(corpo))
+    return nome
 
 
 def ajustes(d):
@@ -235,7 +304,10 @@ def ajustes(d):
             if not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(h)) for h in horas) or horas[0] >= horas[1]:
                 raise P.Falha("A hora final precisa ser depois da primeira.")
             ritmo = {"n": max(1, min(MAX, int(r.get("n", ritmo["n"])))), "das": horas[0], "ate": horas[1]}
-        P.gravar_json(P.raiz() / "_marca.json", {"marca": marca, "ritmo": ritmo, "estilo": estilo_limpo(d["estilo"]) if isinstance(d.get("estilo"), dict) else estilo})
+        estilo = folha.limpa(d["estilo"], marca["cores"]) if isinstance(d.get("estilo"), dict) else estilo
+        P.gravar_json(P.raiz() / "_marca.json", {"marca": marca, "ritmo": ritmo, "estilo": estilo})
+        if "marca" in d or "estilo" in d or not (P.raiz() / folha.NOME).is_file():
+            guardar_folha(estilo, marca)
         return {}
 
 
@@ -388,7 +460,7 @@ def visao():
         videos = [{**{k: x[k] for k in CAMPOS if k in x}, "formato": x.get("formato") or (x.get("pedido") or {}).get("jeito"), "pedido": x.get("pedido") or {}, "arquivo": bool(x["arquivo"]) and x["estado"] != "produzindo",
                    "capa": (P.CASA / "capas" / f"{x['id']}.jpg").exists()} for x in pedidos]
         ig = instagram.visao()
-        return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "estilo": estilo, "claude": {"estado": presenca(pedidos)},
+        return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "estilo": estilo, "folha": {"duvidas": list(folha_duvidas), "fontes": list(fontes())}, "claude": {"estado": presenca(pedidos)},
                 "chaves": {k: "ok" if k in chaves() else "falta" for k in VOZES}, "previsao": round(sum(tempos) / len(tempos), 1) if tempos else 0,
                 "instagram": ig, "dms": [{**m, "enviadas": ig.get("contagem", {}).get(m["id"], 0)} for m in dms_visiveis()], "dmPedido": {"erro": monta[0]["erro"], "pedido": monta[0]["pedido"]} if monta else None}
 
@@ -646,6 +718,9 @@ def pacote(x):
     p = dict(x.get("pedido") or {})
     fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "marca": marca, "estilo": estilo_do_video(estilo, p), "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
     if x["tipo"] == "video":
+        minha = fontes().get(fora["estilo"].get("fonte"))
+        if minha:
+            fora["estilo"]["fonte_arquivo"] = str(minha)
         fora["fazer"] = "roteiro" if x.get("roteiro") else "carrossel" if e_carrossel(p) else "video"
         fora["pasta_de_trabalho"] = str(P.CASA / "trabalho" / x["id"])
         if x["ajustes"]:
@@ -884,7 +959,7 @@ ACOES = {
     "producao/pedir": (pedir, visao), "producao/aprovar": (aprovar, visao), "producao/desagendar": (desagendar, visao), "producao/postado": (postado, visao),
     "producao/ajustar": (ajustar, visao), "producao/descartar": (descartar, visao), "producao/de-novo": (de_novo, visao), "producao/gravei": (gravei, visao), "producao/desfazer": (desfazer, visao),
     "dms/salvar": (salvar_dm, visao), "dms/apagar": (apagar_dm, visao), "dms/montar": (montar_dms, visao), "dms/cancelar": (cancelar_dms, visao), "motor/mensagens": (m_mensagens, None),
-    "producao/sugerir": (sugerir, None), "producao/sugerir/cancelar": (cancelar_sugestao, None), "ajustes": (ajustes, None), "voz/testar": (testar_voz, None), "voz/tirar": (tirar_voz, None),
+    "producao/sugerir": (sugerir, None), "producao/sugerir/cancelar": (cancelar_sugestao, None), "ajustes": (ajustes, None), "folha/usar": (usar_folha, visao), "folha/abrir": (abrir_folha, None), "voz/testar": (testar_voz, None), "voz/tirar": (tirar_voz, None),
     "motor/estado": (m_estado, None), "motor/proximo": (m_proximo, None), "motor/retomar": (m_retomar, None), "motor/andamento": (m_andamento, None), "motor/roteiro": (m_roteiro, None),
     "motor/assuntos": (m_assuntos, None), "motor/entregar": (m_entregar, None), "motor/falhar": (m_falhar, None), "motor/ficha": (m_ficha, None),
 }

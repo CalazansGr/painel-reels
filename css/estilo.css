@@ -9,18 +9,30 @@
 .es-c textarea { min-height: 220px; line-height: 1.5; resize: vertical; }
 .es-previa { position: sticky; top: 24px; display: grid; justify-items: center; gap: 24px; text-align: center; }
 #es-cel { display: grid; justify-items: center; width: 230px; }
-.es-l-grossa { font-family: 'Inter', sans-serif; font-weight: 700; }
-.es-l-larga { font-family: 'Montserrat', sans-serif; font-weight: 800; }
-.es-l-media { font-family: 'Inter', sans-serif; font-weight: 500; }
-.es-l-serifa { font-family: 'Playfair', serif; font-weight: 900; }
-.es-leg { position: absolute; z-index: 4; left: 6%; right: 6%; top: 60%; text-align: center; color: #fff; line-height: 1.25; font-size: 17px; }
+.es-leg { position: absolute; z-index: 4; left: 5%; right: 5%; top: 60%; text-align: center; line-height: 1.2; overflow-wrap: anywhere; }
 .es-leg b { font-weight: inherit; padding: 0 .1em; border-radius: .2em; }
-.es-t-pequena { font-size: 14px; }
-.es-t-grande { font-size: 23px; }
-.es-b-contorno b { paint-order: stroke fill; -webkit-text-stroke: 4px #0b0b0e; }
-.es-b-cartao > span { display: inline-block; padding: .35em .6em; border-radius: .5em; background: rgb(14 14 18 / .9); }
+.es-tela { position: absolute; inset: 0; z-index: 3; }
+.es-b-contorno b { paint-order: stroke fill; -webkit-text-stroke: .22em var(--volta); }
+.es-b-cartao > span { display: inline-block; padding: .35em .6em; border-radius: .5em; background: var(--volta); }
+.es-b-sombra { text-shadow: 0 .06em .3em rgb(0 0 0 / .75); }
 .es-d-cor .forte { color: var(--c1); }
-.es-d-marcador .forte, .es-d-acesa .agora { background: var(--c1); color: var(--sobre); -webkit-text-stroke: 0; }
+.es-d-marcador .forte, .es-d-acesa .agora { background: var(--c1); color: var(--sobre); -webkit-text-stroke: 0; text-shadow: none; }
+
+.es-arq-t { display: flex; gap: 14px; } .es-arq-t .apoio { margin-top: 5px; } .es-arq-t b { color: var(--tinta); font-weight: 600; }
+.es-duvida { padding: 11px 14px; border-radius: 12px; background: var(--alerta-s); color: var(--alerta); }
+.es-fonte { display: flex; gap: 10px; } .es-fonte select { flex: 1; min-width: 0; font-size: 1.125rem; } .es-fonte option { background: var(--sup2); }
+.es-tam { display: grid; grid-template-columns: minmax(0, 1fr) 92px auto; gap: 14px; align-items: center; }
+.es-tam input[type='range'] { width: 100%; height: 44px; accent-color: var(--laranja); cursor: pointer; } .es-tam .es-auto { opacity: .45; }
+.es-tam .entrada { text-align: center; }
+.es-cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 26px; }
+.es-cor { display: grid; grid-template-columns: 44px minmax(0, 1fr) 112px 40px; gap: 10px; align-items: center; }
+.es-cor label { line-height: 1.25; }
+.es-cor input[type='color'] { appearance: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.es-cor input::-webkit-color-swatch-wrapper { padding: 0; }
+.es-cor input::-webkit-color-swatch { border: 2px solid color-mix(in srgb, var(--tinta) 30%, transparent); border-radius: 12px; }
+.es-cor.es-auto input[type='color'] { opacity: .35; } .es-cor.es-auto .es-x { visibility: hidden; }
+.es-cor .entrada { min-height: 44px; padding-inline: 12px; }
+.es-x { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--suave); } .es-x:hover { background: var(--sup3); color: var(--tinta); }
 
 .an { display: grid; gap: 14px; padding: 18px 20px; border-radius: var(--r2); background: var(--sup2); }
 .an h3 { font-size: 1.0625rem; }
@@ -41,10 +53,8 @@
   .es-previa { order: -1; position: static; }
   .es-previa .cel { --w: 170px !important; }
   #es-cel { width: 170px; }
-  .es-leg { font-size: 13px; }
-  .es-t-pequena { font-size: 11px; }
-  .es-t-grande { font-size: 17px; }
-  .es-b-contorno b { -webkit-text-stroke-width: 3px; }
+  .es-cores { grid-template-columns: minmax(0, 1fr); }
+  .es-fonte { flex-wrap: wrap; } .es-fonte select { flex-basis: 100%; }
 }
 
 /* Conexões: o Claude no meio */

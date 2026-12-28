@@ -81,7 +81,7 @@ Painel de Reels/
 Ajude a separar as Referências em 2 a 4 pastas pelos assuntos dela ("dicas", "antes e depois", "notícias"). Isso se faz no painel.
 
 ### 3. A marca
-Skill `comecar`, parte 4. Se ela já tem um modo de editar (letra, legenda, frases), preencha **Meu jeito** com a skill `meu-jeito`.
+Skill `comecar`, parte 4. Se ela já tem um modo de editar (fonte, cores, legenda, frases), preencha **Meu jeito** com a skill `meu-jeito`.
 
 ### 4. Voz
 - **ElevenLabs** é a principal. **Vibi.pro** é a reserva e também funciona sozinha: ofereça se ela quiser comparar preço. Com as duas, quando o crédito da primeira acaba, os vídeos continuam.
@@ -136,7 +136,7 @@ O painel não guarda nada dela no código. Copie a pasta completa e escreva **co
 
 | O que | Onde está | Ao trocar |
 |---|---|---|
-| Referências, gravações, vídeos, marca, Meu jeito e, sem a nuvem, as mensagens | Google Drive dela | Volta ao entrar na mesma conta |
+| Referências, gravações, vídeos, marca, Meu jeito, as fontes dela e, sem a nuvem, as mensagens | Google Drive dela | Volta ao entrar na mesma conta |
 | Agenda, mensagens, números | Supabase dela | Volta ao ligar o painel ao mesmo projeto |
 | Chaves de voz e pedidos na fila | Só naquele computador | Cole as chaves de novo |
 

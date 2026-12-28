@@ -44,6 +44,7 @@
       Object.keys(e).forEach((k) => { if (!(k in n)) delete e[k]; }); Object.assign(e, n);
     }
     if (!N().ativo) est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
+    P.folha = d.folha || { duvidas: [], fontes: [] };
     P.visto = d.claude; P.previsao = d.previsao || 0;
     Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', ...(N().ativo ? {} : { instagram: d.instagram.estado }) });
     est.ig = d.instagram;
@@ -218,12 +219,21 @@
     return id;
   };
   P.salvarRitmo = async () => { if (N().ativo) return N().ajustar('slots', PR.horarios(S().ritmo.n, S().ritmo.das, S().ritmo.ate)); P.ajustes(); };
+  const mandarAjustes = () => PR.api('ajustes', { marca: S().marca, estilo: S().estilo || {}, ...(N().ativo ? {} : { ritmo: S().ritmo }) });
+  /* Antes de abrir, baixar ou trocar o arquivo de estilo: o que está na tela vai para ele agora */
+  P.salvarJa = async () => { if (!tarde) return; clearTimeout(tarde); tarde = 0; await mandarAjustes(); };
+  P.usarFolha = async (texto) => { const d = await PR.api('folha/usar', { texto }); aplicar(d); return d; };
+  P.mandarFonte = async (f) => {
+    await P.salvarJa();
+    const d = await PR.api(`fonte?nome=${encodeURIComponent(f.name)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: f });
+    aplicar(d); return d.nova;
+  };
   /* tarde: espera ou envio em andamento. Só volta a zero quando o Drive já tem o que está na tela */
   P.ajustes = () => {
     PR.salvar();
     if (!A().real || !A().servidor.ligado) return;
     clearTimeout(tarde);
-    const este = tarde = setTimeout(() => PR.api('ajustes', { marca: S().marca, estilo: S().estilo || {}, ...(N().ativo ? {} : { ritmo: S().ritmo }) }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })).finally(() => { if (tarde === este) tarde = 0; }), 450);
+    const este = tarde = setTimeout(() => mandarAjustes().catch((e) => PR.avisar(e.message, { tipo: 'erro' })).finally(() => { if (tarde === este) tarde = 0; }), 450);
   };
 
   /* ---------- O relógio: na demonstração ele faz um vídeo por vez; no real, pergunta ao servidor ---------- */

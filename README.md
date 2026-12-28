@@ -10,7 +10,7 @@ Um painel para quem posta muito e não quer mexer em editor. A pessoa guarda ví
 
 - **Referências:** guarda links do Instagram, TikTok e YouTube em pastas, e as imagens dos carrosséis, com o que copiar de cada um.
 - **Análise:** o Claude assiste cada referência e explica o gancho, o caminho e o ritmo.
-- **Meu jeito:** uma folha com o modo de editar da pessoa, que vale para todos os vídeos.
+- **Meu jeito:** o arquivo de estilo da pessoa (fonte, tamanho, cores, legenda), que ela muda na tela ou no bloco de notas e vale para todos os vídeos.
 - **Criar:** cada linha escrita vira um vídeo (animação 2D, animação 3D, tela dividida ou notícia) ou um carrossel de 2 a 10 slides.
 - **Aprovar e agendar:** um vídeo por vez ou todos juntos, de 1 a 60 por dia.
 - **Instagram:** com a nuvem da pessoa, posta no horário, responde comentários e mostra os resultados com o computador desligado.

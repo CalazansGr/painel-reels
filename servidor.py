@@ -820,6 +820,10 @@ class Painel(SimpleHTTPRequestHandler):
             return self.tentar(lambda: self.responder(lista()))
         if rota == "video":
             return self.tentar(lambda: self.mandar_pronto(q["v"]) if "v" in q else self.mandar_bruto(q["b"]) if "b" in q else self.mandar_video(q.get("id")))
+        if rota == "folha":
+            return self.tentar(self.mandar_folha)
+        if rota == "fonte":
+            return self.tentar(lambda: self.mandar_fonte(q.get("n")))
         if rota == "slide":
             return self.tentar(lambda: self.mandar_slide(q))
         if rota == "producao":
@@ -835,6 +839,22 @@ class Painel(SimpleHTTPRequestHandler):
             base = refs_dir()
             _, k, _ = achar_ref(base, rid)
         self.mandar_arquivo(base / k, VIDEO[Path(k).suffix.lower()])
+
+    def mandar_folha(self):
+        marca, _, estilo = producao.ler_ajustes()
+        corpo = producao.folha.escrever(estilo, marca).encode("utf-8-sig")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Disposition", 'attachment; filename="Meu jeito.txt"')
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def mandar_fonte(self, nome):
+        p = producao.fontes().get(nome)
+        if not p:
+            raise Falha("Essa fonte não está mais na pasta Fontes.", 404)
+        self.mandar_arquivo(p, producao.FONTE[p.suffix.lower()])
 
     def mandar_slide(self, q):
         with trava:
@@ -987,7 +1007,11 @@ class Painel(SimpleHTTPRequestHandler):
             novo = receber(producao.guardar_bruto)
             self.responder({**producao.visao(), "novo": novo})
 
-        self.tentar({"/api/capa": capa, "/api/arquivo": arquivo, "/api/slides": slides, "/api/bruto": bruto}.get(u.path, lambda: self.send_error(404)), muda=True)
+        def fonte():
+            nome = producao.guardar_fonte(Path(q.get("nome", "").replace("\\", "/")).name, self.rfile.read(self.tamanho(20_000_000)))
+            self.responder({**producao.visao(), "nova": nome})
+
+        self.tentar({"/api/fonte": fonte, "/api/capa": capa, "/api/arquivo": arquivo, "/api/slides": slides, "/api/bruto": bruto}.get(u.path, lambda: self.send_error(404)), muda=True)
 
 
 class Servidor(ThreadingHTTPServer):
