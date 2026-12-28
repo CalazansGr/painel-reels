@@ -30,6 +30,8 @@
     ['quadrinho', 'Quadrinho', 'Contorno grosso, papel bege', 'concorrente'],
     ['camera', 'Câmera viva', 'A tela se move com a fala', 'mapa']
   ];
+  /* Vídeo que veio do Drive ainda não tem formato: mostra a pasta */
+  PR.rotuloRef = (x) => (x.formato ? PR.formato(x.formato)[1] : x.pasta || x.origem);
   PR.nomeEstilo = (v) => { const e = v.formato === 'animacao' && PR.ESTILOS.find((x) => x[0] === v.estilo); return PR.formato(v.formato)[1] + (e ? `, ${e[1].toLowerCase()}` : ''); };
   PR.GOSTOS = ['Abertura', 'Ritmo', 'Legenda', 'Visual', 'Assunto', 'Jeito de falar', 'Música'];
   PR.PASTAS = ['Referências', 'Vídeos brutos', 'Vídeos prontos'];
@@ -101,13 +103,13 @@
     ];
   };
 
-  const ref = (id, titulo, formato, clipe, dur, fala, gostei = []) => ({ id, titulo, formato, clipe, dur, fala, gostei, nota: '', origem: 'Instagram' });
+  const ref = (id, titulo, formato, clipe, dur, fala, gostei = [], pasta = '') => ({ id, titulo, formato, clipe, dur, fala, gostei, pasta, nota: '', origem: 'Instagram' });
   const refs = () => [
-    ref('r1', 'Rolê de jet no ritmo da música', 'lifestyle', 'jet', 24, '', ['Ritmo', 'Música']),
-    ref('r2', 'Três mapas, um apresentador', 'dividida', 'mapas', 45, 'Três mapas para programar: um muito bom e um surreal.', ['Abertura', 'Ritmo']),
-    ref('r3', 'Reunião que vira equipe', 'novelinha', 'equipe', 54, 'Eu preciso de mil reais até sexta.', ['Jeito de falar', 'Visual']),
+    ref('r1', 'Rolê de jet no ritmo da música', 'lifestyle', 'jet', 24, '', ['Ritmo', 'Música'], 'Copiar'),
+    ref('r2', 'Três mapas, um apresentador', 'dividida', 'mapas', 45, 'Três mapas para programar: um muito bom e um surreal.', ['Abertura', 'Ritmo'], 'Gancho'),
+    ref('r3', 'Reunião que vira equipe', 'novelinha', 'equipe', 54, 'Eu preciso de mil reais até sexta.', ['Jeito de falar', 'Visual'], 'Gancho'),
     ref('r4', 'Lista rápida com números na tela', 'dividida', 'youtube', 60, 'Está todo mundo usando IA para automatizar o canal.', ['Ritmo', 'Legenda']),
-    ref('r5', 'Desenho simples, cor forte', 'animacao', 'bombar', 29, 'O Claude sabe o que vai bombar antes de bombar.', ['Visual', 'Abertura'])
+    ref('r5', 'Desenho simples, cor forte', 'animacao', 'bombar', 29, 'O Claude sabe o que vai bombar antes de bombar.', ['Visual', 'Abertura'], 'Animação')
   ];
   /* O que o painel sugere, e o que "chega" quando a pessoa cola um link */
   PR.SUGESTOES = [
@@ -145,14 +147,14 @@
       logado: true, movimento: true, porDia: 5, guardar: 'drive',
       marca: { arroba: 'estudio.exemplo', nicho: 'Conteúdo com IA', publico: 'Quem quer postar todo dia sem editar vídeo', tom: ['Direto', 'Próximo'], cores: ['#FF6A1A', '#FFFFFF'] },
       conexoes: { claude: 'ok', drive: 'ok', eleven: 'falta', voice: 'falta', vibi: 'falta', instagram: 'falta' },
-      pasta: 'Painel de Reels', videos: videos(), refs: refs(), dispensadas: [], comentarios: comentarios(),
+      pasta: 'Painel de Reels', videos: videos(), refs: refs(), pastas: ['Animação', 'Copiar', 'Gancho', '3D'], dispensadas: [], comentarios: comentarios(),
       docs: {}, postados: {}, motivos: {}, rascunho: null, cenario: qual
     };
     if (qual === 'novo') {
       Object.assign(base, {
         marca: { arroba: '', nicho: '', publico: '', tom: [], cores: ['#FF6A1A', '#FFFFFF'] },
         conexoes: { claude: 'falta', drive: 'falta', eleven: 'falta', voice: 'falta', vibi: 'falta', instagram: 'falta' },
-        pasta: null, guardar: 'pc', videos: [], refs: [], comentarios: []
+        pasta: null, guardar: 'pc', videos: [], refs: [], pastas: [], comentarios: []
       });
     }
     if (qual === 'pronto' || qual === 'problemas') {

@@ -8,7 +8,7 @@
   const ERROS = { eleven: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo, ou conecte outra voz.', instagram: 'O Instagram encerrou a sessão. Entre de novo para as postagens voltarem.', claude: 'O Claude não respondeu ao teste. Abra o Claude Code neste PC e tente de novo.', drive: 'O Drive não respondeu. Conecte de novo.' };
   const PASSOS = {
     claude: ['Abra o Claude Code neste computador, com a sua conta.', 'Clique em Conectar meu Claude aqui embaixo.', 'Volte ao Claude Code e confirme o pedido.'],
-    drive: ['Clique em Conectar e escolha sua conta Google.', 'Autorize o painel a criar as pastas dele.', 'Pronto: três pastas aparecem no seu Drive.'],
+    drive: ['Instale o Google Drive para computador e entre na sua conta.', 'Clique em Conectar Google Drive aqui embaixo.', 'Pronto: três pastas aparecem no seu Drive.'],
     instagram: ['Deixe sua conta como profissional nas configurações do Instagram.', 'Clique em Conectar e entre na conta.', 'Autorize a postagem, as métricas e os comentários.']
   };
   
@@ -26,7 +26,7 @@
     let ocupado = false;
 
     const USO = ['Solte aqui vídeos que você gostou.', 'Mande suas gravações para cá.', 'O que você aprova aparece aqui para baixar.'];
-    const pastas = () => `<p class="apoio">O painel criou estas pastas em “Painel de Reels”, no seu Drive:</p><ul class="cx-pastas">${PR.PASTAS.map((p, i) => `<li>${icone('pasta')}<div><strong>${p}</strong><small>${USO[i]}</small></div></li>`).join('')}</ul>`;
+    const pastas = () => `<p class="apoio">O painel criou estas pastas em “Painel de Reels”, no seu Drive:</p><ul class="cx-pastas">${PR.PASTAS.map((p, i) => `<li>${icone('pasta')}<div><strong>${p}</strong><small>${i || !PR.estado.pastas.length ? USO[i] : `Suas pastas: ${PR.estado.pastas.map(esc).join(', ')}.`}</small></div></li>`).join('')}</ul>${PR.acervo.real ? `<p class="dica">Neste computador: ${esc(PR.acervo.servidor.drive)}</p>` : ''}`;
 
     function pintar(foco) {
       const s = PR.estado.conexoes[k];
@@ -34,7 +34,7 @@
       if (s === 'ok') {
         c.innerHTML = `${topo}${k === 'drive' ? pastas() : `<p class="apoio">${k === 'claude' ? 'Seu Claude está pronto para escrever e montar vídeos.' : k === 'instagram' ? `Conta @${esc(PR.estado.marca.arroba || 'sua.marca')} conectada: postagem, métricas e comentários. O painel nunca manda mensagem sozinho.` : 'A chave passou no teste e está pronta para uso.'}</p>`}<div class="bts">${k === 'drive' ? '<button type="button" class="bt bt-vai" data-a="fechar">Pronto</button>' : ''}<button type="button" class="bt" data-a="retestar">Testar</button><button type="button" class="bt bt-nu bt-perigo" data-a="desligar">Desconectar</button></div>`;
       } else if (sv.tipo === 'conta') {
-        c.innerHTML = `${topo}<ol class="cx-passos">${PASSOS[k].map((p, i) => `<li><b>${i + 1}</b><span>${p}</span></li>`).join('')}</ol><button type="button" class="bt bt-vai" data-a="conta">${k === 'claude' ? 'Conectar meu Claude' : `${s === 'erro' ? 'Reconectar' : 'Conectar'} ${sv.nome}`}</button><p class="dica">Simulado: nenhuma conta é aberta neste protótipo.</p>`;
+        c.innerHTML = `${topo}<ol class="cx-passos">${PASSOS[k].map((p, i) => `<li><b>${i + 1}</b><span>${p}</span></li>`).join('')}</ol><button type="button" class="bt bt-vai" data-a="conta">${k === 'claude' ? 'Conectar meu Claude' : `${s === 'erro' ? 'Reconectar' : 'Conectar'} ${sv.nome}`}</button><p class="dica">${k === 'drive' && PR.acervo.servidor ? (PR.acervo.servidor.drive ? `O painel vai usar ${esc(PR.acervo.servidor.drive)}` : 'O Google Drive ainda não apareceu neste computador.') : 'Simulado: nenhuma conta é aberta neste protótipo.'}</p>`;
       } else {
         c.innerHTML = `${topo}<ol class="cx-passos">
           <li><b>1</b><div><span>Abra a página de chaves do ${sv.nome} e crie uma chave.</span><button type="button" class="bt bt-mini" data-a="pegar">${icone('chave')}Pegar minha chave</button></div></li>
@@ -54,6 +54,17 @@
       if (a === 'fechar') return d.fechar();
       if (a === 'olho') { const v = campo.type === 'password'; campo.type = v ? 'text' : 'password'; b.setAttribute('aria-pressed', v); b.setAttribute('aria-label', v ? 'Esconder a chave' : 'Mostrar a chave'); return; }
       if (a === 'pegar') { PR.avisar(`No produto final, isto abre a página de chaves do ${sv.nome}.`); b.innerHTML = icone('check') + 'Página aberta'; campo.focus(); return; }
+      /* Drive de verdade: quem responde é o servidor deste computador */
+      if (k === 'drive' && PR.acervo.servidor && ['conta', 'desligar', 'retestar'].includes(a)) {
+        ocupado = true;
+        try {
+          await PR.ocupar(b, a === 'conta' ? 'Criando as pastas…' : a === 'desligar' ? 'Desconectando…' : 'Testando…', () => (a === 'conta' ? PR.acervo.ligar() : a === 'desligar' ? PR.acervo.desligar() : PR.acervo.atualizar()));
+          PR.mudou();
+          if (a === 'conta') ligou(b); else if (a === 'desligar') PR.avisar('Google Drive desconectado. As pastas continuam lá.'); else PR.avisar(PR.acervo.fora || 'Google Drive respondeu. Tudo certo.', PR.acervo.fora ? { tipo: 'erro' } : {});
+          if (d.isConnected && a !== 'retestar') pintar(true);
+        } catch (err) { PR.avisar(err.message, { tipo: 'erro' }); } finally { ocupado = false; }
+        return;
+      }
       if (a === 'desligar') { definir(k, 'falta'); pintar(true); PR.avisar(`${sv.nome} desconectado.`, { acao: 'Desfazer', aoAgir: () => { definir(k, 'ok'); if (d.isConnected) pintar(); PR.rota().id === 'conexoes' && !d.isConnected && PR.redesenhar(); } }); return; }
       if (a === 'retestar') { ocupado = true; await PR.ocupar(b, 'Testando…', () => PR.espera(700)); ocupado = false; PR.avisar(`${sv.nome} respondeu. Tudo certo.`); return; }
       if (a === 'conta') {

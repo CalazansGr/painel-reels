@@ -78,6 +78,8 @@
     $$('.opcao', d).forEach((b) => b.addEventListener('click', () => {
       const { movimento } = PR.estado;
       PR.estado = Object.assign(PR.cenario(b.dataset.c), { movimento });
+      PR.acervo.baixando = [];
+      PR.acervo.acertar().then(() => PR.acervo.servidor && !$('dialog[open]') && PR.redesenhar());
       PR.salvar(); PR.fecharJanelas(); PR.ir('#/inicio');
       PR.avisar(`Situação: ${b.querySelector('strong').textContent}.`);
     }));
@@ -114,5 +116,5 @@
   PR.aplicarMovimento();
   $$('[data-demo]').forEach((b) => b.addEventListener('click', abrirDemo));
   addEventListener('hashchange', () => PR.estado.logado && desenhar());
-  PR.mostrar();
+  PR.acervo.iniciar().finally(PR.mostrar); /* descobre antes se o Drive é de verdade, para a tela não piscar */
 })();

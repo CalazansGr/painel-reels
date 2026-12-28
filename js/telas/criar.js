@@ -29,7 +29,7 @@ PR.telas.criar = {
     const grav = () => gravs().find((g) => g.id === D.gravacao);
     if (D.gravacao && !grav()) D.gravacao = null; /* o arquivo da pessoa não fica guardado */
     const ref = () => S.refs.find((x) => x.id === D.ref);
-    const formato = () => (D.modo === 'ref' ? (ref() ? ref().formato : 'dividida') : D.modo === 'bruto' ? D.formato : D.tipo);
+    const formato = () => (D.modo === 'ref' ? (ref() ? ref().formato || 'animacao' : 'dividida') : D.modo === 'bruto' ? D.formato : D.tipo);
     const pedeGravacao = () => D.modo === 'bruto' || (D.modo === 'ref' && !!ref() && COM_GRAVACAO.includes(ref().formato));
     /* "Das minhas referências" usa o estilo da primeira animação salva */
     const estiloDe = (x) => { const e = x && PR.ESTILOS.find((y) => y[3] === x.clipe); return e ? e[0] : 'claro'; };
@@ -72,10 +72,18 @@ PR.telas.criar = {
     const pGrav = (n) => passo(n, D.modo === 'ref' ? 'Qual gravação sua entra?' : 'Mande seu vídeo bruto', `<label class="cr-solta"><input type="file" accept="video/*" id="c-arq">${icone('adicionar')}<span><strong>Escolher vídeo do computador</strong><small>Ou solte o arquivo aqui. No protótipo, ele não sai do seu navegador.</small></span></label>
       <p class="cr-sub">${S.pasta ? 'Ou use uma da pasta Vídeos brutos' : 'Ou use uma gravação de exemplo'}</p>${fila('grav', gravs().map((g) => op('grav:' + g.id, D.gravacao === g.id, g.clipe, g.nome, [dur(g), g.meu ? 'seu arquivo' : ''].filter(Boolean).join(', '), 'filme')))}`, 'grav');
 
+    /* Só as pastas que têm vídeo; a escolhida some se for apagada */
+    const pastasComVideo = () => ['', ...S.pastas].filter((p) => S.refs.some((x) => x.pasta === p));
+    function filtroPasta() {
+      const ps = pastasComVideo();
+      if (!ps.includes(D.pasta)) D.pasta = null;
+      return ps.length < 2 ? '' : `<div class="fichas cr-pastas" role="group" aria-label="Pasta">${[['*', 'Todas', D.pasta == null], ...ps.map((p) => [p, p || 'Sem pasta', D.pasta === p])].map(([k, t, on]) => `<button type="button" class="ficha" data-k="pasta:${esc(k)}" aria-pressed="${on}">${esc(t)}</button>`).join('')}</div>`;
+    }
+
     function html() {
       if (D.modo === 'ref') {
         const x = ref();
-        return passo(1, 'Quero parecido com', S.refs.length ? fila('refs', [...S.refs.map((y) => op('ref:' + y.id, D.ref === y.id, y.clipe, y.titulo, PR.formato(y.formato)[1])), `<a class="cr-o" href="#/referencias"><span class="mini mini-vazia">${icone('link')}</span><strong>Colar um link novo</strong></a>`]) : `<p class="vazio">Nenhuma referência salva ainda.</p><div class="bts"><a class="bt" href="#/referencias">${icone('link')}Colar o primeiro link</a></div>`, 'ref')
+        return passo(1, 'Quero parecido com', S.refs.length ? filtroPasta() + fila('refs', [...S.refs.filter((y) => D.pasta == null || y.pasta === D.pasta).map((y) => op('ref:' + y.id, D.ref === y.id, y.clipe, y.titulo, PR.rotuloRef(y))), `<a class="cr-o" href="#/referencias"><span class="mini mini-vazia">${icone('link')}</span><strong>Colar um link novo</strong></a>`]) : `<p class="vazio">Nenhuma referência salva ainda.</p><div class="bts"><a class="bt" href="#/referencias">${icone('link')}Colar o primeiro link</a></div>`, 'ref')
           + (!x ? '' : passo(2, 'O que seguir dela', `<div class="fichas">${PR.GOSTOS.map((g) => `<button type="button" class="ficha" data-k="seguir:${g}" aria-pressed="${D.seguir.includes(g)}">${g}</button>`).join('')}</div>`)
             + (pedeGravacao() ? pGrav(3) : passo(3, 'Sobre o que é o seu?', texto('assunto', 'Assunto do vídeo', 'Ex.: três erros de quem começa a usar IA', true), 'assunto')));
       }
@@ -114,7 +122,7 @@ PR.telas.criar = {
       }
       if (pv) pv.definir({ texto: D.ideia, estilo: real(vista), cores: cores() }); else { $('.cel-vazia span', cel.el).textContent = D.modo === 'ref' ? 'A referência aparece aqui' : 'Seu vídeo aparece aqui'; cel.definir(v && v.clipe ? v : null); }
       const nomes = D.estilos.map((e) => (e === 'refs' ? 'minhas referências' : PR.ESTILOS.find((x) => x[0] === e)[1].replace(/^./, (l) => l.toLowerCase())));
-      $('.cr-resumo', escolha).textContent = D.modo === 'ref' ? (ref() ? `${PR.formato(ref().formato)[1]}, no jeito de “${ref().titulo}”.` : 'Escolha a referência que a IA vai seguir.') : D.modo === 'bruto' ? (grav() ? `“${grav().nome}” vira ${PR.formato(D.formato)[1].toLowerCase()}.` : 'Escolha a gravação que a IA vai editar.') : codigo ? `Prévia ao vivo. Estilo ${nomes.join(' com ')}.` : 'A IA escreve a conversa e cria os personagens.';
+      $('.cr-resumo', escolha).textContent = D.modo === 'ref' ? (ref() ? `${ref().formato ? PR.formato(ref().formato)[1] : 'Vídeo'}, no jeito de “${ref().titulo}”.` : 'Escolha a referência que a IA vai seguir.') : D.modo === 'bruto' ? (grav() ? `“${grav().nome}” vira ${PR.formato(D.formato)[1].toLowerCase()}.` : 'Escolha a gravação que a IA vai editar.') : codigo ? `Prévia ao vivo. Estilo ${nomes.join(' com ')}.` : 'A IA escreve a conversa e cria os personagens.';
     }
 
     const falhar = (qual, t) => { const p = $(`[data-erro=${qual}]`, passos), m = $('.msg-erro', p); m.innerHTML = icone('alerta') + `<span>${esc(t)}</span>`; const c = $('textarea, input[type=file], .cr-o, .bt', p); $('textarea', p) && $('textarea', p).setAttribute('aria-invalid', 'true'); p.scrollIntoView({ block: 'nearest', behavior: PR.mexe() ? 'smooth' : 'auto' }); c && c.focus({ preventScroll: true }); };
@@ -123,6 +131,7 @@ PR.telas.criar = {
     passos.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-k]'); if (!b) return;
       const [k, v] = b.dataset.k.split(':');
+      if (k === 'pasta') D.pasta = v === '*' ? null : v;
       if (k === 'ref') usarRef(S.refs.find((x) => x.id === v));
       if (k === 'seguir') { const i = D.seguir.indexOf(v); i >= 0 ? D.seguir.splice(i, 1) : D.seguir.push(v); }
       if (k === 'grav') { D.gravacao = v; if (D.modo === 'bruto' && !grav().meu) D.formato = grav().formato; }
