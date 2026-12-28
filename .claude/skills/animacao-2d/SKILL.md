@@ -11,7 +11,7 @@ description: Como escrever as cenas de um vídeo de animação 2D no motor, com 
 FILME({
   tema: 'claro',          // claro, escuro, marca, planta, papel
   fundo: 'pontos',        // grade, pontos, luz, liso
-  legenda: 'cartao',      // limpa, cartao, forte, serifa, amarela, marcador, acesa
+  legenda: 'cartao',      // limpa, cartao, forte, serifa, amarela, marcador, acesa, editor
   destaque: ['rachar', 'ferro'],     // palavras que ganham a cor da marca na legenda
   pancadas: [['rachar', 0.55]],      // a tela treme; no máximo 2
   cenas: [

@@ -61,6 +61,8 @@ A última parte é a mesma cena com o assunto novo. Depois monte seguindo o mapa
 - **Fica igual:** número e duração das cenas, enquadramento, fundo, cores, luz, tipo e lugar da legenda, jeito de entrar, transição, velocidade da fala, onde cai o som e como termina.
 - **Muda:** o assunto, as palavras, a voz, a música, o @ e as imagens, que são feitas por você. Trecho, rosto e marca dos outros não entram.
 - As cores são as da referência. As da marca entram no que na referência é cor de destaque. O que ela preencheu em Meu jeito vale mais.
+- Referência baixada com vinheta no fim (TikTok, por exemplo): corte a vinheta antes de medir e comparar.
+- Número na legenda como na tela ("117 mil", "646"), mesmo que a voz diga por extenso: troque em `P/palavras.json`, um item por palavra, mantendo os tempos.
 - Se faltar uma peça pronta, desenhe a cena no `video.html`. Não troque por uma parecida só porque é mais fácil.
 - Algo que não dá para fazer igual (gente real, lugar real, 3D muito detalhado): faça o mais próximo e diga em `--obs`, em uma frase. Nunca diga que ficou igual se não ficou.
 
