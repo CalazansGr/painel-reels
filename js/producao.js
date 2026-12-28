@@ -23,7 +23,7 @@
       PR.locais[clipe] = { mp4: `/api/video?b=${encodeURIComponent(b.id)}`, webp: b.capa ? `/api/capa?id=${b.chave}` : (PR.locais[clipe] || {}).webp || '' };
       return { ...b, clipe };
     });
-    est.marca = d.marca; est.ritmo = d.ritmo;
+    est.marca = d.marca; est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
     P.visto = d.claude; P.previsao = d.previsao || 0;
     Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', instagram: 'falta' });
     PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela(); fazerCapas();
@@ -125,6 +125,38 @@
     return mudei(volta);
   };
 
+  /* ---------- Mensagens automáticas ---------- */
+  P.salvarDm = async (d) => {
+    if (A().real) return agir('dms/salvar', { dm: d });
+    const l = S().dms, i = l.findIndex((x) => x.id === d.id);
+    i >= 0 ? (l[i] = d) : l.unshift({ ...d, id: d.id || 'd' + Date.now() });
+    return mudei();
+  };
+  P.apagarDm = async (id) => {
+    const lista = S().dms, i = lista.findIndex((x) => x.id === id), era = lista[i];
+    if (A().real) { await agir('dms/apagar', { id }); return { volta: () => agir('dms/salvar', { dm: era, volta: i }) }; }
+    lista.splice(i, 1);
+    return mudei(async () => { S().dms.splice(i, 0, era); mudei(); });
+  };
+  /* O Claude monta e deixa desligado: quem liga é a pessoa, depois de ler */
+  P.montarDms = async (pedido) => {
+    if (A().real) return agir('dms/montar', pedido);
+    S().dmPedido = { pedido, anda: 0 };
+    return mudei();
+  };
+  P.cancelarDms = async () => {
+    if (A().real) return agir('dms/cancelar', {});
+    S().dmPedido = null;
+    return mudei();
+  };
+  function montarNaDemo() {
+    const p = S().dmPedido, m = PR.pessoa().dmsClaude, quais = p.pedido.quer.length ? p.pedido.quer : ['link', 'duvida'];
+    S().dms.unshift(...quais.map((q, i) => ({ ...m[q], id: 'd' + Date.now() + i, link: m[q].botao ? p.pedido.link || m[q].link : '', ligada: false, nova: true })));
+    S().dmPedido = null;
+    mudei();
+    PR.avisar('Suas mensagens estão prontas para revisar.', PR.rota().id === 'instagram' ? {} : { acao: 'Ver', aoAgir: () => PR.ir('#/instagram?aba=mensagens') });
+  }
+
   /* ---------- Gravações, marca e ritmo ---------- */
   P.guardarBruto = async (f) => {
     if (A().real) {
@@ -151,7 +183,8 @@
   let conta = 0;
   setInterval(() => {
     if (!PR.estado || !PR.estado.logado || document.hidden) return;
-    if (A().real) { const corre = S().videos.some((v) => v.estado === 'produzindo'); if (++conta % (corre ? 2 : 6) === 0) P.atualizar(); return; }
+    if (A().real) { const corre = S().dmPedido || S().videos.some((v) => v.estado === 'produzindo'); if (++conta % (corre ? 2 : 6) === 0) P.atualizar(); return; }
+    if (S().dmPedido && P.claude() !== 'desligado' && ++S().dmPedido.anda > 3) montarNaDemo();
     if (P.claude() !== 'produzindo') return;
     const v = S().videos.find((x) => x.estado === 'produzindo' && !x.erro);
     v.pct = Math.min(100, (v.pct || 0) + 5 + Math.random() * 8);

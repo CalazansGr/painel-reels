@@ -89,7 +89,7 @@ window.PR = { telas: {} };
   PR.carregar = () => {
     let salvo = null;
     try { salvo = JSON.parse(localStorage.getItem(GAVETA)); } catch (e) { /* ignora estado corrompido */ }
-    PR.estado = Object.assign(PR.cenario('obra'), { logado: false }, salvo || {});
+    PR.estado = Object.assign(PR.cenario((salvo && salvo.cenario) || 'obra'), { logado: false }, salvo || {});
   };
 
   /* ---------- Aviso rápido (toast) ---------- */

@@ -82,6 +82,15 @@
   const TUDO_OK = { claude: 'ok', drive: 'ok', eleven: 'ok', vibi: 'falta', instagram: 'falta' };
   const ref = (id, titulo, formato, clipe, dur, pasta, gostei = [], nota = '', fala = '') => ({ id, titulo, formato, clipe, dur, pasta, gostei, nota, fala, origem: 'Instagram', link: '' });
 
+  /* Resposta automática: gatilho, palavras (nenhuma = qualquer mensagem), texto, botão, link, resposta no comentário */
+  const dm = (quando, palavras, texto, botao = '', link = '', publica = '', enviadas = 0) => ({ quando, palavras, onde: '', texto, botao, link, publica, enviadas });
+  PR.DM_MODELOS = [
+    { id: 'link', nome: 'Mandar um link', ...dm('comentario', ['quero'], 'Oi! Aqui está o link que você pediu.', 'Abrir', '', 'Te mandei no direct!') },
+    { id: 'preco', nome: 'Falar de preço', ...dm('comentario', ['preço', 'valor'], 'Oi! O valor depende do que você precisa. Me conta um pouco?', '', '', 'Te chamei no direct!') },
+    { id: 'horario', nome: 'Marcar horário', ...dm('direct', ['agendar', 'horário'], 'Oi! Escolha o melhor horário por aqui.', 'Ver horários') },
+    { id: 'duvida', nome: 'Receber quem chama', ...dm('direct', [], 'Oi! Recebi sua mensagem. Me conta como posso ajudar?') }
+  ];
+
   const PESSOAS = {
     obra: {
       nome: 'Obra', quem: 'Mostra como a obra funciona. 10 vídeos por dia.',
@@ -96,6 +105,14 @@
       ],
       brutos: [['Falando na obra', 'obra-bruto1', 9], ['Explicando a parede', 'obra-bruto2', 10]],
       feitos: [['Por que a laje não cai', 'dividida', 'obra-dividida'], ['O erro que racha a casa', '2d', 'obra-fundacao'], ['Chefe, a laje vai cair!', '3d', 'obra-ferragem'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje']],
+      dms: [
+        dm('comentario', ['planilha'], 'Oi! Aqui está a planilha para somar o material da sua obra.', 'Abrir planilha', 'https://exemplo.com/planilha', 'Te mandei no direct!', 214),
+        dm('direct', [], 'Oi! Já vi sua mensagem. Me conta: é construção ou reforma, e em qual cidade?', '', '', '', 86)],
+      dmsClaude: {
+        link: dm('comentario', ['quero'], 'Oi! Este é o passo a passo que mostrei no vídeo.', 'Ver passo a passo', '[seu link]', 'Mandei no seu direct!'),
+        preco: dm('comentario', ['orçamento', 'preço'], 'Oi! O valor depende do tamanho e do terreno. Me manda a cidade e a metragem que eu te passo uma ideia.', '', '', 'Te chamei no direct!'),
+        horario: dm('direct', ['visita'], 'Oi! Para marcar a visita, escolha o melhor dia por aqui.', 'Escolher dia', '[seu link]', ''),
+        duvida: dm('story', [], 'Boa pergunta! Me conta em que etapa está a sua obra que eu te respondo.', '', '', '') },
       temas: ['Como fazer uma fundação', 'Como nivelar o contrapiso', 'Quando tirar a escora da laje', 'Como calcular tijolo sem sobrar', 'Impermeabilizar antes do piso', 'O erro que racha a parede', 'Como escolher a areia certa', 'Quantos sacos de cimento por metro', 'Como não errar o nível da porta', 'O que olhar antes de pagar o pedreiro', 'Telhado: qual inclinação usar', 'Como passar o cano sem quebrar tudo'],
       roteiro: ['A parede que ninguém deveria encostar', 'dividida', 'Você já reparou que o pedreiro nunca encosta a parede no muro do vizinho? Não é capricho. É que cada parede se mexe de um jeito. Quando uma puxa a outra, racha. Deixe dois centímetros de folga e a sua casa agradece.']
     },
@@ -111,6 +128,14 @@
       ],
       brutos: [['Falando da rotina', 'pele-bruto', 9]],
       feitos: [['Laser dói? A verdade em 20 segundos', '2d', 'pele-anim'], ['O laser visto de perto', 'dividida', 'pele-laser'], ['Rotina de noite em três passos', '2d', 'pele-pincel']],
+      dms: [
+        dm('comentario', ['rotina'], 'Oi! Esta é a rotina de noite que mostrei no vídeo, passo a passo.', 'Ver a rotina', 'https://exemplo.com/rotina', 'Prontinho, está no seu direct!', 173),
+        dm('story', [], 'Oi! Que bom que você chamou. Quer saber de algum tratamento específico?', '', '', '', 64)],
+      dmsClaude: {
+        link: dm('comentario', ['quero'], 'Oi! Aqui está o guia de cuidados com a pele que prometi no vídeo.', 'Abrir o guia', '[seu link]', 'Te mandei no direct!'),
+        preco: dm('comentario', ['valor', 'preço'], 'Oi! O valor muda conforme a avaliação da sua pele. Quer marcar uma conversa para ver o seu caso?', '', '', 'Te chamei no direct!'),
+        horario: dm('direct', ['agendar', 'horário'], 'Oi! Escolha o dia da sua avaliação por aqui.', 'Ver horários', '[seu link]', ''),
+        duvida: dm('direct', ['dói', 'sessões'], 'Boa pergunta! Isso muda de pele para pele. Me conta qual tratamento você viu que eu explico.', '', '', '') },
       temas: ['Laser dói?', 'Quantas sessões até ver diferença', 'O que não fazer depois do peeling', 'Protetor solar dentro de casa', 'Limpeza de pele: de quanto em quanto tempo', 'Melasma tem cura?', 'Ácido no verão: pode?', 'O que perguntar antes de fechar um tratamento', 'Pele oleosa também precisa de hidratante', 'Como preparar a pele para uma festa'],
       roteiro: null
     },
@@ -125,6 +150,14 @@
       ],
       brutos: [['Comentário gravado no escritório', 'adv-bruto', 9]],
       feitos: [['Comprou pela internet e se arrependeu?', 'noticia', 'adv-noticia'], ['Produto com defeito: qual é o prazo', '2d', 'adv-balanca']],
+      dms: [
+        dm('comentario', ['modelo'], 'Oi! Este é o modelo de reclamação por escrito que citei no vídeo.', 'Abrir o modelo', 'https://exemplo.com/modelo', 'Enviei no seu direct.', 97),
+        dm('direct', [], 'Oi! Recebemos sua mensagem. Conte em poucas linhas o que aconteceu e quando foi. Não mande documentos por aqui.', '', '', '', 41)],
+      dmsClaude: {
+        link: dm('comentario', ['quero'], 'Oi! Aqui está a explicação completa do tema do vídeo.', 'Ler a explicação', '[seu link]', 'Enviei no seu direct.'),
+        preco: dm('direct', ['valor', 'consulta'], 'Oi! Os detalhes da consulta são passados pelo escritório. Qual é a sua cidade e o assunto?', '', '', ''),
+        horario: dm('direct', ['atendimento'], 'Oi! Para falar com o escritório, escolha um horário por aqui.', 'Ver horários', '[seu link]', ''),
+        duvida: dm('story', [], 'Oi! Cada caso tem um detalhe. Me conta o que aconteceu, sem mandar documentos por aqui.', '', '', '') },
       temas: ['Voo cancelado: o que você pode pedir', 'Nome sujo por dívida paga', 'Cobrança que você não reconhece', 'Produto com defeito: quem troca?', 'Plano de saúde negou o exame', 'Multa para cancelar internet', 'Entrega atrasou: seus direitos', 'Veio o produto errado: e agora?'],
       roteiro: ['Comprei e me arrependi', 'noticia', 'Comprou pela internet e se arrependeu? Você pode devolver em até sete dias, mesmo sem defeito. Guarde o comprovante, avise a loja por escrito e peça o dinheiro de volta. Salva este vídeo para quando precisar.']
     },
@@ -144,6 +177,14 @@
       ],
       brutos: [],
       feitos: [['O fim da ligação fria', '2d', 'fone'], ['Gênia por acaso', '3d', 'genia'], ['O aluguel vence amanhã', '3d', 'aluguel'], ['O GitHub virou mapa', '2d', 'mapa'], ['PDF deixa a IA mais lenta', '2d', 'pdf'], ['18 leis para o seu site', '3d', 'leis'], ['Wi-Fi mais rápido com IA', '2d', 'wifi'], ['Esquece o Jarvis', '2d', 'ultron'], ['O que vai bombar neste mês', '2d', 'bombar'], ['A IA que olha o concorrente', '2d', 'concorrente'], ['Três mapas para o projeto', '3d', 'mapas'], ['IA no seu canal', '2d', 'youtube']],
+      dms: [
+        dm('comentario', ['prompt'], 'Aqui está o prompt do vídeo, pronto para colar.', 'Copiar o prompt', 'https://exemplo.com/prompt', 'Já está no seu direct!', 1284),
+        dm('comentario', ['lista'], 'Esta é a lista com todas as ferramentas que mostrei.', 'Abrir a lista', 'https://exemplo.com/lista', 'Mandei no direct!', 642)],
+      dmsClaude: {
+        link: dm('comentario', ['quero'], 'Oi! Aqui está o que mostrei no vídeo.', 'Abrir', '[seu link]', 'Já está no seu direct!'),
+        preco: dm('direct', ['preço', 'curso'], 'Oi! Antes de te passar os valores: você quer usar IA no trabalho ou criar conteúdo?', '', '', ''),
+        horario: dm('direct', ['reunião'], 'Oi! Escolha um horário para a gente conversar.', 'Ver horários', '[seu link]', ''),
+        duvida: dm('story', [], 'Oi! Me conta qual ferramenta você está usando que eu te ajudo.', '', '', '') },
       temas: ['A IA que lê contrato em um minuto', 'Seu e-mail respondido antes do café', 'Planilha que se preenche sozinha', 'O pedido que economiza duas horas', 'IA para quem vende bolo', 'Como achar cliente sem ligar', 'O site pronto em uma tarde', 'Reunião de uma hora em cinco linhas', 'O estagiário que não dorme', 'Sua agenda sem buraco', 'Três perguntas antes de assinar IA', 'O erro de quem copia e cola'],
       roteiro: null
     }
@@ -183,7 +224,7 @@
     movimento: true, ritmo: { n: 3, das: '08:00', ate: '21:00' },
     marca: { arroba: '', nicho: '', publico: '', tom: [], cores: ['#FF6A1A', '#FFFFFF'] },
     conexoes: { claude: 'falta', drive: 'falta', eleven: 'falta', vibi: 'falta', instagram: 'falta' },
-    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null
+    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null, postados: {}, dms: [], dmPedido: null
   });
   PR.cenario = (qual) => {
     const base = { ...PR.vazio(), logado: true, cenario: qual };
@@ -192,6 +233,7 @@
     Object.assign(base, {
       ritmo: p.ritmo, marca: p.marca, conexoes: p.conexoes || { ...TUDO_OK }, pasta: 'Painel de Reels',
       videos: agenda(p), refs: p.refs, pastas: p.pastas, sobre: p.sobre, comentarios: comentarios(),
+      dms: p.dms.map((d, i) => ({ ...d, id: 'd' + i, ligada: (p.conexoes || TUDO_OK).instagram === 'ok' })),
       brutos: p.brutos.map(([nome, clipe, dur], i) => ({ id: 'b' + i, nome, clipe, dur }))
     });
     if (qual === 'problemas') {

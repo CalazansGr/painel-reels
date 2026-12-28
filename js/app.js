@@ -5,7 +5,7 @@
 
   /* O menu é a ordem do trabalho. O resto fica embaixo, menor. */
   const MENU = [['inicio', 'Início', 'inicio'], ['referencias', 'Referências', 'salvar'], ['criar', 'Criar', 'criar'], ['videos', 'Aprovar e agendar', 'calendario']];
-  const RESTO = () => [...(PR.estado.conexoes.instagram === 'ok' ? [['instagram', 'Instagram', 'instagram']] : []), ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']];
+  const RESTO = () => [['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']];
   const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Aprovar' };
   let atual = null, limpar = null;
 

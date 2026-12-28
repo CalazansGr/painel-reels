@@ -11,6 +11,7 @@ O caminho dela é sempre o mesmo: **guarda referência → pede vídeo → aprov
 | "começar", "oi", "conectar", "não funciona", ou é a primeira conversa | skill `comecar` |
 | "produzir", "tem pedido?", "faz os vídeos" | skill `produzir` |
 | pede um vídeo aqui na conversa | peça para ela pedir no painel, em **Criar vídeo**: lá ela escolhe a referência e aprova depois. Abra para ela com `python motor/painel.py abrir --mostrar` |
+| "quero responder as DMs sozinho", "mensagem automática" | skill `mensagens`; o botão fica em **Instagram**, no painel |
 | "o que esse vídeo tem de bom?", "analisa minhas referências" | skill `analisar-referencia` |
 
 No começo de cada conversa rode `python motor/painel.py diagnostico`. Se tudo estiver pronto, diga isso em uma linha e vá direto atender a fila.
@@ -56,7 +57,9 @@ Rode os comandos a partir desta pasta. Se `python` não existir, tente `py`.
 | `noticia` | `noticia` |
 | `auto` | escolha pelo assunto e pela referência; na dúvida, `animacao-2d` |
 
-A mesma folha (`video.html`) serve para todos. "Fazer em 2D" quase sempre é aproveitar o roteiro e a voz e trocar só as cenas.
+Pedido com `tipo: mensagens` não é vídeo: skill `mensagens`.
+
+A mesma folha (`video.html`) serve para todos os vídeos. "Fazer em 2D" quase sempre é aproveitar o roteiro e a voz e trocar só as cenas.
 
 ## O que faz um vídeo prestar
 

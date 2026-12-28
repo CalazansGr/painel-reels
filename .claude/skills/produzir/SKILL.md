@@ -21,7 +21,7 @@ Nunca deixe dois `esperar` rodando ao mesmo tempo.
 
 O que importa em cada campo:
 
-- `tipo`: `video` ou `assuntos`.
+- `tipo`: `video`, `assuntos` ou `mensagens` (respostas automáticas do Instagram: use a skill `mensagens`).
 - `fazer`: `video`, ou `roteiro` (a pessoa vai gravar: ela só quer o texto).
 - `pedido.assunto`: o que ela quer dizer. Pode ser um tema, uma ideia solta ou uma notícia colada.
 - `pedido.jeito`: o formato. `pedido.copiar` e `pedido.nota`: o que ela gostou na referência. **É isso que tem de aparecer no resultado.**

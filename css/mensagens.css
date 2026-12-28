@@ -1,0 +1,71 @@
+/* Instagram > Mensagens automáticas */
+.dm-topo { align-items: end; margin-bottom: 20px; }
+.dm-topo .apoio { margin-top: 5px; }
+.dm-aviso { display: flex; gap: 10px; align-items: start; padding: 12px 15px; margin-bottom: 14px; border-radius: 13px; background: var(--alerta-s); color: var(--alerta); font-size: .9375rem; }
+.dm-ped { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 12px; padding-block: 14px; }
+.dm-ini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dm-ini .cartao { display: grid; gap: 6px; justify-items: start; text-align: left; padding: 28px; transition: background .15s; }
+.dm-ini .cartao:hover { background: var(--sup2); }
+.dm-ini .ico { font-size: 1.5rem; color: var(--laranja); margin-bottom: 10px; }
+.dm-ini strong { font-size: 1.1875rem; letter-spacing: -.015em; }
+.dm-ini span { color: var(--suave); }
+
+.dm-l { display: grid; gap: 10px; }
+.dm-l li { display: flex; align-items: center; gap: 16px; padding: 0 20px 0 0; }
+.dm-abre { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: 18px 0 18px 20px; text-align: left; border-radius: var(--r3); }
+.dm-abre:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.dm-ic { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--sup3); }
+.dm-x { display: grid; gap: 2px; min-width: 0; }
+.dm-x strong { font-weight: 500; overflow-wrap: anywhere; }
+.dm-x b { font-weight: 700; color: var(--laranja); }
+.dm-x > span { color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-x small { color: var(--suave); font-size: .875rem; }
+.dm-x em { font-style: normal; color: var(--alerta); margin-right: 10px; }
+.dm-a { flex: none; }
+.dm-regra { margin-top: 18px; max-width: 74ch; }
+
+/* Montar */
+.dm-ed { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 36px; align-items: start; }
+.dm-f { display: grid; gap: 18px; }
+.dm-f .segmentos { justify-self: start; }
+.dm-f label small, .dm-f .rotulo small { font-weight: 500; }
+.dm-dois { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }
+.dm-lado { display: grid; gap: 18px; position: sticky; top: 0; padding-top: 40px; }
+.dm-pede { display: grid; gap: 18px; }
+.dm-pede .bt-vai { justify-self: start; }
+
+.dm-lado [data-cel] { width: 100%; display: grid; justify-items: center; }
+.dm-lado .cel-conteudo { display: block; position: absolute; inset: 0; }
+.dm-lado .cel-vazia { display: none; }
+.dm-tela { height: 100%; display: flex; flex-direction: column; background: #000; font-size: 13px; line-height: 1.38; }
+.dm-tela header { display: flex; align-items: center; gap: 8px; padding: 42px 14px 10px; border-bottom: 1px solid var(--linha); }
+.dm-tela header i { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 12px/1 var(--titulo); background: var(--laranja); color: var(--no-laranja); }
+.dm-tela header b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-conv { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; gap: 9px; align-content: start; padding: 14px 12px 22px; }
+.dm-conv p { overflow-wrap: anywhere; white-space: pre-line; }
+.dm-com { display: grid; gap: 7px; padding: 10px 12px; border-radius: 12px; background: var(--sup2); }
+.dm-pub { padding-left: 12px; color: var(--suave); }
+.dm-pub b { color: var(--tinta); }
+.dm-b { max-width: 88%; border-radius: 17px; padding: 8px 12px; }
+.dm-ela { justify-self: end; background: #3797F0; color: #00142B; }
+.dm-sua { justify-self: start; background: #262628; }
+.dm-sua span { display: block; margin-top: 8px; padding: 7px 10px; border-radius: 10px; text-align: center; font-weight: 600; background: #3A3A3E; }
+.dm-nota { justify-self: center; text-align: center; color: var(--suave); font-size: 12px; }
+
+@media (max-width: 900px) {
+  .dm-ini, .dm-ed { grid-template-columns: minmax(0, 1fr); }
+  .dm-topo .bts, .dm-topo .bts .bt { flex: 1 1 auto; }
+  .dm-ini .cartao { padding: 22px; }
+  .dm-ed { gap: 26px; }
+  .dm-lado { position: static; padding-top: 0; justify-items: center; }
+  .dm-lado .campo { width: 100%; }
+  .dm-l li { gap: 10px; padding-right: 14px; }
+  .dm-abre { gap: 12px; padding-left: 14px; }
+  .dm-pede .bt-vai, .dm-f .bt-vai { width: 100%; }
+}
+@media (max-width: 480px) {
+  .dm-ic { display: none; }
+  .dm-f .segmentos { justify-self: stretch; }
+  .dm-f .segmentos span { padding: 0 8px; font-size: .8125rem; white-space: normal; text-align: center; line-height: 1.15; }
+  .dm-dois { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}

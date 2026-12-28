@@ -30,7 +30,8 @@ O painel nunca chama o Claude nem pede a senha dele: é o Claude, com esta pasta
 | Criar vídeo | Parecido com qual? Sobre o quê? Cada linha vira um vídeo |
 | Aprovar e agendar | Um vídeo grande por vez: aprovar, mudar ou descartar. De 1 a 60 por dia |
 | Conexões e Ajuda | Drive, Claude, voz e a marca |
-| Instagram | Só na demonstração. De verdade, a pessoa posta pelo celular |
+| Instagram: postar, números, comentários | Só na demonstração. De verdade, a pessoa posta pelo celular |
+| Instagram: mensagens automáticas | Montar, pedir para o Claude montar e guardar: de verdade. Enviar: ainda não, só simulado na demonstração |
 
 **Formatos:** animação 2D, animação 3D, tela dividida e notícia.
 
@@ -39,6 +40,7 @@ O painel nunca chama o Claude nem pede a senha dele: é o Claude, com esta pasta
 ```
 Meu Drive/Painel de Reels/
   _marca.json           @, assunto, público, tom, cores e ritmo
+  _mensagens.json       respostas automáticas do Instagram, sempre desligadas enquanto não há envio
   Referências/          vídeos, uma pasta para cada pasta do painel, e _painel.json
   Vídeos brutos/        gravações da pessoa
   Vídeos prontos/       Para aprovar, Aprovados (2027-01-05 09h00 - Título.mp4) e Postados

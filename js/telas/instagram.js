@@ -1,5 +1,5 @@
-/* Instagram: com conta (métricas e comentários) e sem conta (baixar da pasta e postar à mão).
-   Nada de mensagem automática: isso pode bloquear a conta da pessoa. */
+/* Instagram: com conta (métricas e comentários), sem conta (baixar da pasta e postar à mão) e, nos dois, as mensagens
+   automáticas (js/telas/mensagens.js). No painel instalado só existem as mensagens: o resto ainda é demonstração. */
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR;
@@ -97,18 +97,24 @@
 
   PR.telas.instagram = {
     titulo: 'Instagram',
-    desenhar(r) {
+    desenhar(r, q) {
+      if (PR.acervo.real) {
+        r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1>${PR.estado.marca.arroba ? `<p class="apoio">@${esc(PR.estado.marca.arroba)}</p>` : ''}</div></header>`));
+        PR.mensagens(r, false);
+        return null;
+      }
+      if (q.get('aba')) { aba = q.get('aba'); history.replaceState(null, '', '#/instagram'); }
       const real = PR.estado.conexoes.instagram === 'ok' ? 'com' : 'sem';
       if (visao === null || visao.real !== real) visao = { real, v: real };
       const com = visao.v === 'com';
       r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1><p class="apoio">${com ? `@${esc(PR.estado.marca.arroba || 'sua.marca')}${real === 'com' ? '' : ' (exemplo de conta conectada)'}` : 'Nenhuma conta conectada'}</p></div><div class="ig-visao"><span class="dica">Ver a tela</span>${PR.segmentos('visao', [['com', 'Com conta'], ['sem', 'Sem conta']], visao.v, 'Ver a tela com ou sem conta conectada')}</div></header>`));
       $$('[data-seg=visao] input', r).forEach((i) => i.addEventListener('change', () => { visao.v = i.value; PR.redesenhar(); $(`[data-seg=visao] input[value=${i.value}]`).focus(); }));
-      if (!com) { semConta(r); return null; }
+      const abaAqui = com ? (aba === 'postar' ? 'resultados' : aba) : aba === 'mensagens' ? aba : 'postar';
       const novos = PR.estado.comentarios.filter((c) => c.novo).length;
-      const abas = el(`<div class="abas">${PR.segmentos('aba', [['resultados', 'Resultados'], ['comentarios', novos ? `Comentários (${novos})` : 'Comentários']], aba, 'Parte da tela')}</div>`);
+      const abas = el(`<div class="abas">${PR.segmentos('aba', [...(com ? [['resultados', 'Resultados'], ['comentarios', novos ? `Comentários (${novos})` : 'Comentários']] : [['postar', 'Para postar']]), ['mensagens', 'Mensagens automáticas']], abaAqui, 'Parte da tela')}</div>`);
       r.append(abas);
       $$('input', abas).forEach((i) => i.addEventListener('change', () => { aba = i.value; PR.redesenhar(); PR.nascer($('.tela-instagram')); $(`[data-seg=aba] input[value=${aba}]`).focus(); }));
-      return { resultados, comentarios }[aba](r);
+      return { resultados, comentarios, postar: semConta, mensagens: (x) => { PR.mensagens(x, com); return null; } }[abaAqui](r) || null;
     }
   };
 })();

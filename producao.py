@@ -3,6 +3,7 @@
     ~/.painel-reels/pedidos/<id>.json   um arquivo por vídeo: o que foi pedido e em que pé está
     Meu Drive/Painel de Reels/
         _marca.json                     @, nicho, público, tom, cores e quantos vídeos por dia
+        _mensagens.json                 as respostas automáticas do Instagram (o painel ainda não envia)
         Vídeos brutos/                  gravações da pessoa
         Vídeos prontos/Para aprovar/    o que o Claude entregou
         Vídeos prontos/Aprovados/       2026-12-29 09h00 - Título.mp4  (dá para achar pelo celular)
@@ -196,6 +197,113 @@ def ajustes(d):
         return {}
 
 
+# ---------- Mensagens automáticas: aqui só se guarda e se pede para o Claude montar. Nada é enviado ----------
+QUANDO = {"comentario", "direct", "story"}
+OBJETIVOS = {"link", "preco", "horario", "duvida"}
+
+
+def ler_dms():
+    d = P.ler_json(P.raiz() / "_mensagens.json", [])
+    return [x for x in d if isinstance(x, dict) and x.get("id")] if isinstance(d, list) else []
+
+
+def dms_visiveis():
+    try:
+        return ler_dms()
+    except ValueError:
+        return []  # arquivo estragado não derruba a tela; salvar por cima dá erro
+
+
+def gravar_dms(lista):
+    P.gravar_json(P.raiz() / "_mensagens.json", lista)
+
+
+def endereco(v):
+    v = str(v or "").strip()[:500]
+    if v and not re.fullmatch(r"https?://[^\s.]+\.\S+", v, re.I) and not re.fullmatch(r"\[[^\]]+\]", v):
+        raise P.Falha("O link precisa começar com https://")
+    return v
+
+
+def dm_limpa(d):
+    if not isinstance(d, dict) or d.get("quando") not in QUANDO:
+        raise P.Falha("Escolha quando responder.")
+    msg = re.sub(r"[\x00-\x09\x0b-\x1f]", " ", str(d.get("texto") or "").replace("\r\n", "\n")).strip()[:900]
+    if not msg:
+        raise P.Falha("Escreva a mensagem que a pessoa vai receber.")
+    palavras = d.get("palavras") if isinstance(d.get("palavras"), list) else []
+    comenta = d["quando"] == "comentario"
+    return {"id": d["id"] if re.fullmatch(r"[0-9a-f]{12}", str(d.get("id") or "")) else uuid.uuid4().hex[:12], "quando": d["quando"],
+            "palavras": [w for w in (texto(w, 40) for w in palavras[:12]) if w], "onde": texto(d.get("onde"), 12) if comenta else "", "texto": msg,
+            "botao": texto(d.get("botao"), 20), "link": endereco(d.get("link")), "publica": texto(d.get("publica"), 200) if comenta else "",
+            "ligada": False, "nova": bool(d.get("nova"))}  # ligada só quando existir envio de verdade
+
+
+def abrir_dms():
+    try:
+        return ler_dms()
+    except ValueError:
+        raise P.Falha("O arquivo das mensagens está estragado no Drive. Restaure uma versão antiga de _mensagens.json por lá.", 500) from None
+
+
+def salvar_dm(d):
+    with P.trava:
+        x, lista = dm_limpa(d.get("dm")), abrir_dms()
+        i = next((k for k, y in enumerate(lista) if y["id"] == x["id"]), None)
+        if i is not None:
+            lista[i] = x
+        elif len(lista) >= 100:
+            raise P.Falha("Você já tem 100 respostas. Apague alguma antes.")
+        else:
+            volta = d.get("volta")
+            lista.insert(max(0, min(len(lista), volta)) if isinstance(volta, int) else 0, x)
+        gravar_dms(lista)
+        return {}
+
+
+def apagar_dm(d):
+    with P.trava:
+        gravar_dms([x for x in abrir_dms() if x["id"] != d.get("id")])
+        return {}
+
+
+def pedidos_dms():
+    return [x for x in todos() if x["tipo"] == "mensagens" and x["estado"] == "produzindo"]
+
+
+def cancelar_dms(_):
+    with P.trava:
+        for x in pedidos_dms():
+            (pasta_pedidos() / f"{x['id']}.json").unlink(missing_ok=True)
+        return {}
+
+
+def montar_dms(d):
+    with P.trava:
+        P.raiz()
+        quer = [q for q in (d.get("quer") or []) if q in OBJETIVOS]
+        conta = str(d.get("texto") or "").strip()[:1500]
+        if not quer and not conta:
+            raise P.Falha("Escolha pelo menos uma opção, ou escreva o que você quer.")
+        link = endereco(d.get("link"))
+        cancelar_dms({})  # um pedido por vez
+        gravar(novo(tipo="mensagens", pedido={"quer": quer, "texto": conta, "link": link}))
+        return {}
+
+
+def m_mensagens(d):
+    with P.trava:
+        x = meu(d)
+        dms = d.get("dms")
+        if x["tipo"] != "mensagens" or not isinstance(dms, list) or not 1 <= len(dms) <= 12:
+            raise P.Falha("Mande de 1 a 12 mensagens para esse pedido.")
+        prontas = [dm_limpa({**m, "id": "", "nova": True} if isinstance(m, dict) else None) for m in dms]
+        gravar_dms(prontas + abrir_dms())
+        x.update(estado="descartado")
+        gravar(x)
+        return {"guardadas": len(prontas)}
+
+
 # ---------- O que a tela mostra ----------
 def presenca(pedidos):
     agora = time.time()
@@ -211,11 +319,13 @@ def visao():
     with P.trava:
         pedidos = [x for x in acertar(todos()) if x["tipo"] == "video" and x["estado"] != "descartado"]
         marca, ritmo = ler_ajustes()
+        monta = pedidos_dms()[-1:]
         tempos = [x["minutos"] for x in pedidos if x.get("minutos")][-10:]
         videos = [{**{k: x[k] for k in CAMPOS if k in x}, "formato": x.get("formato") or (x.get("pedido") or {}).get("jeito"), "pedido": x.get("pedido") or {}, "arquivo": bool(x["arquivo"]) and x["estado"] != "produzindo",
                    "capa": (P.CASA / "capas" / f"{x['id']}.jpg").exists()} for x in pedidos]
         return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "claude": {"estado": presenca(pedidos)},
-                "chaves": {k: "ok" if k in chaves() else "falta" for k in VOZES}, "previsao": round(sum(tempos) / len(tempos), 1) if tempos else 0}
+                "chaves": {k: "ok" if k in chaves() else "falta" for k in VOZES}, "previsao": round(sum(tempos) / len(tempos), 1) if tempos else 0,
+                "dms": dms_visiveis(), "dmPedido": {"erro": monta[0]["erro"], "pedido": monta[0]["pedido"]} if monta else None}
 
 
 # ---------- Pedir ----------
@@ -474,6 +584,9 @@ def pacote(x):
             fora["fala_atual"] = x["fala"]
         if p.get("gravacao"):
             fora["gravacao"] = str(brutos_dir() / p["gravacao"])
+    if x["tipo"] == "mensagens":
+        fora["ja_existem"] = [{k: m.get(k) for k in ("quando", "palavras", "onde", "texto", "link")} for m in dms_visiveis()]
+        fora["videos"] = [{"id": v["id"], "titulo": v["titulo"], "fala": v.get("fala", "")[:300]} for v in todos() if v["tipo"] == "video" and v["estado"] in ("agendado", "publicado")][-20:]
     if p.get("ref"):
         base = P.refs_dir()
         achado = next(((k, f) for k, f in P.conferir(base).items() if f["id"] == p["ref"]), None)
@@ -490,7 +603,7 @@ def m_proximo(d):
     with P.trava:
         agora = time.time()
         fila = [x for x in todos() if x["estado"] == "produzindo" and not x["erro"] and not x.get("temas") and agora - (x.get("pego") or 0) > VOLTA_PARA_FILA]
-        fila.sort(key=lambda x: (x["tipo"] != "assuntos", not x["ajustes"], x.get("quando", 0), x.get("n", 0)))  # quem está olhando para a tela vem primeiro
+        fila.sort(key=lambda x: ({"assuntos": 0, "mensagens": 1}.get(x["tipo"], 2), not x["ajustes"], x.get("quando", 0), x.get("n", 0)))  # quem está olhando para a tela vem primeiro
         if not fila or d.get("olhar"):
             return {"pedido": None, "fila": len(fila)}
         x = fila[0]
@@ -641,6 +754,7 @@ def m_estado(_):
 ACOES = {
     "producao/pedir": (pedir, visao), "producao/aprovar": (aprovar, visao), "producao/desagendar": (desagendar, visao), "producao/postado": (postado, visao),
     "producao/ajustar": (ajustar, visao), "producao/descartar": (descartar, visao), "producao/de-novo": (de_novo, visao), "producao/gravei": (gravei, visao), "producao/desfazer": (desfazer, visao),
+    "dms/salvar": (salvar_dm, visao), "dms/apagar": (apagar_dm, visao), "dms/montar": (montar_dms, visao), "dms/cancelar": (cancelar_dms, visao), "motor/mensagens": (m_mensagens, None),
     "producao/sugerir": (sugerir, None), "producao/sugerir/cancelar": (cancelar_sugestao, None), "ajustes": (ajustes, None), "voz/testar": (testar_voz, None), "voz/tirar": (tirar_voz, None),
     "motor/estado": (m_estado, None), "motor/proximo": (m_proximo, None), "motor/retomar": (m_retomar, None), "motor/andamento": (m_andamento, None), "motor/roteiro": (m_roteiro, None),
     "motor/assuntos": (m_assuntos, None), "motor/entregar": (m_entregar, None), "motor/falhar": (m_falhar, None), "motor/ficha": (m_ficha, None),
