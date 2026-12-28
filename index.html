@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/telas.css">
   <link rel="stylesheet" href="css/edicao.css">
   <link rel="stylesheet" href="css/agenda.css">
+  <link rel="stylesheet" href="css/fluxo.css">
 </head>
 <body>
   <a class="pular" href="#conteudo" onclick="event.preventDefault();document.getElementById('conteudo').focus()">Pular para o conteúdo</a>
@@ -26,7 +27,8 @@
       </a>
       <nav id="nav" class="nav" aria-label="Principal"></nav>
       <div class="lateral-pe">
-        <div id="nav-setup"></div>
+        <nav id="nav-resto" class="nav-resto" aria-label="Conexões e ajuda"></nav>
+        <div id="nav-claude"></div>
         <div class="lateral-bts">
           <button class="bt-demo" type="button" data-demo><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.750" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Demonstração</button>
         </div>
@@ -51,7 +53,7 @@
   </div>
 
   <div id="avisos" role="status" aria-live="polite"></div>
-  <noscript>Este protótipo precisa de JavaScript ligado no navegador.</noscript>
+  <noscript>O painel precisa de JavaScript ligado no navegador.</noscript>
 
   <script src="js/nucleo.js"></script>
   <script src="js/dados.js"></script>
@@ -59,11 +61,11 @@
   <script src="js/projetos.js"></script>
   <script src="js/midia.js"></script>
   <script src="js/acervo.js"></script>
+  <script src="js/producao.js"></script>
   <script src="js/celular.js"></script>
   <script src="js/efeitos.js"></script>
   <script src="js/arrastar.js"></script>
   <script src="js/edicao.js"></script>
-  <script src="js/previa.js"></script>
   <!-- telas -->
   <script src="js/telas/login.js"></script>
   <script src="js/telas/inicio.js"></script>

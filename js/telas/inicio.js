@@ -1,96 +1,52 @@
-/* Início: o que falta configurar, o que espera sua decisão e o dia de hoje. */
+/* Início: uma coisa só por vez, a próxima. O resto do dia vem embaixo, pequeno. */
 PR.telas.inicio = {
   titulo: 'Início',
-  desenhar(r, q) {
+  desenhar(r) {
     'use strict';
-    const { $, $$, el, esc, icone } = PR, S = PR.estado;
-    const passos = PR.passos(), feitos = passos.filter((p) => p.feito).length, prox = passos.find((p) => !p.feito), falta = passos.length - feitos;
-    const paraVer = S.videos.filter((v) => v.estado === 'aprovar');
+    const { $$, el, esc, icone } = PR, S = PR.estado, P = PR.producao;
+    const da = (e) => S.videos.filter((v) => v.estado === e), n = (q, a, b) => `${q} ${q === 1 ? a : b}`;
+    const ver = da('aprovar'), gravar = da('gravar'), fazendo = da('produzindo').filter((v) => !v.erro), nada = S.conexoes.instagram !== 'ok';
+    const postar = nada ? da('agendado').filter(PR.passou).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora)) : [];
+    const passos = PR.passos(), falta = passos.filter((p) => !p.feito), ligar = falta.find((p) => p.id === 'drive') || (S.videos.length ? null : falta[0]);
 
-    r.append(el(`<header class="tela-topo"><div><h1>${falta ? (feitos ? `${falta === 1 ? 'Falta 1 passo' : `Faltam ${falta} passos`} para ligar tudo` : 'Vamos montar seu estúdio') : 'Tudo ligado. O que vamos criar?'}</h1>
-      <p class="apoio">${falta ? 'Você já pode ir usando. O que não estiver ligado fica avisado na hora.' : 'Suas contas estão conectadas e a agenda está rodando.'}</p></div></header>`));
-
-    /* Configuração: progresso visível puxa para terminar (Zeigarnik) e só o próximo passo tem botão forte (Hick, Von Restorff) */
-    const grade = el('<div class="ini-grade"></div>');
-    const setup = el(`<section class="cartao ini-setup" aria-labelledby="t-setup">
-      <div class="ini-setup-topo"><h2 id="t-setup">${falta ? 'Sua configuração' : 'Configuração completa'}</h2><span class="ini-conta nums">${feitos}<small> de ${passos.length}</small></span></div>
-      <span class="fita fita-g" style="--n:${passos.length}" role="img" aria-label="${feitos} de ${passos.length} passos prontos">${passos.map((p) => `<i class="${p.feito ? 'on' : ''}"></i>`).join('')}</span>
-      <ol class="ini-passos">${passos.map((p) => `<li class="${p.feito ? 'feito' : ''} ${p === prox ? 'agora' : ''}">
-        <span class="ini-bola">${p.feito ? icone('check') : ''}</span>
-        <div><strong>${p.nome}</strong><span>${p.feito ? 'Pronto' : p.porque}</span></div>
-        ${p === prox ? `<a class="bt bt-vai" href="${p.rota}">${p.acao}</a>` : `<a class="bt bt-mini bt-nu" href="${p.rota}" aria-label="${p.feito ? 'Rever' : 'Fazer agora'}: ${p.nome}">${p.feito ? 'Rever' : 'Fazer agora'}</a>`}
-      </li>`).join('')}</ol>
-      ${falta ? '' : `<div class="bts"><a class="bt bt-vai" href="#/criar">${icone('criar')}Criar vídeo</a><a class="bt" href="#/referencias">${icone('salvar')}Escolher referência</a></div>`}
-    </section>`);
-    grade.append(setup);
-
-    const lado = el('<section class="ini-lado" aria-labelledby="t-ver"></section>');
-    const cel = PR.celular({ video: paraVer[0] || null, largura: 232, vazio: 'Seu primeiro vídeo aparece aqui' });
-    lado.append(cel.el);
-    lado.append(el(paraVer.length ? `<div class="ini-ver"><h2 id="t-ver">${paraVer.length === 1 ? 'Um vídeo espera' : `${paraVer.length} vídeos esperam`} seu ok</h2><p class="apoio">“${esc(paraVer[0].titulo)}”</p><a class="bt" href="#/videos?abrir=${paraVer[0].id}">Ver e aprovar</a></div>`
-      : `<div class="ini-ver"><h2 id="t-ver">Nada esperando você</h2><p class="apoio">Quando um vídeo ficar pronto, ele aparece aqui para você aprovar.</p><a class="bt" href="#/criar">Criar um vídeo</a></div>`));
-    grade.append(lado);
-    r.append(grade);
-
-    /* Hoje */
-    const h = PR.horarios(S.porDia), hoje = PR.dia(), agora = new Date().toTimeString().slice(0, 5);
-    const doDia = h.map((hora) => ({ hora, v: S.videos.find((v) => v.dia === hoje && v.hora === hora) }));
-    S.videos.filter((v) => v.dia === hoje && !h.includes(v.hora)).forEach((v) => doDia.push({ hora: v.hora, v }));
-    doDia.sort((a, b) => a.hora.localeCompare(b.hora));
-    const n = doDia.filter((x) => x.v).length;
-    r.append(el(`<section class="ini-hoje" aria-labelledby="t-hoje"><div class="linha-t"><h2 id="t-hoje">Hoje: ${n} de ${S.porDia} vídeos</h2><a href="#/videos" class="bt bt-mini">${icone('calendario')}Abrir agenda</a></div>
-      <ul class="rolo">${doDia.map(({ hora, v }) => v ? `<li><a data-anima class="quadro-f ${v.falhou ? 'falhou' : ''}" href="#/videos?abrir=${v.id}"><span data-mini="${v.id}"></span><b class="nums">${hora}</b><span>${esc(v.titulo)}</span><em>${v.falhou ? 'Não foi postado' : PR.nomeEstado(v.estado)}</em></a></li>`
-        : hora <= agora ? `<li><div class="quadro-f vago passou"><b class="nums">${hora}</b><i>${icone('relogio')}</i><span>Já passou</span><em>Sem vídeo</em></div></li>`
-        : `<li><a class="quadro-f vago" href="#/criar"><b class="nums">${hora}</b><i>${icone('adicionar')}</i><span>Horário livre</span><em>Criar vídeo</em></a></li>`).join('')}</ul></section>`));
-    PR.miniaturas(r, (id) => S.videos.find((v) => v.id === id));
-
-    /* Perfil da marca */
-    const m = S.marca, TONS = ['Divertido', 'Próximo', 'Direto', 'Sério', 'Inspirador', 'Técnico'];
-    const f = el(`<form class="cartao ini-marca" id="marca" novalidate>
-      <div class="ini-marca-form">
-        <div><h2>Perfil da marca</h2><p class="apoio">O Claude lê isto antes de escrever qualquer fala.</p></div>
-        <div class="dupla">
-          <div class="campo"><label for="m-arroba">Seu @</label><div class="com-prefixo"><span>@</span><input class="entrada" id="m-arroba" name="arroba" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(m.arroba)}"></div></div>
-          <div class="campo"><label for="m-nicho">Nicho</label><input class="entrada" id="m-nicho" name="nicho" placeholder="Ex.: conteúdo com IA" value="${esc(m.nicho)}"></div>
-        </div>
-        <div class="campo"><label for="m-publico">Para quem você fala?</label><input class="entrada" id="m-publico" name="publico" placeholder="Ex.: quem quer postar sem editar" value="${esc(m.publico)}"></div>
-        <fieldset class="campo"><legend class="rotulo">Tom da fala <small>(até 3)</small></legend><div class="fichas" style="margin-top:7px">${TONS.map((t) => `<button type="button" class="ficha" data-tom="${t}" aria-pressed="${m.tom.includes(t)}">${t}</button>`).join('')}</div></fieldset>
-        <fieldset class="campo"><legend class="rotulo">Cores da marca</legend><div class="cores" style="margin-top:7px">${['Principal', 'Destaque'].map((nome, i) => `<label class="cor"><input type="color" data-cor="${i}" value="${m.cores[i]}"><span>${nome}</span></label>`).join('')}</div></fieldset>
-      </div>
-      <div class="ini-marca-previa"><div id="previa-marca"></div><p class="dica">Prévia com as suas cores e o seu @</p></div>
-    </form>`);
-    r.append(f);
-    const pc = PR.celular({ video: { titulo: S.marca.nicho || 'Sua marca', clipe: 'oculos' }, largura: 190 });
-    const leg = el('<p class="marca-leg">Sua <b>legenda</b> sai assim</p>');
-    $('.cel-tela', pc.el).append(leg);
-    const pintar = () => { leg.style.setProperty('--c1', S.marca.cores[0]); leg.style.setProperty('--c2', S.marca.cores[1]); $('.cel-pe strong', pc.el).textContent = '@' + (S.marca.arroba || 'sua.marca'); $('.cel-pe em', pc.el).textContent = S.marca.nicho || 'Sua marca'; };
-    pintar();
-    $('#previa-marca', f).append(pc.el);
-    let tarde;
-    const guardar = () => {
-      const antes = PR.passos()[0].feito;
-      PR.salvar(); pintar();
-      clearTimeout(tarde);
-      tarde = setTimeout(() => {
-        PR.desenharMenu();
-        if (!antes && PR.passos()[0].feito) { PR.avisar('Perfil da marca pronto.'); }
-      }, 500);
+    /* A ordem é a do trabalho: ligar, aprovar, gravar, postar, pedir */
+    const POR = {
+      drive: ['Vamos ligar o seu Google Drive', 'É lá que ficam suas referências, suas gravações e os vídeos prontos.', 'Ligar o Drive'],
+      claude: ['Agora, o seu Claude', 'É ele que escreve e monta os vídeos. São três passos.', 'Ligar o Claude'],
+      marca: ['Conte quem é você', 'Seu @, o que você faz e as suas cores. O Claude usa em todo vídeo.', 'Preencher'],
+      voz: ['Quer voz nas animações?', 'Conecte uma conta de voz. Se preferir, pule: o vídeo sai com texto na tela.', 'Conectar a voz']
     };
-    f.addEventListener('submit', (e) => e.preventDefault());
-    f.addEventListener('input', (e) => {
-      const t = e.target;
-      if (t.name) S.marca[t.name] = t.name === 'arroba' ? t.value.replace(/^@+/, '').trim() : t.value;
-      if (t.dataset.cor) S.marca.cores[+t.dataset.cor] = t.value;
-      guardar();
-    });
-    $$('[data-tom]', f).forEach((b) => b.addEventListener('click', () => {
-      const i = S.marca.tom.indexOf(b.dataset.tom);
-      if (i >= 0) S.marca.tom.splice(i, 1);
-      else if (S.marca.tom.length >= 3) { PR.avisar('Escolha até 3 tons. Tire um para trocar.', { tipo: 'erro' }); return; } else S.marca.tom.push(b.dataset.tom);
-      b.setAttribute('aria-pressed', S.marca.tom.includes(b.dataset.tom));
-      guardar();
-    }));
+    const p = ligar ? { t: POR[ligar.id][0], s: POR[ligar.id][1], b: [ligar.rota, POR[ligar.id][2]], fita: true, pular: ligar.id === 'voz' ? ['#/criar', 'Seguir sem voz'] : null }
+      : ver.length ? { t: `${n(ver.length, 'vídeo espera', 'vídeos esperam')} seu ok`, s: ver.length === 1 ? `“${ver[0].titulo}”` : 'Veja um por um. Aprovou, ele já entra no próximo horário livre.', b: ['#/videos?aprovar=1', 'Ver e aprovar'], v: ver[0] }
+      : postar.length ? { t: `${n(postar.length, 'vídeo está', 'vídeos estão')} na hora de postar`, s: `“${postar[0].titulo}”. Baixe, poste pelo celular e marque aqui.`, b: [`#/videos?abrir=${postar[0].id}`, 'Abrir'], v: postar[0] }
+      : gravar.length ? { t: `Falta você gravar ${n(gravar.length, 'vídeo', 'vídeos')}`, s: `O texto de “${gravar[0].titulo}” está pronto.`, b: [`#/videos?abrir=${gravar[0].id}`, 'Ver o texto'] }
+      : !S.refs.length ? { t: 'Cole o primeiro vídeo que você gostou', s: 'Um link do Instagram, TikTok ou YouTube. O Claude faz um parecido, com o seu assunto.', b: ['#/referencias', 'Colar um link'], pular: ['#/criar', 'Começar sem referência'] }
+      : fazendo.length ? { t: P.claude() === 'desligado' ? `${n(fazendo.length, 'pedido guardado', 'pedidos guardados')}` : `O Claude está fazendo ${n(fazendo.length, 'vídeo', 'vídeos')}`, s: P.claude() === 'desligado' ? 'Ligue o seu Claude para ele começar.' : 'Eles aparecem aqui quando ficarem prontos.', b: P.claude() === 'desligado' ? ['#/conexoes?abrir=claude', 'Ligar o Claude'] : ['#/criar', 'Pedir mais'] }
+      : { t: 'O que vamos criar hoje?', s: 'Escolha uma referência, diga o assunto e pronto.', b: ['#/criar', 'Criar vídeos'] };
 
-    if (q.get('foco') === 'marca') setTimeout(() => { f.scrollIntoView({ behavior: PR.mexe() ? 'smooth' : 'auto', block: 'start' }); $('#m-arroba', f).focus({ preventScroll: true }); }, 60);
+    /* O que mais está acontecendo, sem competir com o botão principal */
+    const resto = [
+      ver.length && !(p.v === ver[0]) ? ['#/videos?aprovar=1', `${n(ver.length, 'vídeo espera', 'vídeos esperam')} seu ok`] : null,
+      postar.length && p.v !== postar[0] ? [`#/videos?abrir=${postar[0].id}`, `${postar.length} na hora de postar`] : null,
+      gravar.length && !/gravar/.test(p.t) ? [`#/videos?abrir=${gravar[0].id}`, `Falta gravar ${gravar.length}`] : null,
+      fazendo.length && !/fazendo|guardado/.test(p.t) ? ['#/videos', `${fazendo.length} em produção`] : null
+    ].filter(Boolean);
+    const c = el(`<section class="in" aria-labelledby="in-t"><div class="in-t">
+      ${p.fita ? `<span class="in-fita"><span class="fita" style="--n:${passos.length}">${passos.map((x) => `<i class="${x.feito ? 'on' : ''}"></i>`).join('')}</span><small>${passos.length - falta.length} de ${passos.length} prontos</small></span>` : ''}
+      <h1 id="in-t">${esc(p.t)}</h1><p class="apoio">${esc(p.s)}</p><div class="bts"><a class="bt bt-vai" href="${p.b[0]}">${esc(p.b[1])}</a>${p.pular ? `<a class="bt bt-nu" href="${p.pular[0]}">${esc(p.pular[1])}</a>` : ''}</div>
+      ${resto.length ? `<ul class="in-resto">${resto.map(([h, t]) => `<li><a href="${h}">${esc(t)}${icone('seta')}</a></li>`).join('')}</ul>` : ''}</div><div class="in-cel"></div></section>`);
+    c.querySelector('.in-cel').append(PR.celular({ video: p.v || null, largura: 248, vazio: fazendo.length && P.claude() !== 'desligado' ? 'O Claude está trabalhando' : 'Seu próximo vídeo aparece aqui' }).el);
+    r.append(c);
+
+    const hoje = S.videos.filter((v) => v.dia === PR.dia()).sort((a, b) => a.hora.localeCompare(b.hora));
+    if (hoje.length) {
+      const vao = hoje.filter((v) => !PR.passou(v)), l = (vao.length ? vao : hoje).slice(0, 6), foi = hoje.filter((v) => v.estado === 'publicado').length;
+      const h = el(`<section class="ini-hoje" aria-labelledby="t-hoje"><div class="linha-t"><h2 id="t-hoje">${vao.length ? 'Próximos de hoje' : 'Hoje'}</h2><a href="#/videos" class="bt bt-mini">${icone('calendario')}${foi} de ${hoje.length} postados</a></div>
+        <ul class="rolo">${l.map((v) => `<li><a data-anima class="quadro-f" href="#/videos?abrir=${v.id}"><span data-mini="${v.id}"></span><b class="nums">${v.hora}</b><span>${esc(v.titulo)}</span></a></li>`).join('')}</ul></section>`);
+      r.append(h);
+      PR.miniaturas(h, (id) => S.videos.find((v) => v.id === id));
+    }
+    let antes = JSON.stringify(S.videos.map((v) => [v.id, v.estado, v.erro, v.clipe]));
+    P.aoMudar = () => { const x = JSON.stringify(PR.estado.videos.map((v) => [v.id, v.estado, v.erro, v.clipe])); if (x !== antes && !$$('dialog[open]').length) { antes = x; PR.redesenhar(); } };
   }
 };

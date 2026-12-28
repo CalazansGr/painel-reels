@@ -105,7 +105,7 @@
       trilhas: [['Notícia', 'jornal', 'noticia', 1], ['Você', 'filme', 'filme', 3], ['Fala', 'onda', 'onda', 3, 'noticia'], ['Legenda', 'legenda', 'legenda', 3]],
       passos: [
         ['Recebi a notícia.', 'Ela ocupa a metade de cima.'],
-        ['Destaquei a manchete.', 'Ela ganha um movimento leve para prender o olho.'],
+        ['Destaquei a manchete.', 'Ela fica parada; só o destaque anda pelo texto.'],
         ['Encaixei você embaixo, com legenda.', 'Rosto no centro e texto longe dos botões do Instagram.'],
         ['Conferi o conjunto. Pronto.', 'Toque numa frase da trilha para corrigir o texto.']
       ],

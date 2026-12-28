@@ -78,7 +78,7 @@ window.PR = { telas: {} };
   PR.LOGO = '<svg class="marca-l" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#FF6A1A"/><path d="M8 11h9M8 16h16M8 21h12" stroke="#160700" stroke-width="2.600" stroke-linecap="round"/><path d="M21 7.500v6" stroke="#160700" stroke-width="2.600" stroke-linecap="round"/></svg>';
 
   /* ---------- Estado (guardado no navegador, sem nenhuma chave) ---------- */
-  const GAVETA = 'painel-reels:v2';
+  const GAVETA = 'painel-reels:v3';
   let agendado;
   PR.salvar = () => {
     clearTimeout(agendado);
@@ -89,12 +89,13 @@ window.PR = { telas: {} };
   PR.carregar = () => {
     let salvo = null;
     try { salvo = JSON.parse(localStorage.getItem(GAVETA)); } catch (e) { /* ignora estado corrompido */ }
-    PR.estado = Object.assign(PR.cenario('configurando'), { logado: false }, salvo || {});
+    PR.estado = Object.assign(PR.cenario('obra'), { logado: false }, salvo || {});
   };
 
   /* ---------- Aviso rápido (toast) ---------- */
   PR.avisar = (texto, { tipo = 'ok', acao, aoAgir, ms = 4600 } = {}) => {
-    const caixa = PR.$('#avisos');
+    const caixa = PR.$('#avisos'), casa = PR.$$('dialog[open]').at(-1) || document.body;
+    if (caixa.parentElement !== casa) casa.append(caixa); /* com janela aberta, só o que está dentro dela recebe clique */
     const n = PR.el(`<div class="aviso aviso-${tipo}">${PR.icone(tipo === 'erro' ? 'alerta' : 'check')}<span>${PR.esc(texto)}</span>${acao ? `<button class="aviso-acao" type="button">${PR.esc(acao)}</button>` : ''}</div>`);
     const fechar = () => { n.classList.add('saindo'); setTimeout(() => n.remove(), 180); };
     let relogio = setTimeout(fechar, ms);
@@ -114,7 +115,7 @@ window.PR = { telas: {} };
       if (fechando) return;
       fechando = true;
       d.classList.add('saindo');
-      setTimeout(() => { d.close(); d.remove(); aoFechar && aoFechar(); }, PR.mexe() ? 160 : 0);
+      setTimeout(() => { devolver(d); d.close(); d.remove(); aoFechar && aoFechar(); }, PR.mexe() ? 160 : 0);
     };
     d.addEventListener('cancel', (e) => { e.preventDefault(); d.fechar(); });
     d.addEventListener('mousedown', (e) => { if (e.target === d) d.fechar(); });
@@ -122,7 +123,8 @@ window.PR = { telas: {} };
     d.showModal();
     return d;
   };
-  PR.fecharJanelas = () => PR.$$('dialog.janela').forEach((d) => { d.close(); d.remove(); });
+  const devolver = (d) => { const a = PR.$('#avisos', d); a && document.body.append(a); };
+  PR.fecharJanelas = () => PR.$$('dialog.janela').forEach((d) => { devolver(d); d.close(); d.remove(); });
 
   /* Botão ocupado: resposta visual imediata em qualquer espera (Doherty) */
   PR.ocupar = async (botao, texto, tarefa) => {

@@ -1,21 +1,17 @@
-/* Rotas, navegação, avisos de problema, demonstração e o relógio que faz a produção andar. */
+/* Rotas, navegação, avisos de problema e demonstração. */
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR;
 
-  /* Navegação em grupos pequenos (Miller) e na ordem do trabalho */
-  const MENU = [
-    ['', [['inicio', 'Início', 'inicio']]],
-    ['Produzir', [['referencias', 'Referências', 'salvar'], ['criar', 'Criar vídeo', 'criar'], ['videos', 'Meus vídeos', 'videos']]],
-    ['Publicar', [['instagram', 'Instagram', 'instagram']]],
-    ['Configurar', [['conexoes', 'Conexões e ajustes', 'conexoes'], ['docs', 'Guia', 'docs']]]
-  ];
-  const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Vídeos' };
+  /* O menu é a ordem do trabalho. O resto fica embaixo, menor. */
+  const MENU = [['inicio', 'Início', 'inicio'], ['referencias', 'Referências', 'salvar'], ['criar', 'Criar', 'criar'], ['videos', 'Aprovar e agendar', 'calendario']];
+  const RESTO = () => [...(PR.estado.conexoes.instagram === 'ok' ? [['instagram', 'Instagram', 'instagram']] : []), ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']];
+  const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Aprovar' };
   let atual = null, limpar = null;
 
   PR.rota = () => {
     const [cam, q] = location.hash.replace(/^#\/?/, '').split('?');
-    const id = cam === 'baixar' ? 'referencias' : cam; /* endereço antigo */
+    const id = cam;
     return { id: PR.telas[id] ? id : 'inicio', q: new URLSearchParams(q || '') };
   };
   PR.ir = (hash) => { if (location.hash === hash) desenhar(); else location.hash = hash; };
@@ -28,15 +24,21 @@
   PR.desenharMenu = () => {
     const aqui = PR.rota().id;
     const item = ([id, nome, ic]) => `<a href="#/${id}" class="nav-item" ${id === aqui ? 'aria-current="page"' : ''}>${icone(ic)}<span>${nome}</span>${selo(id)}</a>`;
-    $('#nav').innerHTML = MENU.map(([g, is]) => `<div class="nav-grupo">${g ? `<p>${g}</p>` : ''}${is.map(item).join('')}</div>`).join('');
-    const extra = ['instagram', 'conexoes', 'docs'].includes(aqui);
-    $('#nav-baixo').innerHTML = ['inicio', 'referencias', 'criar', 'videos'].map((id) => { const i = MENU.flatMap((g) => g[1]).find((x) => x[0] === id); return `<a href="#/${id}" class="${id === 'criar' ? 'destaque' : ''}" ${id === aqui ? 'aria-current="page"' : ''}>${icone(i[2])}<span>${CURTO[id]}</span>${selo(id)}</a>`; }).join('') + `<button type="button" id="mais" ${extra ? 'aria-current="page"' : ''}>${icone('mais')}<span>Mais</span>${selo('conexoes')}</button>`;
+    $('#nav').innerHTML = `<div class="nav-grupo">${MENU.map(item).join('')}</div>`;
+    $('#nav-resto').innerHTML = RESTO().map(item).join('');
+    $('#nav-baixo').innerHTML = MENU.map(([id, , ic]) => `<a href="#/${id}" class="${id === 'criar' ? 'destaque' : ''}" ${id === aqui ? 'aria-current="page"' : ''}>${icone(ic)}<span>${CURTO[id]}</span>${selo(id)}</a>`).join('') + `<button type="button" id="mais" ${RESTO().some((x) => x[0] === aqui) ? 'aria-current="page"' : ''}>${icone('mais')}<span>Mais</span>${selo('conexoes')}</button>`;
     $('#mais').addEventListener('click', () => {
-      const d = PR.janela(`<h2>Mais</h2><div class="lista-mais">${[...MENU[2][1], ...MENU[3][1]].map(item).join('')}</div>`, { rotulo: 'Mais telas', classe: 'folha' });
+      const d = PR.janela(`<h2>Mais</h2><div class="lista-mais">${RESTO().map(item).join('')}</div>${PR.luzClaude()}`, { rotulo: 'Mais telas', classe: 'folha' });
       $$('a', d).forEach((a) => a.addEventListener('click', () => PR.fecharJanelas()));
     });
-    const ps = PR.passos(), f = ps.filter((p) => p.feito).length;
-    $('#nav-setup').innerHTML = f < ps.length ? `<a href="#/inicio" class="nav-setup"><span class="fita" style="--n:${ps.length}">${ps.map((p) => `<i class="${p.feito ? 'on' : ''}"></i>`).join('')}</span><span>Configuração: ${f} de ${ps.length}</span></a>` : '';
+    $('#nav-claude').innerHTML = PR.luzClaude();
+    $$('[data-demo]').forEach((b) => { b.hidden = PR.acervo.real; });
+  };
+  /* A pessoa precisa saber, em qualquer tela, se tem alguém trabalhando */
+  PR.luzClaude = () => {
+    const c = PR.producao.claude(), n = PR.estado.videos.filter((v) => v.estado === 'produzindo' && !v.erro).length;
+    const [t, s] = { ligado: ['Claude ligado', n ? 'Já vai começar' : 'Esperando seu pedido'], produzindo: ['Claude produzindo', n === 1 ? '1 vídeo na fila' : `${n} vídeos na fila`], desligado: ['Claude desligado', n ? `${n === 1 ? '1 pedido guardado' : `${n} pedidos guardados`}. Como ligar` : 'Como ligar'] }[c];
+    return `<a class="luz luz-${c}" href="#/conexoes?abrir=claude"><i></i><span><strong>${t}</strong><small>${s}</small></span></a>`;
   };
 
   /* Aviso fixo no topo: diz o que houve e já traz o conserto */
@@ -55,7 +57,8 @@
     const { id, q } = PR.rota(), tela = PR.telas[id], main = $('#conteudo');
     const troca = id !== atual;
     if (troca) { PR.fecharJanelas(); }
-    limpar && limpar();
+    limpar && limpar(); limpar = null;
+    PR.producao.aoMudar = null;
     const rolou = scrollY;
     main.innerHTML = '';
     const raiz = el(`<div class="tela tela-${id}"></div>`);
@@ -73,35 +76,16 @@
 
   /* ---------- Demonstração: deixa ver qualquer estado sem depender de serviço real ---------- */
   function abrirDemo() {
-    const ops = [['novo', 'Comprador novo', 'Acabou de instalar, nada conectado e nenhum vídeo.'], ['configurando', 'No meio da configuração', 'Claude e Drive ligados, falta a voz. Instagram não conectado.'], ['pronto', 'Tudo funcionando', 'Tudo ligado, com o Instagram também.'], ['problemas', 'Com problemas', 'Crédito acabou, Instagram caiu e um vídeo não saiu.']];
-    const d = PR.janela(`<h2>Demonstração</h2><p class="apoio">Este painel é um protótipo. Escolha uma situação para ver como ele se comporta. Isso troca os dados de exemplo.</p><div class="opcoes">${ops.map(([id, t, s]) => `<button type="button" class="opcao" data-c="${id}" aria-pressed="${PR.estado.cenario === id}"><strong>${t}</strong><span>${s}</span></button>`).join('')}</div>`, { rotulo: 'Demonstração' });
+    const ops = [...Object.entries(PR.PESSOAS).map(([id, p]) => [id, p.nome, p.quem]), ['novo', 'Acabou de comprar', 'Nada conectado e nenhum vídeo.'], ['problemas', 'Com problemas', 'O Claude parou e o crédito da voz acabou.']];
+    const d = PR.janela(`<h2>Ver o painel como…</h2><p class="apoio">São dados de exemplo. Escolha uma pessoa e use à vontade: nada sai daqui.</p><div class="opcoes demo-ops">${ops.map(([id, t, s]) => `<button type="button" class="opcao" data-c="${id}" aria-pressed="${PR.estado.cenario === id}"><strong>${t}</strong><span>${s}</span></button>`).join('')}</div>`, { rotulo: 'Demonstração' });
     $$('.opcao', d).forEach((b) => b.addEventListener('click', () => {
       const { movimento } = PR.estado;
       PR.estado = Object.assign(PR.cenario(b.dataset.c), { movimento });
       PR.acervo.baixando = [];
-      PR.acervo.acertar().then(() => PR.acervo.servidor && !$('dialog[open]') && PR.redesenhar());
-      PR.salvar(); PR.fecharJanelas(); PR.ir('#/inicio');
-      PR.avisar(`Situação: ${b.querySelector('strong').textContent}.`);
+      Object.values(PR.telas).forEach((t) => { delete t.pasta; });
+      PR.salvar(); PR.fecharJanelas(); atual = null; PR.ir('#/inicio');
     }));
   }
-
-  /* ---------- Produção andando ---------- */
-  setInterval(() => {
-    if (!PR.estado.logado || document.hidden) return;
-    let mexeu = false;
-    PR.estado.videos.forEach((v) => {
-      if (v.estado !== 'produzindo') return;
-      mexeu = true;
-      v.pct = Math.min(100, (v.pct || 0) + 1 + Math.random() * 2.2);
-      if (v.pct >= 100) {
-        v.estado = 'aprovar'; delete v.pct;
-        PR.mudou();
-        PR.avisar(`“${v.titulo}” ficou pronto.`, { acao: 'Ver', aoAgir: () => PR.ir(`#/videos?abrir=${v.id}`) });
-        if (['videos', 'inicio'].includes(PR.rota().id) && !$('dialog[open]')) PR.redesenhar();
-      } else $$(`[data-pct="${v.id}"]`).forEach((n) => { n.style.setProperty('--p', v.pct / 100); const b = $('b', n); if (b) b.textContent = Math.round(v.pct) + '%'; });
-    });
-    if (mexeu) PR.salvar();
-  }, 1200);
 
   /* ---------- Entrar e sair ---------- */
   PR.mostrar = () => {

@@ -50,11 +50,7 @@
   };
 
   /* Cada projeto é copiado: cortar ou devolver um trecho não mexe no original */
-  PR.projeto = (formato, estilo) => {
-    const P = JSON.parse(JSON.stringify(PR.PROJETOS[formato]));
-    const e = formato === 'animacao' && PR.ESTILOS.find((x) => x[0] === estilo), v = e && PR.VARIANTES[e[3]];
-    return v ? Object.assign(P, JSON.parse(JSON.stringify(v)), { clipe: e[3] }) : P;
-  };
+  PR.projeto = (formato) => JSON.parse(JSON.stringify(PR.PROJETOS[formato]));
 
   PR.edicao = (P, { musica = 'calma', avisoVoz = '', aoFim, fim: botoesFim } = {}) => {
     const fim = P.passos.length - 1, cortes = P.cortes || [], N = `ed${Date.now() % 1e6}`;

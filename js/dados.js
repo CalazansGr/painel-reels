@@ -1,50 +1,38 @@
-/* Dados fictícios e regras simples do protótipo. Nada aqui vem de um serviço real. */
+/* Regras simples do painel e os dados da demonstração: quatro pessoas que usam o painel de jeitos diferentes.
+   Com o Drive ligado de verdade, nada daqui aparece: os vídeos vêm de js/producao.js e as referências de js/acervo.js. */
 (function () {
   'use strict';
 
-  PR.ESTADOS = [
-    ['ideia', 'Ideia'],
-    ['produzindo', 'Produzindo'],
-    ['aprovar', 'Aprovar'],
-    ['agendado', 'Agendado'],
-    ['publicado', 'Publicado']
-  ];
+  PR.ESTADOS = [['produzindo', 'Produzindo'], ['gravar', 'Falta gravar'], ['aprovar', 'Para aprovar'], ['agendado', 'Agendado'], ['publicado', 'Postado']];
   PR.nomeEstado = (s) => (PR.ESTADOS.find((e) => e[0] === s) || [])[1];
 
-  /* Formatos: [id, nome, o que é, ícone, clipe de exemplo, clipe do vídeo pronto] */
-  PR.FORMATOS = [
-    ['animacao', 'Animação', 'Desenhos contam a sua ideia', 'camada', 'bombar', 'fone'],
-    ['dividida', 'Tela dividida', 'Você embaixo, animação em cima', 'filme', 'dividida', 'dividida'],
-    ['novelinha', 'Novelinha', 'Uma conversa encenada', 'comentario', 'genia', 'genia'],
-    ['noticia', 'Tela dividida: notícia', 'Você comenta uma notícia', 'jornal', 'noticia', 'noticia'],
-    ['lifestyle', 'Vídeo com música', 'Sem fala: cenas do seu dia', 'musica', 'jet', 'jet']
+  /* Jeitos de vídeo: [id, nome, o que é, ícone, clipe de exemplo, a pessoa aparece?] */
+  PR.JEITOS = [
+    ['2d', 'Animação 2D', 'Desenhos contam a história', 'camada', 'fone', false],
+    ['3d', 'Animação 3D', 'Personagem e cenário em 3D', 'camada', 'leis', false],
+    ['dividida', 'Tela dividida', 'Você embaixo, animação em cima', 'filme', 'dividida', true],
+    ['noticia', 'Notícia', 'Você comenta uma manchete', 'jornal', 'noticia', true]
   ];
-  PR.formato = (id) => PR.FORMATOS.find((f) => f[0] === id) || PR.FORMATOS[0];
+  PR.jeito = (id) => PR.JEITOS.find((j) => j[0] === id);
+  PR.nomeJeito = (id) => (PR.jeito(id) || [0, 'Vídeo'])[1];
+  /* Vídeo que acabou de chegar ainda não foi visto pelo Claude: mostra de onde veio */
+  PR.rotuloRef = (x) => (x.formato && PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : x.pasta || x.origem);
 
-  /* Estilos que existem dentro de Animação: [id, nome, o que é, clipe] */
-  PR.ESTILOS = [
-    ['claro', 'Claro e direto', 'Fundo branco, uma ideia por vez', 'fone'],
-    ['vetor', 'Vetor colorido', 'Cor forte e traço limpo', 'bombar'],
-    ['3d', 'Personagem 3D', 'Um apresentador conduz', 'leis'],
-    ['neon', 'Neon no escuro', 'Fundo escuro, luz no que importa', 'wifi'],
-    ['quadrinho', 'Quadrinho', 'Contorno grosso, papel bege', 'concorrente'],
-    ['camera', 'Câmera viva', 'A tela se move com a fala', 'mapa']
-  ];
-  /* Vídeo que veio do Drive ainda não tem formato: mostra a pasta */
-  PR.rotuloRef = (x) => (x.formato ? PR.formato(x.formato)[1] : x.pasta || x.origem);
-  PR.nomeEstilo = (v) => { const e = v.formato === 'animacao' && PR.ESTILOS.find((x) => x[0] === v.estilo); return PR.formato(v.formato)[1] + (e ? `, ${e[1].toLowerCase()}` : ''); };
-  PR.GOSTOS = ['Abertura', 'Ritmo', 'Legenda', 'Visual', 'Assunto', 'Jeito de falar', 'Música'];
+  /* O que dá para copiar de uma referência. O assunto fica de fora de propósito: ele é sempre da pessoa. */
+  PR.COPIAR = ['Texto', 'Jeito de explicar', 'Abertura', 'Ritmo', 'Visual', 'Transição', 'Legenda', 'Música'];
+  PR.COPIAR_PADRAO = ['Jeito de explicar', 'Ritmo', 'Visual', 'Legenda'];
+  PR.MUDANCAS = ['Fazer em 2D', 'Fazer em 3D', 'Outra abertura', 'Mais rápido', 'Mais curto', 'Outra voz'];
   PR.PASTAS = ['Referências', 'Vídeos brutos', 'Vídeos prontos'];
 
   PR.SERVICOS = {
     claude: { nome: 'Claude', papel: 'Escreve e monta seus vídeos', tipo: 'conta', icone: 'criar', essencial: true },
-    drive: { nome: 'Google Drive', papel: 'Referências, brutos e prontos', tipo: 'conta', icone: 'pasta' },
-    eleven: { nome: 'ElevenLabs', papel: 'Voz da narração', tipo: 'chave', icone: 'microfone' },
-    voice: { nome: 'Voice Studio', papel: 'Outra opção de voz', tipo: 'chave', icone: 'microfone' },
-    vibi: { nome: 'Vibi.pro', papel: 'Ferramenta opcional', tipo: 'chave', icone: 'varinha' },
-    instagram: { nome: 'Instagram', papel: 'Opcional: postar, métricas, comentários', tipo: 'conta', icone: 'instagram' }
+    drive: { nome: 'Google Drive', papel: 'Guarda tudo na sua conta', tipo: 'conta', icone: 'pasta', essencial: true },
+    eleven: { nome: 'ElevenLabs', papel: 'Voz das animações', tipo: 'chave', icone: 'microfone', site: 'https://elevenlabs.io/app/settings/api-keys' },
+    vibi: { nome: 'Vibi.pro', papel: 'Voz reserva', tipo: 'chave', icone: 'microfone', site: 'https://vibi.pro' },
+    instagram: { nome: 'Instagram', papel: 'Postar, números e comentários', tipo: 'conta', icone: 'instagram' }
   };
   PR.ROTULO_CONEXAO = { ok: 'Conectado', falta: 'Falta conectar', erro: 'Deu erro' };
+  PR.temVoz = () => ['eleven', 'vibi'].some((k) => PR.estado.conexoes[k] === 'ok');
 
   /* ---------- Datas ---------- */
   PR.dia = (desloca = 0) => {
@@ -54,139 +42,192 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   };
   PR.data = (iso) => new Date(iso + 'T12:00:00');
+  PR.agora = () => new Date().toTimeString().slice(0, 5);
   PR.dataCurta = (iso) => {
     if (iso === PR.dia()) return 'hoje';
     if (iso === PR.dia(1)) return 'amanhã';
     if (iso === PR.dia(-1)) return 'ontem';
     return PR.data(iso).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
   };
-  /* Horários do dia, espalhados entre 8h e 21h */
-  PR.horarios = (n) => Array.from({ length: n }, (_, i) => {
-    const m = n === 1 ? 12 * 60 : Math.round((8 * 60 + (i * 13 * 60) / (n - 1)) / 30) * 30;
-    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-  });
-  PR.vagasLivres = (max = 6) => {
-    const fora = [];
-    const agora = new Date().toTimeString().slice(0, 5);
-    for (let i = 0; i < 21 && fora.length < max; i++) {
+  PR.quando = (v) => `${PR.dataCurta(v.dia)}, ${v.hora}`;
+  PR.passou = (v) => v.dia < PR.dia() || (v.dia === PR.dia() && v.hora <= PR.agora());
+
+  /* ---------- Ritmo: de 1 a 60 vídeos por dia, espalhados entre duas horas ---------- */
+  const min = (h) => +h.slice(0, 2) * 60 + +h.slice(3, 5);
+  const hora = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  PR.MAX_DIA = 60;
+  PR.horarios = (n, das, ate) => {
+    const r = PR.estado ? PR.estado.ritmo : { n: 5, das: '08:00', ate: '21:00' };
+    const a = min(das || r.das), b = min(ate || r.ate);
+    n = n || r.n;
+    if (n === 1) return [hora(Math.round((a + b) / 2 / 30) * 30)];
+    const vao = (b - a) / (n - 1), passo = vao >= 60 ? 30 : vao >= 15 ? 5 : 1; /* hora redonda quando cabe */
+    return Array.from({ length: n }, (_, i) => hora(Math.min(b, Math.round((a + i * vao) / passo) * passo)));
+  };
+  PR.vagasLivres = (max = 6, menos) => {
+    const fora = [], agora = PR.agora(), hs = PR.horarios();
+    const cheias = new Set(PR.estado.videos.filter((v) => v.dia && v !== menos).map((v) => v.dia + v.hora));
+    for (let i = 0; i < 120 && fora.length < max; i++) {
       const d = PR.dia(i);
-      for (const h of PR.horarios(PR.estado.porDia)) {
-        if (i === 0 && h <= agora) continue;
-        if (!PR.estado.videos.some((v) => v.dia === d && v.hora === h)) fora.push({ dia: d, hora: h });
+      for (const h of hs) {
+        if ((i === 0 && h <= agora) || cheias.has(d + h)) continue;
+        fora.push({ dia: d, hora: h });
         if (fora.length >= max) break;
       }
     }
     return fora;
   };
 
-  /* ---------- Conteúdo inicial ---------- */
-  const v = (id, titulo, fala, formato, clipe, estado, extra = {}) => ({ id, titulo, fala, formato, clipe, estado, ...extra });
+  /* ---------- As quatro pessoas da demonstração ---------- */
+  const TUDO_OK = { claude: 'ok', drive: 'ok', eleven: 'ok', vibi: 'falta', instagram: 'falta' };
+  const ref = (id, titulo, formato, clipe, dur, pasta, gostei = [], nota = '', fala = '') => ({ id, titulo, formato, clipe, dur, pasta, gostei, nota, fala, origem: 'Instagram', link: '' });
 
-  const videos = () => {
-    const h = PR.horarios(5);
-    return [
-      v('v01', 'Três telas que todo site precisa', 'Seu site precisa de três telas. A terceira quase ninguém faz.', 'animacao', null, 'ideia', { estilo: 'vetor' }),
-      v('v02', 'Um dia gravando só com os óculos', 'Sem fala, só música.', 'lifestyle', null, 'ideia'),
-      v('v03', 'O cliente pediu para ontem', 'Claude, o cliente quer trinta vídeos até sexta.', 'novelinha', null, 'ideia'),
-      v('v04', 'PDF deixa a IA mais lenta', 'Nunca mais mande um PDF para a IA sem fazer isso aqui.', 'dividida', 'pdf', 'produzindo', { pct: 62 }),
-      v('v05', 'O que vai bombar neste mês', 'O Claude sabe o que vai bombar antes de bombar.', 'animacao', 'bombar', 'produzindo', { estilo: 'vetor', pct: 24 }),
-      v('v06', 'Dia de jet', 'Sem fala, só música.', 'lifestyle', 'jet', 'aprovar'),
-      v('v07', 'O fim da ligação fria', 'O Claude acabou de matar a ligação fria.', 'animacao', 'fone', 'aprovar', { estilo: 'claro' }),
-      v('v08', 'Gênia por acaso', 'Claude, o cliente acabou de me chamar de gênia.', 'novelinha', 'genia', 'aprovar'),
-      v('v09', 'Arrume-se comigo e com o Claude', 'Hoje vocês vão se arrumar comigo e com o Claude.', 'lifestyle', 'arrumar', 'agendado', { dia: PR.dia(0), hora: h[4] }),
-      v('v10', 'Wi-Fi mais rápido com IA', 'O Claude deixou o meu Wi-Fi mais rápido.', 'animacao', 'wifi', 'agendado', { estilo: 'neon', dia: PR.dia(1), hora: h[1] }),
-      v('v11', 'O aluguel vence amanhã', 'O aluguel vence amanhã. Socorro!', 'novelinha', 'aluguel', 'agendado', { dia: PR.dia(1), hora: h[3] }),
-      v('v12', '18 leis para o seu site', 'Dezoito leis de UX para colar no prompt do seu site.', 'animacao', 'leis', 'publicado', { estilo: '3d', dia: PR.dia(0), hora: h[0], m: { alcance: 18420, curtidas: 1312, salvos: 684, comentarios: 47 } }),
-      v('v13', 'Paraty pelos óculos', 'Sem fala, só música.', 'lifestyle', 'oculos', 'publicado', { dia: PR.dia(-1), hora: h[2], m: { alcance: 9630, curtidas: 822, salvos: 143, comentarios: 12 } }),
-      v('v14', 'A IA que olha o concorrente', 'Seu concorrente está crescendo e você aí, sem saber o que postar.', 'animacao', 'concorrente', 'publicado', { estilo: 'quadrinho', dia: PR.dia(-1), hora: h[4], m: { alcance: 6210, curtidas: 540, salvos: 61, comentarios: 8 } }),
-      v('v15', 'O GitHub virou mapa', 'Todo link do GitHub tem um segredo.', 'animacao', 'mapa', 'publicado', { estilo: 'camera', dia: PR.dia(-2), hora: h[1], m: { alcance: 12780, curtidas: 1904, salvos: 212, comentarios: 21 } })
-    ];
+  const PESSOAS = {
+    obra: {
+      nome: 'Obra', quem: 'Mostra como a obra funciona. 10 vídeos por dia.',
+      ritmo: { n: 10, das: '07:00', ate: '21:00' },
+      marca: { arroba: 'obra.exemplo', nicho: 'Construção civil', publico: 'Quem vai construir ou reformar', tom: ['Direto', 'Próximo'], cores: ['#FFB020', '#FFFFFF'] },
+      pastas: ['Obra', 'Eu falando'], sobre: { Obra: 'como fazer cada etapa de uma obra', 'Eu falando': 'erros que encarecem a obra' },
+      refs: [
+        ref('r1', 'Por que a janela do avião é redonda', 'dividida', 'aviao', 9, 'Eu falando', ['Texto', 'Jeito de explicar', 'Transição'], 'A divisão da tela esfumaçada', 'Você já reparou que a janela do avião nunca é quadrada?'),
+        ref('r2', 'Concretagem passo a passo', '2d', 'obra-laje', 9, 'Obra', ['Ritmo', 'Legenda']),
+        ref('r3', 'O ferro que segura o prédio', '2d', 'obra-ferragem', 9, 'Obra', ['Abertura', 'Visual']),
+        ref('r4', 'Desenho simples, cor forte', '2d', 'bombar', 29, 'Obra', ['Visual'])
+      ],
+      brutos: [['Falando na obra', 'obra-bruto1', 9], ['Explicando a parede', 'obra-bruto2', 10]],
+      feitos: [['Como fazer uma fundação', '2d', 'obra-fundacao'], ['3 erros que encarecem a obra', 'dividida', 'obra-dividida'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje'], ['O ferro certo para a laje', '2d', 'obra-ferragem']],
+      temas: ['Como fazer uma fundação', 'Como nivelar o contrapiso', 'Quando tirar a escora da laje', 'Como calcular tijolo sem sobrar', 'Impermeabilizar antes do piso', 'O erro que racha a parede', 'Como escolher a areia certa', 'Quantos sacos de cimento por metro', 'Como não errar o nível da porta', 'O que olhar antes de pagar o pedreiro', 'Telhado: qual inclinação usar', 'Como passar o cano sem quebrar tudo'],
+      roteiro: ['A parede que ninguém deveria encostar', 'dividida', 'Você já reparou que o pedreiro nunca encosta a parede no muro do vizinho? Não é capricho. É que cada parede se mexe de um jeito. Quando uma puxa a outra, racha. Deixe dois centímetros de folga e a sua casa agradece.']
+    },
+    estetica: {
+      nome: 'Clínica de estética', quem: 'Explica tratamentos e tira dúvidas. 5 vídeos por dia.',
+      ritmo: { n: 5, das: '09:00', ate: '20:00' },
+      marca: { arroba: 'clinica.exemplo', nicho: 'Estética facial', publico: 'Mulheres que querem cuidar da pele sem exagero', tom: ['Próximo', 'Técnico'], cores: ['#E59A8B', '#FFF4EE'] },
+      pastas: ['Tratamentos', 'Dúvidas'], sobre: { Tratamentos: 'como funciona cada tratamento da clínica', 'Dúvidas': 'perguntas que as clientes fazem' },
+      refs: [
+        ref('r1', 'O laser visto de perto', 'dividida', 'pele-laser', 9, 'Tratamentos', ['Visual', 'Ritmo'], 'O zoom devagar na pele'),
+        ref('r2', 'Rotina em três passos', '2d', 'pele-pincel', 9, 'Dúvidas', ['Jeito de explicar', 'Legenda']),
+        ref('r3', 'Claro e direto', '2d', 'fone', 11, 'Dúvidas', ['Visual', 'Abertura'])
+      ],
+      brutos: [['Falando da rotina', 'pele-bruto', 9]],
+      feitos: [['Laser dói? A verdade em 20 segundos', '2d', 'pele-anim'], ['O laser visto de perto', 'dividida', 'pele-laser'], ['Rotina de noite em três passos', '2d', 'pele-pincel']],
+      temas: ['Laser dói?', 'Quantas sessões até ver diferença', 'O que não fazer depois do peeling', 'Protetor solar dentro de casa', 'Limpeza de pele: de quanto em quanto tempo', 'Melasma tem cura?', 'Ácido no verão: pode?', 'O que perguntar antes de fechar um tratamento', 'Pele oleosa também precisa de hidratante', 'Como preparar a pele para uma festa'],
+      roteiro: null
+    },
+    advocacia: {
+      nome: 'Advocacia', quem: 'Comenta notícia em tela dividida. 3 vídeos por dia.',
+      ritmo: { n: 3, das: '08:00', ate: '19:00' },
+      marca: { arroba: 'advocacia.exemplo', nicho: 'Direito do consumidor', publico: 'Quem teve um problema com uma empresa', tom: ['Sério', 'Direto'], cores: ['#C9A25D', '#FFFFFF'] },
+      pastas: ['Notícias', 'Explicação'], sobre: { 'Notícias': 'notícias que mexem com o direito do consumidor', 'Explicação': 'direitos que pouca gente conhece' },
+      refs: [
+        ref('r1', 'Comentando a manchete do dia', 'noticia', 'adv-noticia', 9, 'Notícias', ['Abertura', 'Visual', 'Ritmo'], 'A manchete parada em cima, com o trecho marcado'),
+        ref('r2', 'Balança e uma frase forte', '2d', 'adv-balanca', 9, 'Explicação', ['Abertura', 'Texto'])
+      ],
+      brutos: [['Comentário gravado no escritório', 'adv-bruto', 9]],
+      feitos: [['Voo cancelado: o que você pode pedir', 'noticia', 'adv-noticia'], ['O prazo que quase ninguém conhece', '2d', 'adv-balanca']],
+      temas: ['Voo cancelado: o que você pode pedir', 'Comprei e me arrependi: e agora?', 'Nome sujo por dívida paga', 'Cobrança que você não reconhece', 'Produto com defeito: quem troca?', 'Plano de saúde negou o exame', 'Multa para cancelar internet', 'Entrega atrasou: seus direitos'],
+      roteiro: ['Comprei e me arrependi', 'noticia', 'Comprou pela internet e se arrependeu? Você pode devolver em até sete dias, mesmo sem defeito. Guarde o comprovante, avise a loja por escrito e peça o dinheiro de volta. Salva este vídeo para quando precisar.']
+    },
+    criador: {
+      nome: 'Criador de animação', quem: 'Pega um assunto e faz animação. 40 vídeos por dia.',
+      ritmo: { n: 40, das: '07:00', ate: '23:00' },
+      marca: { arroba: 'estudio.exemplo', nicho: 'Conteúdo com IA', publico: 'Quem quer usar IA no trabalho', tom: ['Direto', 'Divertido'], cores: ['#FF6A1A', '#FFFFFF'] },
+      conexoes: { ...TUDO_OK, instagram: 'ok' },
+      pastas: ['2D', '3D', 'Ganchos'], sobre: { '2D': 'ferramentas de IA', '3D': 'histórias de quem usa IA', Ganchos: '' },
+      refs: [
+        ref('r1', 'Desenho simples, cor forte', '2d', 'bombar', 29, '2D', ['Visual', 'Abertura'], '', 'O Claude sabe o que vai bombar antes de bombar.'),
+        ref('r2', 'Quadrinho que explica', '2d', 'concorrente', 65, '2D', ['Jeito de explicar', 'Visual'], '', 'Seu concorrente está crescendo e você aí, sem saber o que postar.'),
+        ref('r3', 'Três mapas, um apresentador', '3d', 'mapas', 45, '3D', ['Abertura', 'Ritmo'], '', 'Três mapas para programar: um muito bom e um surreal.'),
+        ref('r4', 'Reunião que vira equipe', '3d', 'equipe', 54, '3D', ['Texto', 'Visual'], '', 'Eu preciso de mil reais até sexta.'),
+        ref('r5', 'Neon no escuro', '2d', 'wifi', 42, 'Ganchos', ['Abertura'], '', 'O Claude deixou o meu Wi-Fi mais rápido.'),
+        ref('r6', 'Lista rápida com números na tela', '2d', 'youtube', 60, 'Ganchos', ['Ritmo', 'Legenda'], '', 'Está todo mundo usando IA para automatizar o canal.')
+      ],
+      brutos: [],
+      feitos: [['O fim da ligação fria', '2d', 'fone'], ['Gênia por acaso', '3d', 'genia'], ['O aluguel vence amanhã', '3d', 'aluguel'], ['O GitHub virou mapa', '2d', 'mapa'], ['PDF deixa a IA mais lenta', '2d', 'pdf'], ['18 leis para o seu site', '3d', 'leis'], ['Wi-Fi mais rápido com IA', '2d', 'wifi'], ['Esquece o Jarvis', '2d', 'ultron'], ['O que vai bombar neste mês', '2d', 'bombar'], ['A IA que olha o concorrente', '2d', 'concorrente'], ['Três mapas para o projeto', '3d', 'mapas'], ['IA no seu canal', '2d', 'youtube']],
+      temas: ['A IA que lê contrato em um minuto', 'Seu e-mail respondido antes do café', 'Planilha que se preenche sozinha', 'O pedido que economiza duas horas', 'IA para quem vende bolo', 'Como achar cliente sem ligar', 'O site pronto em uma tarde', 'Reunião de uma hora em cinco linhas', 'O estagiário que não dorme', 'Sua agenda sem buraco', 'Três perguntas antes de assinar IA', 'O erro de quem copia e cola'],
+      roteiro: null
+    }
   };
+  PR.PESSOAS = PESSOAS;
+  PR.pessoa = () => PESSOAS[PR.estado.cenario] || PESSOAS.obra;
 
-  const ref = (id, titulo, formato, clipe, dur, fala, gostei = [], pasta = '') => ({ id, titulo, formato, clipe, dur, fala, gostei, pasta, nota: '', origem: 'Instagram' });
-  const refs = () => [
-    ref('r1', 'Rolê de jet no ritmo da música', 'lifestyle', 'jet', 24, '', ['Ritmo', 'Música'], 'Copiar'),
-    ref('r2', 'Três mapas, um apresentador', 'dividida', 'mapas', 45, 'Três mapas para programar: um muito bom e um surreal.', ['Abertura', 'Ritmo'], 'Gancho'),
-    ref('r3', 'Reunião que vira equipe', 'novelinha', 'equipe', 54, 'Eu preciso de mil reais até sexta.', ['Jeito de falar', 'Visual'], 'Gancho'),
-    ref('r4', 'Lista rápida com números na tela', 'dividida', 'youtube', 60, 'Está todo mundo usando IA para automatizar o canal.', ['Ritmo', 'Legenda']),
-    ref('r5', 'Desenho simples, cor forte', 'animacao', 'bombar', 29, 'O Claude sabe o que vai bombar antes de bombar.', ['Visual', 'Abertura'], 'Animação')
-  ];
-  /* O que o painel sugere, e o que "chega" quando a pessoa cola um link */
-  PR.SUGESTOES = [
-    ref('s1', 'Apresentador com tela em cima', 'dividida', 'ultron', 38, 'Esquece o Jarvis, criaram o Ultron.'),
-    ref('s2', 'Passeio visto pelos óculos', 'lifestyle', 'oculos', 47, ''),
-    ref('s3', 'Drama que termina em solução', 'novelinha', 'aluguel', 34, 'O aluguel vence amanhã. Socorro!'),
-    ref('s4', 'Quadrinho que explica', 'animacao', 'concorrente', 65, 'Seu concorrente está crescendo e você aí, sem saber o que postar.'),
-    ref('s5', 'Comentando uma notícia', 'noticia', 'noticia', 8, 'Eu falo que uso o Claude para tudo na minha vida.'),
-    ref('s6', 'Arrume-se comigo', 'lifestyle', 'arrumar', 56, 'Hoje vocês vão se arrumar comigo e com o Claude.')
-  ];
-  PR.CHEGADAS = [
-    ref('', 'Zoom na palavra importante', 'animacao', 'mapa', 36, 'Todo link do GitHub tem um segredo.'),
-    ref('', 'Alerta com exemplo na tela', 'dividida', 'pdf', 65, 'Nunca mais mande um PDF para a IA sem fazer isso aqui.'),
-    ref('', 'Lista animada em 3D', 'animacao', 'leis', 27, 'Dezoito leis de UX para colar no prompt do seu site.'),
-    ref('', 'Antes e depois em neon', 'animacao', 'wifi', 42, 'O Claude deixou o meu Wi-Fi mais rápido.')
-  ];
-
-  /* Pasta "Vídeos brutos". Cada gravação combina com um formato. */
-  PR.GRAVACOES = [
-    { id: 'g1', nome: 'Arrumando para a viagem', clipe: 'bruto', dur: 23, formato: 'dividida' },
-    { id: 'g2', nome: 'Passeio de jet, 8 cenas', clipe: 'jet', dur: 24, formato: 'lifestyle' },
-    { id: 'g3', nome: 'Falando do assistente de voz', clipe: 'arrumar', dur: 9, formato: 'noticia' }
-  ];
+  /* Monta a agenda de cada pessoa em volta de hoje, no ritmo dela */
+  function agenda(p) {
+    const hs = PR.horarios(p.ritmo.n, p.ritmo.das, p.ritmo.ate), agora = PR.agora(), fora = [];
+    let k = 0;
+    const novo = (estado, extra) => {
+      const [titulo, formato, clipe] = p.feitos[k % p.feitos.length], volta = Math.floor(k / p.feitos.length);
+      const t = volta ? p.temas[(k - p.feitos.length) % p.temas.length] : titulo;
+      fora.push({ id: 'v' + ++k, titulo: t, fala: `${t}. Veja até o fim.`, formato, clipe, estado, ...extra });
+    };
+    hs.forEach((h, i) => { if (h <= agora) novo('publicado', { dia: PR.dia(), hora: h, m: numeros(k) }); else if (i < hs.length - Math.ceil(hs.length / 5)) novo('agendado', { dia: PR.dia(), hora: h }); });
+    hs.forEach((h, i) => { if (i % 2 === 0) novo('publicado', { dia: PR.dia(-1), hora: h, m: numeros(k) }); });
+    hs.forEach((h, i) => { if (i < hs.length / 3) novo('agendado', { dia: PR.dia(1), hora: h }); });
+    for (let i = 0; i < Math.min(12, Math.max(2, Math.round(p.ritmo.n / 2.5))); i++) novo('aprovar');
+    fora.push({ id: 'p1', titulo: p.temas.at(-1), fala: '', formato: p.feitos[0][1], clipe: p.feitos[0][2], estado: 'produzindo', pct: 46 });
+    if (p.ritmo.n > 5) fora.push({ id: 'p2', titulo: p.temas.at(-2), fala: '', formato: p.feitos[1][1], clipe: p.feitos[1][2], estado: 'produzindo', pct: 0 });
+    if (p.roteiro) fora.push({ id: 'g1', titulo: p.roteiro[0], formato: p.roteiro[1], fala: p.roteiro[2], clipe: null, estado: 'gravar' });
+    return fora;
+  }
+  const numeros = (k) => ({ alcance: 4200 + ((k * 7919) % 15000), curtidas: 300 + ((k * 613) % 1600), salvos: 40 + ((k * 97) % 640), comentarios: 5 + ((k * 13) % 44) });
 
   const comentarios = () => [
-    { id: 'c1', nome: 'Bia', arroba: '@bia.exemplo', video: 'v12', texto: 'Colei no meu site e já mudou tudo. Tem mais?', novo: true, respostas: [] },
-    { id: 'c2', nome: 'Caio', arroba: '@caio.exemplo', video: 'v13', texto: 'Que óculos é esse?', novo: true, respostas: [] },
-    { id: 'c3', nome: 'Rafa', arroba: '@rafa.exemplo', video: 'v15', texto: 'Nunca entendi o GitHub, agora entendi.', novo: true, respostas: [] },
-    { id: 'c4', nome: 'Lu', arroba: '@lu.exemplo', video: 'v12', texto: 'Qual dessas leis você usa mais?', novo: false, respostas: ['A de Hick: menos opções, decisão mais rápida.'] }
+    { id: 'c1', nome: 'Bia', arroba: '@bia.exemplo', video: 'v1', texto: 'Colei no meu site e já mudou tudo. Tem mais?', novo: true, respostas: [] },
+    { id: 'c2', nome: 'Caio', arroba: '@caio.exemplo', video: 'v2', texto: 'Serve para quem está começando?', novo: true, respostas: [] },
+    { id: 'c3', nome: 'Rafa', arroba: '@rafa.exemplo', video: 'v3', texto: 'Nunca entendi isso, agora entendi.', novo: true, respostas: [] },
+    { id: 'c4', nome: 'Lu', arroba: '@lu.exemplo', video: 'v1', texto: 'Qual você usa mais?', novo: false, respostas: ['A primeira. É a mais simples.'] }
   ];
 
-  /* ---------- Cenários da demonstração ---------- */
+  const copia = (x) => JSON.parse(JSON.stringify(x));
+  PR.vazio = () => ({
+    movimento: true, ritmo: { n: 3, das: '08:00', ate: '21:00' },
+    marca: { arroba: '', nicho: '', publico: '', tom: [], cores: ['#FF6A1A', '#FFFFFF'] },
+    conexoes: { claude: 'falta', drive: 'falta', eleven: 'falta', vibi: 'falta', instagram: 'falta' },
+    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null
+  });
   PR.cenario = (qual) => {
-    const base = {
-      logado: true, movimento: true, porDia: 5, guardar: 'drive',
-      marca: { arroba: 'estudio.exemplo', nicho: 'Conteúdo com IA', publico: 'Quem quer postar todo dia sem editar vídeo', tom: ['Direto', 'Próximo'], cores: ['#FF6A1A', '#FFFFFF'] },
-      conexoes: { claude: 'ok', drive: 'ok', eleven: 'falta', voice: 'falta', vibi: 'falta', instagram: 'falta' },
-      pasta: 'Painel de Reels', videos: videos(), refs: refs(), pastas: ['Animação', 'Copiar', 'Gancho', '3D'], dispensadas: [], comentarios: comentarios(),
-      docs: {}, postados: {}, motivos: {}, rascunho: null, cenario: qual
-    };
-    if (qual === 'novo') {
-      Object.assign(base, {
-        marca: { arroba: '', nicho: '', publico: '', tom: [], cores: ['#FF6A1A', '#FFFFFF'] },
-        conexoes: { claude: 'falta', drive: 'falta', eleven: 'falta', voice: 'falta', vibi: 'falta', instagram: 'falta' },
-        pasta: null, guardar: 'pc', videos: [], refs: [], pastas: [], comentarios: []
-      });
-    }
-    if (qual === 'pronto' || qual === 'problemas') {
-      base.conexoes = { claude: 'ok', drive: 'ok', eleven: 'ok', voice: 'falta', vibi: 'falta', instagram: 'ok' };
-    }
+    const base = { ...PR.vazio(), logado: true, cenario: qual };
+    if (qual === 'novo') return base;
+    const p = copia(PESSOAS[qual] || PESSOAS.obra);
+    Object.assign(base, {
+      ritmo: p.ritmo, marca: p.marca, conexoes: p.conexoes || { ...TUDO_OK }, pasta: 'Painel de Reels',
+      videos: agenda(p), refs: p.refs, pastas: p.pastas, sobre: p.sobre, comentarios: comentarios(),
+      brutos: p.brutos.map(([nome, clipe, dur], i) => ({ id: 'b' + i, nome, clipe, dur }))
+    });
     if (qual === 'problemas') {
-      base.conexoes.eleven = 'erro';
-      base.conexoes.instagram = 'erro';
-      Object.assign(base.videos.find((x) => x.id === 'v09'), { falhou: true, dia: PR.dia(-1), hora: PR.horarios(5)[3] });
+      base.conexoes.eleven = 'erro'; base.conexoes.claude = 'erro';
+      base.videos.push({ id: 'x1', titulo: 'Como nivelar o contrapiso', fala: '', formato: '2d', clipe: null, estado: 'produzindo', pct: 0, erro: 'O crédito da voz acabou no meio.' });
     }
     return base;
   };
+  /* O que "chega" quando se cola um link na demonstração */
+  PR.CHEGADAS = [
+    ref('', 'Zoom na palavra importante', '2d', 'mapa', 36, '', [], '', 'Todo link do GitHub tem um segredo.'),
+    ref('', 'Alerta com exemplo na tela', '2d', 'pdf', 65, '', [], '', 'Nunca mais mande um PDF para a IA sem fazer isso aqui.'),
+    ref('', 'Lista animada em 3D', '3d', 'leis', 27, '', [], '', 'Dezoito leis de UX para colar no prompt do seu site.'),
+    ref('', 'Antes e depois em neon', '2d', 'wifi', 42, '', [], '', 'O Claude deixou o meu Wi-Fi mais rápido.')
+  ];
 
-  /* ---------- Passos da configuração ---------- */
+  /* ---------- Configuração: só o que falta de verdade para produzir ---------- */
   PR.passos = () => {
     const c = PR.estado.conexoes, m = PR.estado.marca;
     return [
-      { id: 'marca', nome: 'Perfil da marca', porque: 'O Claude usa isso para escrever do seu jeito.', feito: !!(m.arroba && m.nicho && m.publico && m.tom.length), rota: '#/inicio?foco=marca', acao: 'Preencher perfil' },
-      { id: 'claude', nome: 'Claude', porque: 'É ele que escreve e monta os vídeos.', feito: c.claude === 'ok', rota: '#/conexoes?abrir=claude', acao: 'Conectar meu Claude' },
-      { id: 'drive', nome: 'Google Drive', porque: 'Guarda suas referências, gravações e vídeos prontos.', feito: c.drive === 'ok', rota: '#/conexoes?abrir=drive', acao: 'Conectar o Drive' },
-      { id: 'voz', nome: 'Voz', porque: 'Para as animações falarem. Sem ela, saem só com legenda.', feito: c.eleven === 'ok' || c.voice === 'ok', rota: '#/conexoes?abrir=eleven', acao: 'Conectar uma voz' }
+      { id: 'drive', nome: 'Google Drive', feito: c.drive === 'ok', rota: '#/conexoes?abrir=drive' },
+      { id: 'claude', nome: 'Claude', feito: c.claude === 'ok', rota: '#/conexoes?abrir=claude' },
+      { id: 'marca', nome: 'Sua marca', feito: !!(m.arroba && m.nicho), rota: '#/conexoes?foco=marca' },
+      { id: 'voz', nome: 'Voz', feito: PR.temVoz(), rota: '#/conexoes?abrir=eleven' }
     ];
   };
 
   /* Problemas são calculados a partir do estado: resolveu a causa, o aviso some sozinho */
   PR.problemas = () => {
-    const s = PR.estado, fora = [];
-    const falhou = s.videos.find((x) => x.falhou);
-    if (s.conexoes.instagram === 'erro') fora.push({ id: 'insta', titulo: 'O Instagram desconectou', texto: 'As postagens agendadas estão paradas até você entrar de novo.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
-    Object.keys(s.conexoes).filter((k) => s.conexoes[k] === 'erro' && s.motivos[k] === 'chave').forEach((k) => fora.push({ id: k, titulo: `A chave do ${PR.SERVICOS[k].nome} não funcionou`, texto: 'Confira se copiou inteira, ou crie outra.', acao: 'Ver a chave', rota: `#/conexoes?abrir=${k}` }));
-    if (s.conexoes.eleven === 'erro' && s.motivos.eleven !== 'chave') fora.push({ id: 'credito', titulo: 'O crédito da ElevenLabs acabou', texto: 'Novos vídeos saem sem narração até você recarregar por lá ou usar outra voz.', acao: 'Resolver', rota: '#/conexoes?abrir=eleven' });
-    if (falhou) fora.push({ id: 'post', titulo: 'Um vídeo não foi postado', texto: `“${falhou.titulo}” deveria ter saído ${PR.dataCurta(falhou.dia)} às ${falhou.hora}.`, acao: 'Ver o vídeo', rota: `#/videos?abrir=${falhou.id}` });
+    const s = PR.estado, fora = [], parados = s.videos.filter((v) => v.estado === 'produzindo' && v.erro);
+    if (s.conexoes.claude === 'erro') fora.push({ titulo: 'O Claude parou de responder', texto: 'Seus pedidos estão guardados e continuam assim que ele voltar.', acao: 'Ligar de novo', rota: '#/conexoes?abrir=claude' });
+    if (s.conexoes.instagram === 'erro') fora.push({ titulo: 'O Instagram desconectou', texto: 'Entre de novo, ou baixe os vídeos e poste pelo celular.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
+    ['eleven', 'vibi'].filter((k) => s.conexoes[k] === 'erro').forEach((k) => fora.push(s.motivos[k] === 'chave'
+      ? { titulo: `A chave do ${PR.SERVICOS[k].nome} não funcionou`, texto: 'Confira se copiou inteira, ou crie outra.', acao: 'Ver a chave', rota: `#/conexoes?abrir=${k}` }
+      : { titulo: `O crédito do ${PR.SERVICOS[k].nome} acabou`, texto: 'Os vídeos saem só com legenda até você recarregar por lá.', acao: 'Resolver', rota: `#/conexoes?abrir=${k}` }));
+    if (parados.length) fora.push({ titulo: parados.length === 1 ? `“${parados[0].titulo}” parou no meio` : `${parados.length} vídeos pararam no meio`, texto: parados[0].erro, acao: 'Ver', rota: `#/videos?abrir=${parados[0].id}` });
     return fora;
   };
 })();

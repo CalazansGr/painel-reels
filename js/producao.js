@@ -1,0 +1,168 @@
+/* Produção: os vídeos, do pedido ao horário de postar. Dois modos, com as mesmas ações (igual a js/acervo.js):
+   real          servidor.py guarda os pedidos, o Claude da pessoa busca e entrega, e os prontos ficam no Drive.
+   demonstração  tudo acontece só no navegador e o "Claude" é um relógio.
+   Toda ação que dá para desfazer devolve { volta }. */
+(function () {
+  'use strict';
+  const P = PR.producao = { aoMudar: null, visto: null, previsao: 0 };
+  const S = () => PR.estado, A = () => PR.acervo, achar = (id) => S().videos.find((v) => v.id === id);
+  const avisarTela = () => { PR.desenharMenu && PR.desenharMenu(); P.aoMudar && P.aoMudar(); };
+  const mudei = (volta) => { PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela(); return { volta }; };
+  const foto = () => { const antes = S().videos.map((v) => ({ ...v })); return async () => { S().videos = antes; mudei(); }; };
+
+  /* ---------- Real ---------- */
+  function aplicar(d) {
+    const est = S();
+    est.videos = d.videos.map((v) => {
+      const clipe = v.arquivo ? 'v:' + v.id + ':' + (v.versao || 0) : null;
+      if (clipe) PR.locais[clipe] = { mp4: `/api/video?v=${v.id}&n=${v.versao || 0}`, webp: v.capa ? `/api/capa?id=${v.id}&n=${v.versao || 0}` : (PR.locais[clipe] || {}).webp || '' };
+      return { ...v, clipe };
+    });
+    est.brutos = d.brutos.map((b) => {
+      const clipe = 'b:' + b.id;
+      PR.locais[clipe] = { mp4: `/api/video?b=${encodeURIComponent(b.id)}`, webp: b.capa ? `/api/capa?id=${b.chave}` : (PR.locais[clipe] || {}).webp || '' };
+      return { ...b, clipe };
+    });
+    est.marca = d.marca; est.ritmo = d.ritmo;
+    P.visto = d.claude; P.previsao = d.previsao || 0;
+    Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', instagram: 'falta' });
+    PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela(); fazerCapas();
+    return d;
+  }
+  const agir = async (rota, dados) => {
+    const d = aplicar(await PR.api(rota, dados));
+    return { ...d, volta: d.desfazer ? async () => { aplicar(await PR.api('producao/desfazer', { chave: d.desfazer })); } : null };
+  };
+  P.atualizar = async () => { if (A().real) try { aplicar(await PR.api('producao')); } catch (e) { /* o acervo já avisa que o Drive ou o painel caiu */ } };
+
+  const semCapa = new Set();
+  let fazendo = false;
+  async function fazerCapas() {
+    if (fazendo) return;
+    fazendo = true;
+    try {
+      for (let x; A().real && (x = [...S().videos, ...S().brutos].find((v) => v.clipe && !v.capa && !semCapa.has(v.clipe)));) {
+        semCapa.add(x.clipe);
+        const { capa } = await PR.lerVideo(PR.locais[x.clipe].mp4);
+        if (!capa) continue;
+        await PR.api('capa?id=' + (x.chave || x.id), null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: await (await fetch(capa)).blob() });
+        PR.locais[x.clipe].webp = capa; x.capa = true; avisarTela();
+      }
+    } catch (e) { /* sem capa, o cartão mostra o ícone */ } finally { fazendo = false; }
+  }
+
+  /* ligado: esperando pedido. produzindo: fazendo um. desligado: a pasta não está aberta no Claude */
+  P.claude = () => {
+    if (A().real) return P.visto ? P.visto.estado : 'desligado';
+    if (S().conexoes.claude !== 'ok') return 'desligado';
+    return S().videos.some((v) => v.estado === 'produzindo' && !v.erro) ? 'produzindo' : 'ligado';
+  };
+
+  /* ---------- Pedir ---------- */
+  P.titulo = (t) => { t = t.replace(/https?:\/\/\S+/g, '').trim() || 'Comentário da notícia'; return t.length > 64 ? t.slice(0, 64).replace(/\s+\S*$/, '') + '…' : t; };
+  P.pedir = async (lista) => {
+    if (A().real) return agir('producao/pedir', { pedidos: lista });
+    const p = PR.pessoa(), agora = Date.now();
+    const sai = (j) => (p.feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4];
+    S().videos.push(...lista.map((x, i) => ({ id: 'n' + agora + i, titulo: x.titulo, fala: '', formato: x.jeito === 'auto' ? '2d' : x.jeito, clipe: sai(x.jeito === 'auto' ? '2d' : x.jeito), estado: 'produzindo', pct: 0, roteiro: x.roteiro, pedido: x })));
+    return mudei();
+  };
+  /* Dez assuntos novos. No real, quem pensa é o Claude; a tela espera e a pessoa pode cancelar. */
+  P.sugerir = async (dados, vivo) => {
+    if (!A().real) { await PR.espera(900); const t = PR.pessoa().temas; return [...t].sort(() => Math.random() - 0.5).slice(0, dados.n); }
+    const { id } = await PR.api('producao/sugerir', dados);
+    while (vivo()) {
+      const d = await PR.api('producao/sugestoes?id=' + id);
+      if (d.erro) throw new Error(d.erro);
+      if (d.temas) return d.temas;
+      await PR.espera(1500);
+    }
+    PR.api('producao/sugerir/cancelar', { id }).catch(() => {});
+    return null;
+  };
+
+  /* ---------- Decidir ---------- */
+  P.aprovar = async (itens) => {
+    if (A().real) return agir('producao/aprovar', { itens });
+    const volta = foto();
+    itens.forEach((x) => { const v = achar(x.id); if (v) Object.assign(v, { estado: 'agendado', dia: x.dia, hora: x.hora }); });
+    return mudei(volta);
+  };
+  P.tirarHorario = async (id) => {
+    if (A().real) return agir('producao/desagendar', { id });
+    const volta = foto(), v = achar(id);
+    v.estado = 'aprovar'; delete v.dia; delete v.hora;
+    return mudei(volta);
+  };
+  P.mudar = async (id, texto) => {
+    if (A().real) return agir('producao/ajustar', { id, texto });
+    const volta = foto(), v = achar(id), j = /\b3d\b/i.test(texto) ? '3d' : /\b2d\b/i.test(texto) ? '2d' : null;
+    if (j) { v.formato = j; v.clipe = (PR.pessoa().feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4]; }
+    Object.assign(v, { estado: 'produzindo', pct: 0, ajuste: texto }); delete v.dia; delete v.hora; delete v.erro;
+    return mudei(volta);
+  };
+  P.descartar = async (id) => {
+    if (A().real) return agir('producao/descartar', { id });
+    const volta = foto();
+    S().videos = S().videos.filter((v) => v.id !== id);
+    return mudei(volta);
+  };
+  P.postei = async (id) => {
+    if (A().real) return agir('producao/postado', { id });
+    const volta = foto();
+    achar(id).estado = 'publicado';
+    return mudei(volta);
+  };
+  P.deNovo = async (id) => {
+    if (A().real) return agir('producao/de-novo', { id });
+    const v = achar(id); delete v.erro; v.pct = 0;
+    return mudei();
+  };
+  P.gravei = async (id, bruto) => {
+    if (A().real) return agir('producao/gravei', { id, gravacao: bruto });
+    const volta = foto(), v = achar(id);
+    Object.assign(v, { estado: 'produzindo', pct: 0, roteiro: false, clipe: (PR.pessoa().feitos.find((f) => f[1] === v.formato) || [])[2] || PR.jeito(v.formato)[4] });
+    return mudei(volta);
+  };
+
+  /* ---------- Gravações, marca e ritmo ---------- */
+  P.guardarBruto = async (f) => {
+    if (A().real) {
+      const d = await PR.api(`bruto?nome=${encodeURIComponent(f.name)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: f });
+      aplicar(d);
+      return d.novo;
+    }
+    const url = URL.createObjectURL(f), lido = await PR.lerVideo(url), id = 'meu-' + Date.now() + f.size;
+    PR.locais[id] = { mp4: url, webp: lido.capa };
+    S().brutos.unshift({ id, nome: f.name.replace(/\.[^.]+$/, '').slice(0, 60), clipe: id, dur: Math.round(lido.dur) });
+    mudei();
+    return id;
+  };
+  let tarde;
+  P.ajustes = () => {
+    PR.salvar();
+    if (!A().real) return;
+    clearTimeout(tarde);
+    tarde = setTimeout(() => PR.api('ajustes', { marca: S().marca, ritmo: S().ritmo }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 450);
+  };
+
+  /* ---------- O relógio: na demonstração ele faz um vídeo por vez; no real, pergunta ao servidor ---------- */
+  const ROTEIRO = (t) => `Você já parou para pensar nisso? ${t}. Pouca gente explica direito, e o motivo é simples. Faça uma coisa de cada vez, confira antes de seguir e você não paga duas vezes pelo mesmo erro.`;
+  let conta = 0;
+  setInterval(() => {
+    if (!PR.estado || !PR.estado.logado || document.hidden) return;
+    if (A().real) { const corre = S().videos.some((v) => v.estado === 'produzindo'); if (++conta % (corre ? 2 : 6) === 0) P.atualizar(); return; }
+    if (P.claude() !== 'produzindo') return;
+    const v = S().videos.find((x) => x.estado === 'produzindo' && !x.erro);
+    v.pct = Math.min(100, (v.pct || 0) + 5 + Math.random() * 8);
+    if (v.pct < 100) { PR.salvar(); PR.andar(v); return; }
+    delete v.pct; delete v.ajuste;
+    if (v.roteiro) { v.estado = 'gravar'; v.fala = ROTEIRO(v.titulo); v.clipe = null; } else { v.estado = 'aprovar'; v.fala = v.fala || `${v.titulo}. Veja até o fim.`; }
+    mudei();
+    PR.avisar(v.estado === 'gravar' ? `O texto de “${v.titulo}” está pronto para você gravar.` : `“${v.titulo}” ficou pronto.`, { acao: 'Ver', aoAgir: () => PR.ir(`#/videos?abrir=${v.id}`) });
+  }, 1100);
+  /* Só mexe na barrinha, sem redesenhar a tela debaixo do dedo */
+  PR.andar = (v) => PR.$$(`[data-pct="${v.id}"]`).forEach((n) => { n.style.setProperty('--p', (v.pct || 0) / 100); const b = PR.$('b', n); if (b) b.textContent = PR.textoPct(v); });
+  PR.textoPct = (v) => (v.erro ? 'Parou' : !v.pct ? 'Na fila' : v.etapa || Math.round(v.pct) + '%');
+  PR.barraPct = (v) => `<span class="anda" data-pct="${v.id}" style="--p:${(v.pct || 0) / 100}"><i></i><b class="nums">${PR.esc(PR.textoPct(v))}</b></span>`;
+})();

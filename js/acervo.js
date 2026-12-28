@@ -11,7 +11,7 @@
   const avisarTela = () => { A.aoMudar && A.aoMudar(); };
 
   /* ---------- Conversa com o servidor ---------- */
-  async function api(rota, dados, opcoes) {
+  const api = PR.api = async (rota, dados, opcoes) => {
     let r, d;
     try {
       r = await fetch('/api/' + rota, opcoes || (dados ? { method: 'POST', headers: { 'X-Painel': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(dados) } : {}));
@@ -19,11 +19,12 @@
     } catch (e) { throw Object.assign(new Error('O painel parou de responder. Abra de novo pelo arquivo “Abrir painel”.'), { tipo: 'parado' }); }
     if (!r.ok) throw Object.assign(new Error(d.erro || 'Algo falhou. Tente de novo.'), { tipo: d.tipo });
     return d;
-  }
+  };
 
   function aplicar(d) {
     const est = S();
     est.pastas = d.pastas.map((p) => p.nome);
+    est.sobre = Object.fromEntries(d.pastas.map((p) => [p.nome, p.sobre || '']));
     A.outros = Object.fromEntries(d.pastas.map((p) => [p.nome, p.outros]));
     A.baixando = d.baixando; A.fora = '';
     est.refs = d.refs.map((x) => {
@@ -65,17 +66,18 @@
     try { const r = await fetch('/api/estado'); if (r.ok) A.servidor = await r.json(); } catch (e) { return; }
     if (A.servidor) await A.acertar();
   };
-  /* Também roda depois de trocar a situação da Demonstração: a ligação com o Drive é a verdadeira */
+  /* Também roda depois de trocar a situação da Demonstração. Com o painel instalado de verdade, nada inventado
+     aparece: ou é o que está no Drive, ou está vazio, ou a pessoa escolheu ver a Demonstração. */
   A.acertar = async () => {
     if (!A.servidor) return;
-    const sim = A.servidor.ligado, est = S(), eraReal = est.refs.some((x) => /^d:/.test(x.clipe));
-    est.conexoes.drive = sim ? 'ok' : 'falta';
-    est.pasta = sim ? 'Painel de Reels' : null; est.guardar = sim ? 'drive' : 'pc';
-    A.real = sim; A.fora = '';
-    if (sim) { est.refs = eraReal ? est.refs : []; est.pastas = eraReal ? est.pastas : []; await A.atualizar(); } else {
-      A.baixando = [];
-      if (eraReal) { const c = PR.cenario(est.cenario); est.refs = c.refs; est.pastas = c.pastas; }
+    const sim = A.servidor.ligado;
+    if (sim !== !!S().real) {
+      const { movimento, docs } = S();
+      PR.estado = Object.assign(PR.cenario('novo'), { movimento, docs, real: sim });
     }
+    const est = S();
+    est.logado = true; A.real = sim; A.fora = '';
+    if (sim) { est.conexoes.drive = 'ok'; est.pasta = 'Painel de Reels'; await Promise.all([A.atualizar(), PR.producao.atualizar()]); } else A.baixando = [];
     PR.salvar();
   };
   A.ligar = async () => { A.servidor = await api('ligar', {}); await A.acertar(); };
@@ -87,7 +89,7 @@
   };
 
   /* ---------- Demonstração ---------- */
-  const foto = () => { const est = S(), refs = est.refs.map((x) => ({ ...x })), pastas = [...est.pastas]; return async () => { est.refs = refs; est.pastas = pastas; PR.salvar(); avisarTela(); }; };
+  const foto = () => { const est = S(), refs = est.refs.map((x) => ({ ...x })), pastas = [...est.pastas], sobre = { ...est.sobre }; return async () => { Object.assign(est, { refs, pastas, sobre }); PR.salvar(); avisarTela(); }; };
   const mudei = (volta) => { PR.salvar(); avisarTela(); return { volta }; };
   function nomeValido(nome, menos) {
     nome = nome.replace(/\s+/g, ' ').trim();
@@ -122,6 +124,7 @@
     if (A.real) return (await agir('pasta/renomear', { de, para })).nome;
     S().pastas = S().pastas.map((p) => (p === de ? para : p));
     [...S().refs, ...A.baixando].forEach((x) => { if (x.pasta === de) x.pasta = para; });
+    if (de !== para) { S().sobre[para] = S().sobre[de] || ''; delete S().sobre[de]; }
     mudei();
     return para;
   };
@@ -131,6 +134,14 @@
     est.pastas = est.pastas.filter((p) => p !== nome);
     est.refs = manter ? est.refs.map((x) => (x.pasta === nome ? { ...x, pasta: '' } : x)) : est.refs.filter((x) => x.pasta !== nome);
     return mudei(volta);
+  };
+  /* "Esta pasta fala de…": vira o assunto dos vídeos feitos a partir dela */
+  let sobreTarde;
+  A.falarDe = (nome, texto) => {
+    S().sobre[nome] = texto; PR.salvar();
+    if (!A.real) return;
+    clearTimeout(sobreTarde);
+    sobreTarde = setTimeout(() => api('pasta/sobre', { nome, texto }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 400);
   };
   A.mover = async (id, pasta) => {
     if (A.real) return agir('ref/mover', { id, pasta });
