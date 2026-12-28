@@ -42,13 +42,27 @@ Trabalhe em `pasta_de_trabalho` (chamada de `P` aqui). Avise o andamento em cada
 | 35 | Gravando a voz | com voz: `python motor/fala.py voz P`. Sem voz ou `pedido.voz` falso: `python motor/fala.py mudo P`. Com gravação: `python motor/fala.py gravacao P "<gravacao>"` |
 | 50 | Desenhando as cenas | `python motor/filme.py novo P <formato>` e escreva `P/video.html` seguindo a skill do formato |
 | 70 | Conferindo | `python motor/filme.py testar P`, **olhe** `P/teste.jpg`, corrija |
-| 85 | Gravando o vídeo | `P/som.json`, `python motor/filme.py gravar P`, **olhe** `P/conferir.jpg`, e `python motor/painel.py comparar P` |
+| 85 | Gravando o vídeo | `P/som.json`, `python motor/filme.py gravar P`, **olhe** `P/conferir.jpg`, e `python motor/painel.py comparar P`; **olhe** `P/lado.jpg` |
 | | Legenda do post | Escreva em `legenda.txt`, na pasta de trabalho: a primeira linha segura a pessoa, depois um corpo curto e um pedido só. Até 2.200 letras. A pessoa lê e muda antes de aprovar |
 | | Entregar | `python motor/painel.py entregar <id> --titulo "..." --formato <formato>` |
 
 Título: até 60 letras, como a pessoa falaria do vídeo ("Por que a laje não cai"). `--obs` só quando ela precisa saber algo em uma frase ("Troquei o valor porque não achei a fonte").
 
 Se aparecer **CANCELADO**, pare na hora e pegue o próximo.
+
+### Igual à referência
+
+É o que ela mais cobra: quem viu a referência tem de olhar o nosso e reconhecer na hora o mesmo tipo de vídeo. Antes de desenhar, abra a referência de novo (`python motor/painel.py olhar "<referencia.arquivo>"`): o visual sai do que você **vê**, não da ficha. Escreva `P/mapa.txt`, uma linha para cada cena dela:
+
+`de–até | o que aparece e em que tamanho | fundo e cores (com código) | onde fica a legenda, letra, cor, quantas palavras | o que se mexe e como entra | como troca para a próxima | som | A NOSSA`
+
+A última parte é a mesma cena com o assunto novo. Depois monte seguindo o mapa.
+
+- **Fica igual:** número e duração das cenas, enquadramento, fundo, cores, luz, tipo e lugar da legenda, jeito de entrar, transição, velocidade da fala, onde cai o som e como termina.
+- **Muda:** o assunto, as palavras, a voz, a música, o @ e as imagens, que são feitas por você. Trecho, rosto e marca dos outros não entram.
+- As cores são as da referência. As da marca entram no que na referência é cor de destaque. O que ela preencheu em Meu jeito vale mais.
+- Se faltar uma peça pronta, desenhe a cena no `video.html`. Não troque por uma parecida só porque é mais fácil.
+- Algo que não dá para fazer igual (gente real, lugar real, 3D muito detalhado): faça o mais próximo e diga em `--obs`, em uma frase. Nunca diga que ficou igual se não ficou.
 
 ### O texto
 
@@ -120,17 +134,28 @@ Olhe a imagem inteira e responda para si:
 - O que ela gostou na referência aparece? E cada item de `analise.copiar`?
 - A folha dela foi seguida, linha por linha?
 
-O `comparar` põe o nosso vídeo na mesma régua da referência e mostra o que ficou FORA. É ajuda, não prova: ele não sabe se o gancho é bom.
+Com referência, o `comparar` faz `P/lado.jpg`: ela em cima, o nosso embaixo, no mesmo ponto da história. Olhe coluna por coluna e pergunte: **parece o mesmo tipo de vídeo?** Anote as três maiores diferenças de fundo, cor, tamanho das coisas, legenda e quantidade de elementos, e corrija. O comando também mostra o que ficou FORA da régua. É ajuda, não prova: ele não sabe se o gancho é bom. Sem comparar a versão final, o `entregar` recusa.
 
-Junte tudo que achou e corrija de uma vez. Duas rodadas bastam; se na terceira ainda estiver ruim, simplifique a cena.
+Junte tudo que achou e corrija de uma vez, em até três rodadas. Continua diferente? Entregue a melhor e diga em `--obs` o que não ficou igual.
 
 ## Pedido de mudança (`mudar`)
 
 A pasta de trabalho ainda tem tudo. Mude **só o que ela pediu**.
 
+O pedido vem com as palavras dela. Entenda a intenção, faça, confira o ponto que mudou e entregue com `--obs` dizendo o que você fez, em uma frase: "Cortei de 0:05 a 0:08 e troquei o azul por verde." Se um item não deu, diga também. Os tempos que ela cita são os da `versao_anterior`: olhe em `P/palavras.json` o que é dito ali antes de cortar.
+
+| Ela pede | Você faz |
+|---|---|
+| Cortar um trecho | Com gravação, `fala.py tirar P <de> <ate>`. Sem gravação, tire essas palavras de `roteiro.txt` e rode a voz de novo: só a frase mexida é regravada. Tire também a cena, sem deixar buraco na história |
+| Mais rápido | Menos palavras, menos pausa e mais trocas de cena |
+| Trocar cores | Só as cores, em todas as cenas. Confira se o texto ainda se lê |
+| Legenda maior, menor, em outro lugar | Só a legenda. Nunca em cima do rosto |
+| Trocar uma frase | Só a linha dela em `roteiro.txt`, e a cena se a imagem deixou de combinar |
+| Mais igual à referência | Olhe `P/lado.jpg`, refaça o mapa das cenas que mais fogem e corrija essas |
+| Outra voz | `fala.py vozes`, outra que combine, e a voz inteira de novo |
+
 - "Fazer em 2D" / "Fazer em 3D": mesmo roteiro e mesma voz. `filme.py novo` com o outro formato e cenas novas.
 - "Outra abertura": só a primeira frase e a primeira cena. Com voz, `fala.py voz P --refazer 1` refaz só ela.
-- "Mais rápido": corte palavras do texto, não acelere a voz.
 - Pasta vazia (outro computador): refaça a partir de `fala_atual`.
 
 ## Só o texto (`fazer: roteiro`)

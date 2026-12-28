@@ -25,12 +25,15 @@
 
   /* O que dá para copiar de uma referência. O assunto fica de fora de propósito: ele é sempre da pessoa. */
   PR.COPIAR = ['Texto', 'Jeito de explicar', 'Abertura', 'Ritmo', 'Visual', 'Transição', 'Legenda', 'Música'];
-  PR.COPIAR_PADRAO = ['Jeito de explicar', 'Ritmo', 'Visual', 'Legenda'];
+  PR.COPIAR_PADRAO = ['Jeito de explicar', 'Abertura', 'Ritmo', 'Visual', 'Transição', 'Legenda']; /* a pessoa quer igual à referência */
   PR.COPIAR_CARROSSEL = ['Capa', 'Jeito de explicar', 'Visual', 'Letras', 'Cores', 'Quantidade de slides'];
   PR.copiarDe = (x) => (PR.eCarrossel(x) ? PR.COPIAR_CARROSSEL : PR.COPIAR);
   PR.padraoDe = (x) => (PR.eCarrossel(x) ? ['Jeito de explicar', 'Visual', 'Letras', 'Quantidade de slides'] : PR.COPIAR_PADRAO);
-  PR.MUDANCAS_CARROSSEL = ['Outra capa', 'Menos texto', 'Menos slides', 'Mais slides', 'Outro visual', 'Tudo parado'];
-  PR.MUDANCAS = ['Fazer em 2D', 'Fazer em 3D', 'Outra abertura', 'Mais rápido', 'Mais curto', 'Outra voz'];
+  PR.MUDANCAS_CARROSSEL = ['Outra capa', 'Menos texto', 'Menos slides', 'Mais slides', 'Mais igual à referência', 'Outro visual', 'Tudo parado'];
+  PR.MUDANCAS = ['Mais rápido', 'Mais curto', 'Outra abertura', 'Mais igual à referência', 'Outra voz', 'Fazer em 2D', 'Fazer em 3D'];
+  /* Estes a pessoa completa: o botão escreve o começo da frase na caixa. {t} é o ponto em que o vídeo está parado */
+  PR.COMECOS = [['Cortar um trecho…', 'Cortar de {t} até '], ['Trocar as cores…', 'Trocar as cores para '], ['Mudar a legenda na tela…', 'Na legenda que aparece no vídeo, '], ['Trocar uma frase…', 'Trocar a frase ']];
+  PR.COMECOS_CARROSSEL = [['Mudar um slide…', 'No slide '], ['Trocar as cores…', 'Trocar as cores para '], ['Trocar um texto…', 'Trocar o texto ']];
   PR.PASTAS = ['Referências', 'Vídeos brutos', 'Vídeos prontos'];
 
   PR.SERVICOS = {

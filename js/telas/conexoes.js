@@ -52,9 +52,9 @@
 
     const nuvemHtml = (s) => (s !== 'falta' ? `<p class="apoio">Seus posts saem no horário e as mensagens são respondidas, mesmo com o computador desligado.</p><div class="bts"><a class="bt bt-vai" href="#/instagram?aba=mensagens">Ver mensagens</a><a class="bt" href="#/instagram?aba=ajustes">Ajustes</a></div>`
       : `<p class="apoio">É opcional. Com ele, os vídeos aprovados saem sozinhos e quem comenta recebe a sua mensagem no direct, mesmo com o computador desligado.</p><ol class="cx-passos">
-        <li><b>1</b><div><span>Crie sua conta no Supabase e um projeto novo. Dá para começar no plano grátis.</span><a class="bt bt-mini" href="${sv.site}" target="_blank" rel="noopener noreferrer">${icone('nuvem')}Abrir o Supabase</a></div></li>
-        <li><b>2</b><span>No Claude, clique no <strong>+</strong> da mensagem, em <strong>Conectores</strong>, e conecte o Supabase.</span></li>
-        <li><b>3</b><span>Na conversa do painel, escreva <strong>conectar a nuvem</strong>. O Claude monta tudo e mostra cada clique.</span></li></ol>
+        <li><b>1</b><span>Na conversa do painel, escreva <strong>conectar a nuvem</strong>.</span></li>
+        <li><b>2</b><span>O Claude mostra onde clicar em <strong>Conectar</strong>. Autorize o Supabase. Sem conta? Crie na mesma tela, dá para começar no plano grátis.</span></li>
+        <li><b>3</b><span>Ele monta o resto. Mande um print a cada passo e ele diz o próximo clique.</span></li></ol>
         <p class="dica">Reserve uma hora. Sua senha e suas chaves não passam pela conversa.</p>${A.servidor ? '<p class="cx-espera"><span class="giro" aria-hidden="true"></span>Esperando o Claude terminar…</p>' : '<button type="button" class="bt bt-vai" data-a="conta">Conectar</button><p class="dica">Exemplo: nenhuma conta é aberta aqui.</p>'}`);
 
     function pintar(foco) {
@@ -184,7 +184,7 @@
       $$('.no', mapa).forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; abrir(k, () => { sair(); const v = $(`[data-k=${k}]`); v && v.focus({ preventScroll: true }); }); }));
 
       if (n < todos.length || (!PR.soVer() && S.conexoes.claude !== 'ok')) {
-        const g = el(`<section class="cx-guia"><div><h2>Não sabe como ligar?</h2><p class="apoio">Cole o guia no seu Claude. Ele vê o que falta e ensina você, um clique por vez.</p></div><button type="button" class="bt bt-vai">${icone('copiar')}Copiar o guia</button></section>`);
+        const g = el(`<section class="cx-guia"><div><h2>Não sabe como ligar?</h2><p class="apoio">Cole o guia no seu Claude. Ele faz o que dá e guia você no resto: a cada passo, mande um print.</p></div><button type="button" class="bt bt-vai">${icone('copiar')}Copiar o guia</button></section>`);
         $('button', g).addEventListener('click', PR.copiarGuia); r.append(g);
       }
       /* Outros conectores que o Claude contou que tem */

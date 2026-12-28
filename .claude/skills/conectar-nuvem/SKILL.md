@@ -22,7 +22,9 @@ Leva perto de uma hora, quase toda nos cliques da Meta. Dá para parar em qualqu
 
 ## Regras desta conversa
 
-- **Um clique por vez.** Espere ela dizer o que apareceu. Nome de botão muda: o caminho vale mais que o nome.
+- **Você faz, ela autoriza.** Criar projeto, banco e funções é com você, pelo conector. Abra cada página para ela (`start "" "https://..."` no Windows, `open` no Mac).
+- **Um clique por vez, com print.** Ela manda o print, você olha a tela dela e diz o próximo clique. O jeito está no `GUIA.md`, "Como guiar por print". Nome de botão muda: o print vale mais que este texto.
+- **Tela com senha, chave ou código não tem print.** Avise antes. Se vier, não use: peça para trocar.
 - **Quem cria conta, aceita termos, paga e digita senha é ela.** Você nunca pede nem digita.
 - **Chave secreta não passa por aqui.** A da Meta ela cola no painel. A `secret` ou `service_role` do Supabase ninguém usa: se aparecer na conversa, não use e peça para trocar. Só a chave **publicável** (`sb_publishable_...`) é pública.
 - **Só projeto novo e vazio.** Antes de rodar o banco, liste as tabelas. Se já houver alguma coisa em `public`, pare e pergunte: pode ser outro sistema dela. Nunca apague nem altere o que já estava lá.
@@ -31,14 +33,20 @@ Leva perto de uma hora, quase toda nos cliques da Meta. Dá para parar em qualqu
 
 ## 1. Supabase
 
-1. Ela abre `https://supabase.com`, cria a conta e um **projeto novo**: qualquer nome, senha do banco guardada por ela, região **São Paulo**.
-2. Ligue o Supabase em você. No aplicativo do Claude: **+** na caixa de mensagem > **Conectores** > procurar **Supabase** > Conectar, e ela autoriza. Se não aparecer, o caminho oficial é este comando, e depois `/mcp` para entrar:
+1. **Mostre o botão.** Se você já tem as ferramentas do Supabase nesta conversa, pule para o 2. Se tem a ferramenta de sugerir conectores, procure "supabase" e mostre o cartão com o botão. Diga só: "Clique em **Conectar**. Vai abrir o Supabase: se não tem conta, crie ali mesmo; depois clique em **Autorizar** e me mande um print." Sem o cartão, nesta ordem:
+   - **+** na caixa de mensagem > **Conectores** > **Supabase** > **Conectar**, guiando por print.
+   - Rode você o comando abaixo. Depois ela fecha e abre o Claude na mesma pasta, abre um terminal com `claude`, escreve `/mcp`, escolhe supabase e autoriza no navegador.
 
 ```
 claude mcp add --transport http supabase https://mcp.supabase.com/mcp
 ```
 
-3. Liste os projetos e confirme com ela, pelo nome, qual é o novo. **Todos os comandos seguintes vão só nesse projeto.**
+   Autorizou e as ferramentas não apareceram? Ela abre uma conversa nova na mesma pasta e escreve "conectar a nuvem". Você continua daqui.
+2. **Crie o projeto você mesmo.** Liste as organizações e os projetos. Veja o custo pela ferramenta e diga: "Vou criar um projeto chamado **Painel de Reels**, em São Paulo. Custo: [o que a ferramenta mostrou]. Posso?" Só com o sim, crie, com a região `sa-east-1`, e espere ficar pronto.
+   - Mais de uma organização: pergunte em qual. Nenhuma: ela cria a dela no site, com print.
+   - Limite de projetos do plano grátis: não apague nem pause os que existem. Mostre a mensagem em palavras simples e deixe ela escolher.
+   - Já existe um "Painel de Reels"? Você deve estar continuando. Confirme com ela e veja o que já foi feito.
+3. **Todos os comandos seguintes vão só nesse projeto.**
 
 ## 2. O banco
 
@@ -62,7 +70,7 @@ Confira: chamar `https://REF.supabase.co/functions/v1/ig-publish` sem nada tem q
 
 ## 4. O acesso dela
 
-1. No site do Supabase: **Authentication > Users > Add user > Create new user**. Ela escreve o e-mail e uma senha nova e marca a confirmação automática. Você não vê a senha.
+1. Abra `https://supabase.com/dashboard/project/REF/auth/users` para ela. **Authentication > Users > Add user > Create new user**. Ela escreve o e-mail e uma senha nova e marca a confirmação automática. Você não vê a senha.
 2. Em **Authentication > Sign In / Providers**, ela desliga **Allow new users to sign up**.
 3. Dê a ela o acesso. Só rode se houver exatamente uma pessoa na lista:
 
@@ -70,7 +78,7 @@ Confira: chamar `https://REF.supabase.co/functions/v1/ig-publish` sem nada tem q
 insert into public.admins (user_id) select id from auth.users where (select count(*) from auth.users) = 1 on conflict do nothing returning user_id;
 ```
 
-4. Pegue o endereço e a chave **publicável** do projeto e ligue o painel:
+4. Pegue você, pelo conector, o endereço e a chave **publicável** do projeto e ligue o painel:
 
 ```
 python motor/painel.py nuvem https://REF.supabase.co sb_publishable_...
@@ -81,7 +89,7 @@ python motor/painel.py nuvem https://REF.supabase.co sb_publishable_...
 
 ## 5. A Meta
 
-O app é dela e só mexe na conta dela.
+O app é dela e só mexe na conta dela. Esta é a parte com mais telas: abra cada endereço, um clique, um print. A tela do passo 8 mostra a chave: sem print.
 
 1. No celular, a conta do Instagram precisa ser **profissional** e **pública**, e estar ligada a uma **Página do Facebook** dela (Editar perfil > Página). Sem Página, ela cria uma com o nome da marca.
 2. Em Configurações > Mensagens e respostas ao story > Controles de mensagens > Ferramentas conectadas, ligar **Permitir acesso às mensagens**.

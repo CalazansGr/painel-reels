@@ -13,7 +13,7 @@ Um carrossel é uma história contada com o dedo: cada slide dá um motivo para 
 | 30 | Escrevendo os slides | o texto inteiro em `P/roteiro.txt`, um slide por linha, antes de desenhar |
 | 50 | Desenhando | `python motor/carrossel.py novo P` e escreva `P/carrossel.html` |
 | 70 | Conferindo | `python motor/carrossel.py testar P`, **olhe** `P/teste.jpg`, corrija os AVISOS e o que estiver feio |
-| 85 | Gravando | `python motor/carrossel.py gravar P` e **olhe** `P/conferir.jpg` |
+| 85 | Gravando | `python motor/carrossel.py gravar P` e **olhe** `P/conferir.jpg`. Com referência, `python motor/painel.py comparar P` e **olhe** `P/lado.jpg`: ela em cima, o nosso embaixo. Corrija as três maiores diferenças e grave de novo |
 | | Legenda do post | `P/legenda.txt`: a primeira linha segura, corpo curto, um pedido só. O que o slide prometeu e não coube vai aqui |
 | | Entregar | `python motor/painel.py entregar <id> --titulo "..." --formato carrossel` |
 

@@ -7,7 +7,13 @@ description: Prepara o painel e conduz as conexões, uma por vez. Use quando a p
 
 Objetivo: a pessoa sai desta conversa com tudo ligado e o primeiro vídeo pedido, sem entender nada de computador.
 
-A ordem e o porquê de cada conexão estão no `GUIA.md`, na pasta do painel. Leia antes, se ainda não leu nesta conversa. Aqui está o como.
+A ordem, o porquê de cada conexão e **como guiar por print** estão no `GUIA.md`, na pasta do painel. Leia antes, se ainda não leu nesta conversa. Aqui está o como.
+
+Comece dizendo:
+
+> Agora começa o passo a passo da instalação. Eu faço tudo o que der para fazer daqui. Quando precisar de você, digo um clique só. **A cada passo, me mande um print da tela** e eu mostro onde clicar. Só não mande print com senha, chave ou código aparecendo: nessa hora, escreva "feito".
+
+Quem já tem tudo ligado não precisa ouvir isso: vá direto para os vídeos.
 
 ## 1. Veja o que falta
 
@@ -35,7 +41,7 @@ python motor/painel.py instalar
 
 É onde as referências e os vídeos ficam guardados, na conta dela.
 
-1. Sem o programa: ela instala o **Google Drive para computador** (google.com/drive/download) e entra na conta dela. A senha é só com ela.
+1. Sem o programa: com o sim dela, instale você. No Windows, `winget install -e --id Google.GoogleDrive`; no Mac, `brew install --cask google-drive`. Não deu? Abra `https://www.google.com/drive/download/` para ela. Depois ela entra na conta dela, na janela que abrir. A senha é só com ela.
 2. Abra o painel para ela: `python motor/painel.py abrir --mostrar`.
 3. "Clique em **Conexões**, depois em **Google Drive** e em **Conectar**."
 4. Confira com `python motor/painel.py estado`: `"ligado": true` e `"drive": true`.
@@ -60,7 +66,7 @@ Se ela já tem um modo de editar (letra, legenda, frases que usa), mostre a tela
 
 Só ofereça se ela quer vídeo narrado sem gravar. Em uma frase: "Sem voz, os vídeos saem com legenda e música. Quer que tenham narração? É um serviço à parte, o ElevenLabs. O plano gratuito serve para testar; para postar pela empresa, veja no site qual plano libera uso comercial."
 
-Se quiser: no painel, **Conexões > Voz**, ela segue os passos e cola a chave **lá**, nunca aqui. Depois:
+Se quiser, abra o site para ela e guie por print até a página de chaves, sem print da chave. No painel, **Conexões > Voz**, ela segue os passos e cola a chave **lá**, nunca aqui. Depois:
 
 ```
 python motor/fala.py vozes

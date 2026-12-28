@@ -28,9 +28,22 @@
   }
 
   /* ---------- Mudar: atalhos primeiro, texto livre depois ---------- */
-  const htmlMudar = (v) => `<div class="mu"><h3>O que mudar?</h3><div class="fichas">${(PR.eCarrossel(v) ? PR.MUDANCAS_CARROSSEL : PR.MUDANCAS).filter((m) => m !== `Fazer em ${(v.formato || '').toUpperCase()}`).map((m) => `<button type="button" class="ficha" data-m="${m}" aria-pressed="false">${m}</button>`).join('')}</div>
-    <div class="campo"><label for="mu-t">Ou escreva do seu jeito</label><textarea class="entrada" id="mu-t" rows="2" maxlength="600" placeholder="${PR.eCarrossel(v) ? 'Ex.: trocar o texto do slide 3' : 'Ex.: começar pela frase do preço'}"></textarea></div><p class="msg-erro" role="alert"></p>
-    <div class="bts"><button type="button" class="bt bt-vai" data-mu="ok">Refazer</button><button type="button" class="bt bt-nu" data-mu="nao">Voltar</button></div></div>`;
+  const htmlMudar = (v) => {
+    const carro = PR.eCarrossel(v), pronto = ['aprovar', 'agendado'].includes(v.estado), temRef = !!(v.pedido && v.pedido.ref);
+    const prontas = (carro ? PR.MUDANCAS_CARROSSEL : PR.MUDANCAS).filter((m) => m !== `Fazer em ${(v.formato || '').toUpperCase()}` && (pronto && (temRef || v.nuvem) || m !== 'Mais igual à referência'));
+    const ex = !pronto ? 'Ex.: começar pela frase do preço, deixar mais curto' : carro ? 'Ex.: no slide 3, trocar o texto por “obra parada custa caro”. Deixar o fundo escuro. Tirar o último slide.' : 'Ex.: corta de 0:05 até 0:08. Deixa o começo mais rápido. Troca o azul por verde. Aumenta a legenda.';
+    return `<div class="mu"><h3>O que você quer mudar?</h3><div class="fichas">${prontas.map((m) => `<button type="button" class="ficha" data-m="${m}" aria-pressed="false">${m}</button>`).join('')}${pronto ? (carro ? PR.COMECOS_CARROSSEL : PR.COMECOS).map(([t, c]) => `<button type="button" class="ficha" data-c="${c}">${t}</button>`).join('') : ''}</div>
+    <div class="campo"><label for="mu-t">Escreva do seu jeito</label><textarea class="entrada" id="mu-t" rows="4" maxlength="600" placeholder="${ex}"></textarea>${pronto && !carro ? '<p class="dica">Para cortar: pare o vídeo onde começa e toque em Cortar um trecho. Depois pare onde termina e toque de novo.</p>' : ''}${v.nuvem ? '<p class="dica">Este já está na nuvem: copie o pedido e cole na conversa do seu Claude. Se tinha horário, ele sai da agenda até a versão nova ficar pronta.</p>' : ''}</div><p class="msg-erro" role="alert"></p>
+    <div class="bts"><button type="button" class="bt bt-vai" data-mu="ok">${v.nuvem ? 'Copiar o pedido' : 'Pedir mudanças'}</button><button type="button" class="bt bt-nu" data-mu="nao">Voltar</button></div></div>`;
+  };
+  /* Post que já está na nuvem não tem mais a pasta de trabalho no painel: o pedido vai pela conversa. E a versão antiga não pode sair enquanto isso */
+  const pedirMudanca = async (v, texto) => {
+    if (!v.nuvem) return P.mudar(v.id, texto);
+    try { await navigator.clipboard.writeText(`Refaça o post “${v.titulo}” do meu painel (id ${v.id}) com estas mudanças: ${texto}`); } catch (e) { throw new Error('O navegador não deixou copiar. Selecione o texto e copie com Ctrl+C.'); }
+    const l = PR.nuvem.linha(v.id);
+    return l && ['approved', 'scheduled'].includes(l.status) ? P.tirarHorario(v.id) : null;
+  };
+  const mudancaFeita = (x) => (x.nuvem ? 'Pedido copiado. Agora cole na conversa do seu Claude.' : `Pedido de mudança enviado. “${x.titulo}” volta para você aprovar.`);
   /* chama feito(texto) quando a pessoa confirma e volta() quando desiste */
   function ligarMudar(raiz, { feito, volta }) {
     const ms = $$('[data-m]', raiz), t = $('#mu-t', raiz), erro = $('.msg-erro', raiz);
@@ -38,6 +51,13 @@
       const liga = b.getAttribute('aria-pressed') !== 'true';
       if (liga && /^Fazer em/.test(b.dataset.m)) ms.filter((x) => /^Fazer em/.test(x.dataset.m)).forEach((x) => x.setAttribute('aria-pressed', false));
       b.setAttribute('aria-pressed', liga); erro.innerHTML = '';
+    }));
+    $$('[data-c]', raiz).forEach((b) => b.addEventListener('click', () => {
+      const w = $('video', raiz.closest('dialog') || raiz), s = w && w.currentTime ? Math.round(w.currentTime) : 0, agora = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      if (w) w.pause();
+      const corta = b.dataset.c.startsWith('Cortar de'), falta = corta && /(Cortar de \d+:\d\d até )$/.test(t.value);
+      const novo = t.value + (falta ? `${agora}. ` : (t.value && !/\s$/.test(t.value) ? (/[.!?]$/.test(t.value) ? ' ' : '. ') : '') + b.dataset.c.replace('{t}', agora));
+      t.value = novo.slice(0, 600); erro.innerHTML = ''; t.focus(); t.setSelectionRange(t.value.length, t.value.length);
     }));
     $('[data-mu=nao]', raiz).addEventListener('click', volta);
     $('[data-mu=ok]', raiz).addEventListener('click', () => {
@@ -88,8 +108,8 @@
       vaga = vaga && !S().videos.some((y) => y.id !== x.id && y.dia === vaga.dia && y.hora === vaga.hora) ? vaga : PR.vagasLivres(1)[0];
       lado.innerHTML = `${total > 1 ? `<p class="ap-n nums">${i + 1} de ${total}</p>` : ''}<h2>${esc(x.titulo)}</h2><p class="apoio">${esc(PR.nomeJeito(x.formato))}</p>${x.obs ? `<p class="ap-obs">${esc(x.obs)}</p>` : ''}
         <p class="ap-hora">${icone('calendario')}<span>Sai <b class="nums">${PR.dataCurta(vaga.dia)}, ${vaga.hora}</b></span><button type="button" class="elo" data-a="hora">Outro horário</button></p><div class="ap-troca" hidden></div>${LEGENDA(x)}
-        <div class="ap-bts"><button type="button" class="bt bt-vai" data-a="ok">${icone('check')}Aprovar</button>${x.nuvem ? '' : '<button type="button" class="bt" data-a="mudar">Mudar</button>'}<button type="button" class="bt bt-nu bt-perigo" data-a="fora">Descartar</button></div>
-        ${matchMedia('(pointer: fine)').matches ? `<p class="dica ap-t">No teclado: <kbd>Enter</kbd> aprova,${x.nuvem ? '' : ' <kbd>M</kbd> muda,'} <kbd>→</kbd> pula</p>` : ''}`;
+        <div class="ap-bts"><button type="button" class="bt bt-vai" data-a="ok">${icone('check')}Aprovar</button><button type="button" class="bt" data-a="mudar">Mudanças</button><button type="button" class="bt bt-nu bt-perigo" data-a="fora">Descartar</button></div>
+        ${matchMedia('(pointer: fine)').matches ? `<p class="dica ap-t">No teclado: <kbd>Enter</kbd> aprova, <kbd>M</kbd> mudanças, <kbd>→</kbd> pula</p>` : ''}`;
       $('[data-a=ok]', lado).focus({ preventScroll: true });
     }
     async function decidir(fazer, texto, conta) {
@@ -106,7 +126,7 @@
     }
     function mudar() {
       mudando = true; lado.innerHTML = htmlMudar(v());
-      ligarMudar(lado, { volta: pintar, feito: (t) => decidir((x) => P.mudar(x.id, t), (x) => `“${x.titulo}” voltou para o Claude.`) });
+      ligarMudar(lado, { volta: pintar, feito: (t) => decidir((x) => pedirMudanca(x, t), mudancaFeita) });
     }
     const ACAO = {
       ok: () => { const h = $('.ap-troca', lado); if (h && !h.hidden) { const q = lerHora(d, v()); if (!q) return; vaga = q; } const { dia, hora } = vaga, leg = lerLegenda(lado); if (leg.legenda === '') { PR.avisar('Escreva a legenda antes de aprovar.', { tipo: 'erro' }); return $('#lg-t', lado).focus(); } decidir((x) => P.aprovar([{ id: x.id, dia, hora, ...leg }]), (x) => `“${x.titulo}” sai ${PR.dataCurta(dia)}, ${hora}.`, true); },
@@ -117,7 +137,7 @@
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) ACAO[b.dataset.a](); });
     function tecla(e) {
       if (!d.isConnected || mudando || !v() || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest('.carro') || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key.toLowerCase() === 'm' && !v().nuvem) { e.preventDefault(); mudar(); }
+      if (e.key.toLowerCase() === 'm') { e.preventDefault(); mudar(); }
       if (e.key === 'ArrowRight' && i < fila.length - 1) { i++; vaga = null; pintar(); }
       if (e.key === 'ArrowLeft' && i > 0 && v() && achar(fila[i - 1]) && achar(fila[i - 1]).estado === 'aprovar') { i--; vaga = null; pintar(); }
     }
@@ -142,10 +162,10 @@
     }
     if (v.estado === 'agendado') {
       meio = `${passou && nada ? '<p class="ap-obs">Está na hora de postar. Baixe, poste pelo celular e marque aqui.</p>' : ''}${HORA(v, v.dia, v.hora)}`;
-      acoes = `${passou && nada ? `<button class="bt bt-vai" data-a="postei">${icone('check')}Já postei</button>` : '<button class="bt bt-vai" data-a="hora">Salvar horário</button>'}<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudar</button>${passou && nada ? '<button class="bt" data-a="hora">Salvar horário</button>' : nada ? '<button class="bt bt-nu" data-a="postei">Já postei</button>' : ''}<button class="bt bt-nu" data-a="tirar">Tirar da agenda</button>`;
+      acoes = `${passou && nada ? `<button class="bt bt-vai" data-a="postei">${icone('check')}Já postei</button>` : '<button class="bt bt-vai" data-a="hora">Salvar horário</button>'}<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudanças</button>${passou && nada ? '<button class="bt" data-a="hora">Salvar horário</button>' : nada ? '<button class="bt bt-nu" data-a="postei">Já postei</button>' : ''}<button class="bt bt-nu" data-a="tirar">Tirar da agenda</button>`;
       if (v.nuvem) {
         meio = v.saindo ? '<p class="apoio">Está sendo publicado agora.</p>' : HORA(v, v.dia, v.hora) + LEGENDA(v);
-        acoes = v.saindo ? '' : `<button class="bt bt-vai" data-a="hora">Salvar</button><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="tirar">Tirar da agenda</button><button class="bt bt-nu bt-perigo" data-a="fora">Descartar</button>`;
+        acoes = v.saindo ? '' : `<button class="bt bt-vai" data-a="hora">Salvar</button><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudanças</button><button class="bt" data-a="tirar">Tirar da agenda</button><button class="bt bt-nu bt-perigo" data-a="fora">Descartar</button>`;
       }
     }
     if (v.estado === 'publicado') {
@@ -165,7 +185,7 @@
       if (a === 'copiar') { try { await navigator.clipboard.writeText(v.fala); PR.avisar('Texto copiado.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
       if (a === 'tiktok') { try { await navigator.clipboard.writeText(v.legendaTikTok); PR.avisar('Legenda copiada.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
       if (a === 'hora') { const q = lerHora(d, v), leg = lerLegenda(d); if (q) { soltarArquivo(); d.fechar(); setTimeout(() => agendar(v, q.dia, q.hora, leg), 180); } return; }
-      if (a === 'mudar') { const m = $('.jv-meio', d), antes = m.innerHTML; m.innerHTML = htmlMudar(v); return ligarMudar(m, { volta: () => { m.innerHTML = antes; }, feito: (t) => sair(() => P.mudar(v.id, t), `“${v.titulo}” voltou para o Claude.`) }); }
+      if (a === 'mudar') { const m = $('.jv-meio', d), antes = m.innerHTML; m.innerHTML = htmlMudar(v); return ligarMudar(m, { volta: () => { m.innerHTML = antes; }, feito: (t) => sair(() => pedirMudanca(v, t), mudancaFeita(v)) }); }
       if (a === 'denovo') sair(() => P.deNovo(v.id), 'O Claude vai tentar de novo.');
       if (a === 'fora') sair(() => P.descartar(v.id), v.estado === 'produzindo' ? 'Pedido cancelado.' : `“${v.titulo}” descartado.`);
       if (a === 'tirar') sair(() => P.tirarHorario(v.id), `“${v.titulo}” saiu da agenda.`);
