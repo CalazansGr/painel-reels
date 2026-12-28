@@ -125,23 +125,46 @@ PR.telas.referencias = {
     });
     corpo.addEventListener('input', (e) => { if (e.target.id === 'rf-sobre') A.falarDe(T.pasta, e.target.value.trim()); });
 
+    /* ---------- O que o Claude entendeu do vídeo (skill analisar-referencia). Aceita também a análise antiga, com a abertura em texto ---------- */
+    function analise(x) {
+      const a = x.analise, t = (v) => esc(typeof v === 'string' || typeof v === 'number' ? v : ''), caixa = (h) => `<section class="an">${h}</section>`;
+      const pedir = (n) => `<div class="bts"><button type="button" class="bt bt-mini" data-analisa>${icone('varinha')}${n}</button></div>`;
+      if (x.analisar) return caixa(PR.producao.claude() === 'desligado' ? `<p class="cx-espera">${icone('relogio')}<span>O Claude vai analisar este vídeo quando você ligar ele.</span></p>` : `<p class="cx-espera"><span class="giro" aria-hidden="true"></span><span>${x.analisando ? 'O Claude está analisando este vídeo…' : 'Na fila para o Claude analisar…'}</span></p>`);
+      if (x.analise_erro) return caixa(`<p>${esc(x.analise_erro)}</p>${pedir('Tentar de novo')}`);
+      if (!a) return A.real ? caixa(`<p>O Claude pode ver por que este vídeo funciona: o gancho, o caminho e o ritmo.</p>${pedir('Analisar este vídeo')}`) : '';
+      const g = a.gancho && typeof a.gancho === 'object' ? a.gancho : { tipo: a.gancho || a.abertura }, l = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+      const fala = g.fala || String(x.fala || '').split(/(?<=[.?!])\s/)[0];
+      const passos = l(a.estrutura).map((p) => (p && typeof p === 'object' ? `<li><b class="nums">${p.de != null ? Math.round(+p.de || 0) + ' s' : ''}</b><span>${t(p.funcao)}<small>${t(p.como)}</small></span></li>` : `<li><b></b><span>${t(p)}</span></li>`)).join('');
+      const resto = [['Na tela', g.tela], ['Encenação', a.encenacao], ['Visual', a.visual], ['Legenda', a.legenda], ['Som', a.som], ['Transição', a.transicao], ['Melhor não copiar', a.evitar]].filter(([, v]) => typeof v === 'string' && v);
+      const copia = l(a.copiar || a.o_que_copiar).filter((v) => typeof v === 'string');
+      return caixa(`<h3>Por que este vídeo prende</h3><div>${fala ? `<p class="an-g">“${esc(String(fala).slice(0, 200))}”</p>` : ''}<p>${[g.tipo, g.por_que].filter((v) => typeof v === 'string' && v).map((v) => t(v.replace(/[.\s]+$/, '')) + '.').join(' ')}</p></div>${copia.length ? `<ul>${copia.map((v) => `<li style="display:list-item">${t(v)}</li>`).join('')}</ul>` : ''}
+        ${passos || resto.length ? `<details><summary>Ver o passo a passo</summary>${passos ? `<ol>${passos}</ol>` : ''}${resto.length ? `<dl>${resto.map(([n, v]) => `<div><dt>${n}</dt><dd>${t(v)}</dd></div>`).join('')}</dl>` : ''}${A.real ? pedir('Analisar de novo') : ''}</details>` : ''}`);
+    }
+
     /* ---------- Janela do vídeo: dizer O QUE copiar é o que vira direção para o Claude ---------- */
     function abrir(x) {
       if (!x) return;
+      let olha = 0;
       const fichasPasta = () => ['', ...S.pastas].map((p) => `<button type="button" class="ficha" data-p="${esc(p)}" aria-pressed="${x.pasta === p}">${esc(nomeP(p))}</button>`).join('') + `<button type="button" class="ficha rf-nova" data-pnova>${icone('adicionar')}Nova</button>`;
       const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(x.titulo)}</h2><p class="apoio">${[PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : '', x.origem, x.dur ? `${x.dur} segundos` : ''].filter(Boolean).map(esc).join(', ')}</p>
-        <fieldset class="campo"><legend class="rotulo">O que copiar dele?</legend><div class="fichas">${PR.COPIAR.map((g) => `<button type="button" class="ficha" data-g="${g}" aria-pressed="${x.gostei.includes(g)}">${g}</button>`).join('')}</div><small>O assunto é sempre o seu. Nada marcado: o Claude copia o jeito de explicar, o ritmo, o visual e a legenda.</small></fieldset>
+        <div class="rf-an" aria-live="polite"></div>
+        <fieldset class="campo"><legend class="rotulo">O que copiar dele?</legend><div class="fichas">${PR.COPIAR.map((g) => `<button type="button" class="ficha" data-g="${g}" aria-pressed="${x.gostei.includes(g)}">${g}</button>`).join('')}</div><small>O assunto é sempre o seu. Nada marcado: o Claude copia o jeito de explicar, o ritmo, o visual e a legenda, menos no que você preencheu em Meu jeito.</small></fieldset>
         <div class="campo"><label for="rf-nota">Algum detalhe? <small>(opcional)</small></label><input class="entrada" id="rf-nota" maxlength="300" placeholder="Ex.: a divisão da tela esfumaçada" value="${esc(x.nota)}"></div>
         <fieldset class="campo"><legend class="rotulo">Pasta</legend><div class="fichas rf-escolhe">${fichasPasta()}</div></fieldset>
         <div class="bts jv-acoes"><a class="bt bt-vai" href="#/criar?ref=${x.id}">Quero parecido</a><button type="button" class="bt bt-nu bt-perigo jv-exc" data-tira>${icone('lixo')}Apagar</button></div></div></div>`,
-      { rotulo: x.titulo, classe: 'janela-larga', aoFechar: () => { if (PR.rota().q.has('ref')) history.replaceState(null, '', '#/referencias'); if (vivo) mudou(); } });
+      { rotulo: x.titulo, classe: 'janela-larga', aoFechar: () => { clearInterval(olha); if (PR.rota().q.has('ref')) history.replaceState(null, '', '#/referencias'); if (vivo) mudou(); } });
       $('.jv-cel', d).append(PR.celular({ video: x, largura: 252 }).el);
+      /* A análise chega sozinha enquanto a janela está aberta */
+      const pintarAn = () => { const h = analise(S.refs.find((y) => y.id === x.id) || x), c = $('.rf-an', d); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } };
+      pintarAn();
+      if (A.real) olha = setInterval(async () => { const y = S.refs.find((z) => z.id === x.id); if (!document.hidden && y && y.analisar) { await A.atualizar(); pintarAn(); } }, 5000);
       /* o Drive devolve a lista nova a cada mudança: grava sempre no vídeo atual */
       const atual = () => S.refs.find((y) => y.id === x.id) || x;
       const anotar = () => { Object.assign(atual(), { gostei: x.gostei, nota: x.nota }); A.anotar(atual()); };
       const trocar = async (p) => { if (p !== x.pasta && await agir(() => A.mover(x.id, p))) { x.pasta = p; } if (d.isConnected) { $('.rf-escolhe', d).innerHTML = fichasPasta(); const f = $('.rf-escolhe [aria-pressed=true]', d); f && f.focus(); } };
       d.addEventListener('click', async (e) => {
         const b = e.target.closest('button'); if (!b) return;
+        if ('analisa' in b.dataset) { if (await agir(() => A.analisar(x.id))) pintarAn(); }
         if ('p' in b.dataset) trocar(b.dataset.p);
         if ('pnova' in b.dataset) novaPasta(trocar);
         if (b.dataset.g) { const i = x.gostei.indexOf(b.dataset.g); i >= 0 ? x.gostei.splice(i, 1) : x.gostei.push(b.dataset.g); b.setAttribute('aria-pressed', i < 0); anotar(); }

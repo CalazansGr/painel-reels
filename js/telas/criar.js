@@ -165,7 +165,7 @@ PR.telas.criar = {
       }
       const pedidos = ls.map((assunto, i) => {
         const x = refDe(i), j = jeitoDe(i), cara = APARECE(j);
-        return { titulo: P.titulo(assunto), assunto, jeito: j, ref: x ? x.id : '', copiar: x ? (x.gostei.length ? x.gostei : PR.COPIAR_PADRAO) : [], nota: x ? x.nota : '', gravacao: cara && gravei ? R.gravs[i] : '', roteiro: cara && !gravei, musica: R.musica === 'sim', voz: !cara && R.voz === 'sim' && PR.temVoz() };
+        return { titulo: P.titulo(assunto), assunto, jeito: j, ref: x ? x.id : '', copiar: x ? (x.gostei.length ? x.gostei : PR.COPIAR_PADRAO) : [], escolhi: !!(x && x.gostei.length), nota: x ? x.nota : '', gravacao: cara && gravei ? R.gravs[i] : '', roteiro: cara && !gravei, musica: R.musica === 'sim', voz: !cara && R.voz === 'sim' && PR.temVoz() };
       });
       try { await PR.ocupar(bt, 'Enviando…', () => P.pedir(pedidos)); } catch (err) { return PR.avisar(err.message, { tipo: 'erro' }); }
       S.rascunho = null; PR.salvar();

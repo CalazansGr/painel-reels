@@ -2,7 +2,7 @@
 
     ~/.painel-reels/pedidos/<id>.json   um arquivo por vídeo: o que foi pedido e em que pé está
     Meu Drive/Painel de Reels/
-        _marca.json                     @, nicho, público, tom, cores e quantos vídeos por dia
+        _marca.json                     @, nicho, público, tom, cores, a folha "Meu jeito" e quantos vídeos por dia
         _mensagens.json                 as respostas automáticas do Instagram (instagram.py envia)
         Vídeos brutos/                  gravações da pessoa
         Vídeos prontos/Para aprovar/    o que o Claude entregou
@@ -32,7 +32,7 @@ JEITOS = {"2d", "3d", "dividida", "noticia", "auto"}
 MAX = 60
 HORA_NO_NOME = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2})h(\d{2}) - (.+)$")
 VOLTA_PARA_FILA = 20 * 60  # segundos sem notícia até outro Claude poder pegar o pedido
-sinal = {"esperando": 0.0, "vivo": 0.0}
+sinal = {"esperando": 0.0, "vivo": 0.0, "analisando": 0.0}
 
 
 def usar(servidor):
@@ -170,6 +170,31 @@ def achar_bruto(bid):
 # ---------- Marca e ritmo ----------
 MARCA = {"arroba": "", "nicho": "", "publico": "", "tom": [], "cores": ["#FF6A1A", "#FFFFFF"]}
 RITMO = {"n": 3, "das": "08:00", "ate": "21:00"}
+# A folha "Meu jeito": cada campo vazio quer dizer "copie da referência ou decida". Os mesmos valores estão em js/telas/estilo.js.
+ESTILO = {
+    "letra": {"grossa", "larga", "media", "serifa"}, "tamanho": {"pequena", "media", "grande"}, "palavras": {"1", "2", "3", "4"}, "maiusculas": {"sim", "nao"},
+    "destaque": {"cor", "marcador", "acesa", "nada"}, "fundo": {"contorno", "cartao"}, "tema": {"claro", "escuro", "marca"}, "ritmo": {"calmo", "normal", "agitado"},
+    "duracao": {"curto", "medio", "longo"}, "efeitos": {"nenhum", "poucos", "muitos"}, "fim": {"seguir", "comentar", "salvar", "mandar", "nenhum"},
+}
+REGRAS_MAX = 6000
+# O que ela marcou para copiar de uma referência vale mais que a folha, só naquele vídeo
+COPIAR_VENCE = {"Legenda": ("letra", "tamanho", "palavras", "maiusculas", "destaque", "fundo"), "Ritmo": ("ritmo",), "Visual": ("tema",)}
+
+
+def estilo_limpo(d):
+    d = d if isinstance(d, dict) else {}
+    fora = {k: str(d[k]) for k, v in ESTILO.items() if str(d.get(k) or "") in v}
+    regras = re.sub(r"[\x00-\x08\x0b-\x1f]", " ", str(d.get("regras") or "").replace("\r\n", "\n")).strip()[:REGRAS_MAX]
+    return {**fora, "regras": regras} if regras else fora
+
+
+def estilo_do_video(estilo, p):
+    """A folha já sem o que este vídeo copia da referência."""
+    fora = dict(estilo)
+    for c in (p.get("copiar") or []) if p.get("escolhi") else []:
+        for k in COPIAR_VENCE.get(c, ()):
+            fora.pop(k, None)
+    return fora
 
 
 def ler_ajustes():
@@ -177,12 +202,12 @@ def ler_ajustes():
         d = P.ler_json(P.raiz() / "_marca.json", {})
     except ValueError:
         d = {}
-    return {**MARCA, **d.get("marca", {})}, {**RITMO, **d.get("ritmo", {})}
+    return {**MARCA, **d.get("marca", {})}, {**RITMO, **d.get("ritmo", {})}, estilo_limpo(d.get("estilo"))
 
 
 def ajustes(d):
     with P.trava:
-        marca, ritmo = ler_ajustes()
+        marca, ritmo, estilo = ler_ajustes()
         m, r = d.get("marca") or {}, d.get("ritmo") or {}
         for k in ("arroba", "nicho", "publico"):
             if k in m:
@@ -196,7 +221,7 @@ def ajustes(d):
             if not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(h)) for h in horas) or horas[0] >= horas[1]:
                 raise P.Falha("A hora final precisa ser depois da primeira.")
             ritmo = {"n": max(1, min(MAX, int(r.get("n", ritmo["n"])))), "das": horas[0], "ate": horas[1]}
-        P.gravar_json(P.raiz() / "_marca.json", {"marca": marca, "ritmo": ritmo})
+        P.gravar_json(P.raiz() / "_marca.json", {"marca": marca, "ritmo": ritmo, "estilo": estilo_limpo(d["estilo"]) if isinstance(d.get("estilo"), dict) else estilo})
         return {}
 
 
@@ -334,7 +359,7 @@ def presenca(pedidos):
     agora = time.time()
     if any(x["estado"] == "produzindo" and x.get("pego") and not x.get("erro") and agora - x["pego"] < VOLTA_PARA_FILA for x in pedidos):
         return "produzindo"
-    return "ligado" if agora - sinal["esperando"] < 15 or agora - sinal["vivo"] < 120 else "desligado"
+    return "ligado" if agora - sinal["esperando"] < 15 or agora - sinal["vivo"] < 120 or agora - sinal["analisando"] < 600 else "desligado"
 
 
 CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "dia", "hora", "versao", "roteiro", "obs", "ajustes", "legenda")
@@ -343,13 +368,13 @@ CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "
 def visao():
     with P.trava:
         pedidos = [x for x in acertar(todos()) if x["tipo"] == "video" and x["estado"] != "descartado"]
-        marca, ritmo = ler_ajustes()
+        marca, ritmo, estilo = ler_ajustes()
         monta = pedidos_dms()[-1:]
         tempos = [x["minutos"] for x in pedidos if x.get("minutos")][-10:]
         videos = [{**{k: x[k] for k in CAMPOS if k in x}, "formato": x.get("formato") or (x.get("pedido") or {}).get("jeito"), "pedido": x.get("pedido") or {}, "arquivo": bool(x["arquivo"]) and x["estado"] != "produzindo",
                    "capa": (P.CASA / "capas" / f"{x['id']}.jpg").exists()} for x in pedidos]
         ig = instagram.visao()
-        return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "claude": {"estado": presenca(pedidos)},
+        return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "estilo": estilo, "claude": {"estado": presenca(pedidos)},
                 "chaves": {k: "ok" if k in chaves() else "falta" for k in VOZES}, "previsao": round(sum(tempos) / len(tempos), 1) if tempos else 0,
                 "instagram": ig, "dms": [{**m, "enviadas": ig.get("contagem", {}).get(m["id"], 0)} for m in dms_visiveis()], "dmPedido": {"erro": monta[0]["erro"], "pedido": monta[0]["pedido"]} if monta else None}
 
@@ -377,7 +402,7 @@ def pedir(d):
             if p.get("gravacao"):
                 achar_bruto(p["gravacao"])
             prontos_.append(novo(n=n, titulo=texto(p.get("titulo"), 80) or texto(p["assunto"], 64), roteiro=bool(p.get("roteiro")) and not p.get("gravacao"), pedido={
-                "assunto": texto(p["assunto"], 600), "jeito": p["jeito"], "ref": p.get("ref") or "", "copiar": [texto(c, 30) for c in (p.get("copiar") or [])[:10]],
+                "assunto": texto(p["assunto"], 600), "jeito": p["jeito"], "ref": p.get("ref") or "", "copiar": [texto(c, 30) for c in (p.get("copiar") or [])[:10]], "escolhi": bool(p.get("escolhi")),
                 "nota": texto(p.get("nota"), 300), "gravacao": p.get("gravacao") or "", "musica": p.get("musica") is not False, "voz": bool(p.get("voz"))}))
         for x in prontos_:
             gravar(x)
@@ -596,9 +621,9 @@ def tirar_voz(d):
 # ---------- Rotas do motor: quem chama é motor/painel.py, usado pelo Claude ----------
 def pacote(x):
     """Tudo que o Claude precisa para fazer, já com os caminhos dos arquivos."""
-    marca, _ = ler_ajustes()
+    marca, _, estilo = ler_ajustes()
     p = dict(x.get("pedido") or {})
-    fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "marca": marca, "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
+    fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "marca": marca, "estilo": estilo_do_video(estilo, p), "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
     if x["tipo"] == "video":
         fora["fazer"] = "roteiro" if x.get("roteiro") else "video"
         fora["pasta_de_trabalho"] = str(P.CASA / "trabalho" / x["id"])
@@ -625,6 +650,21 @@ def pacote(x):
     return fora
 
 
+def analise_da_vez(marcar):
+    """Referência guardada pelo painel e ainda não olhada. Devolve (pedido, quantas esperam)."""
+    base, agora = P.refs_dir(), time.time()
+    fichas = P.conferir(base)
+    fila = sorted(((k, f) for k, f in fichas.items() if f.get("analisar") and agora - (f.get("analisando") or 0) > VOLTA_PARA_FILA), key=lambda kf: kf[1]["analisar"])
+    if not fila:
+        return None, 0
+    k, f = fila[0]
+    if marcar:
+        f["analisando"] = sinal["analisando"] = agora
+        P.gravar_fichas(base, fichas)
+    return {"id": f["id"], "tipo": "referencia", "referencia": {"id": f["id"], "arquivo": str(base / k), "titulo": Path(k).stem, "pasta_fala_de": P.sobre_pasta(base, k.rpartition("/")[0])},
+            "gostou": f.get("gostei") or [], "nota": f.get("nota") or "", "marca": ler_ajustes()[0]}, len(fila)
+
+
 def m_proximo(d):
     sinal["esperando" if d.get("esperando") else "vivo"] = time.time()
     with P.trava:
@@ -632,7 +672,10 @@ def m_proximo(d):
         fila = [x for x in todos() if x["estado"] == "produzindo" and not x["erro"] and not x.get("temas") and agora - (x.get("pego") or 0) > VOLTA_PARA_FILA]
         fila.sort(key=lambda x: ({"assuntos": 0, "mensagens": 1}.get(x["tipo"], 2), not x["ajustes"], x.get("quando", 0), x.get("n", 0)))  # quem está olhando para a tela vem primeiro
         if not fila or d.get("olhar"):
-            return {"pedido": None, "fila": len(fila)}
+            if d.get("olhar"):
+                return {"pedido": None, "fila": len(fila)}
+            x, n = analise_da_vez(True)  # análise só quando não há vídeo esperando
+            return {"pedido": x, "fila": max(0, n - 1)}
         x = fila[0]
         dados = pacote(x)  # antes de marcar: se o Drive estiver fechado, o pedido continua na fila
         x.update(pego=agora, comecou=agora, etapa="Começando", pct=2)
@@ -650,6 +693,15 @@ def m_retomar(_):
                 x.update(pego=0, pct=0, etapa="")
                 gravar(x)
                 n += 1
+        try:
+            base = P.refs_dir()
+            fichas = P.conferir(base)
+            presas = [f for f in fichas.values() if f.pop("analisando", None)]
+            if presas:
+                P.gravar_fichas(base, fichas)
+                n += len(presas)
+        except P.Falha:
+            pass  # Drive fechado: os vídeos já voltaram, as análises voltam sozinhas depois
         return {"voltaram": n}
 
 
@@ -742,6 +794,15 @@ def m_entregar(d):
 
 def m_falhar(d):
     with P.trava:
+        if not (pasta_pedidos() / f"{re.sub('[^0-9a-f]', '', str(d.get('id')))}.json").exists():  # não é vídeo: é a análise de uma referência
+            base = P.refs_dir()
+            fichas, _, f = P.achar_ref(base, d.get("id"))
+            for k in ("analisar", "analisando"):
+                f.pop(k, None)
+            f["analise_erro"] = texto(d.get("erro"), 200) or "Não consegui entender esse vídeo."
+            sinal.update(vivo=time.time(), analisando=0.0)
+            P.gravar_fichas(base, fichas)
+            return {}
         x = meu(d)
         x.update(erro=texto(d.get("erro"), 200) or "Não deu certo desta vez.", pct=0, etapa="", pego=0)
         gravar(x)
@@ -757,6 +818,9 @@ def m_ficha(d):
         if not isinstance(a, dict) or len(json.dumps(a)) > 20000:
             raise P.Falha("A análise precisa ser um objeto de até 20 mil letras.")
         f["analise"] = a
+        for k in ("analisar", "analisando", "analise_erro"):
+            f.pop(k, None)
+        sinal.update(vivo=time.time(), analisando=0.0)
         if a.get("formato") in JEITOS - {"auto"}:
             f["formato"] = a["formato"]
         if a.get("fala"):
@@ -771,7 +835,7 @@ def m_estado(_):
     fora = {"drive": e["drive"], "ligado": e["ligado"], "baixador": e["baixador"], "vozes": [k for k in VOZES if k in chaves()]}
     if e["ligado"]:
         v = visao()
-        fora.update(marca=v["marca"], ritmo=v["ritmo"], brutos=len(v["brutos"]), refs=len(P.lista()["refs"]), previsao_min=v["previsao"], videos={s: sum(1 for x in v["videos"] if x["estado"] == s) for s in ("produzindo", "gravar", "aprovar", "agendado", "publicado")},
+        fora.update(marca=v["marca"], estilo=v["estilo"], ritmo=v["ritmo"], brutos=len(v["brutos"]), refs=len(P.lista()["refs"]), previsao_min=v["previsao"], videos={s: sum(1 for x in v["videos"] if x["estado"] == s) for s in ("produzindo", "gravar", "aprovar", "agendado", "publicado")},
                     instagram={k: v for k, v in v["instagram"].items() if k not in ("posts", "contagem")})
     return fora
 

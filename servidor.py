@@ -104,11 +104,16 @@ def gravar_json(caminho, dados):
     insistir(lambda: os.replace(novo, caminho))
 
 
-def ligado():
+def config():
     try:
-        return bool(ler_json(CASA / "config.json", {}).get("ligado"))
+        d = ler_json(CASA / "config.json", {})
+        return d if isinstance(d, dict) else {}
     except ValueError:
-        return False
+        return {}
+
+
+def ligado():
+    return bool(config().get("ligado"))
 
 
 def raiz():
@@ -439,6 +444,18 @@ def editar_ref(d):
         return {}
 
 
+def analisar_ref(d):
+    """A pessoa pediu (de novo) a análise deste vídeo. Quem faz é o Claude dela, quando não houver vídeo na fila."""
+    with trava:
+        base = refs_dir()
+        fichas, _, f = achar_ref(base, d.get("id"))
+        f.update(analisar=time.time())
+        for k in ("analisando", "analise_erro"):
+            f.pop(k, None)
+        gravar_fichas(base, fichas)
+        return {}
+
+
 def ligar(_):
     d = achar_drive()
     if not d:
@@ -446,18 +463,44 @@ def ligar(_):
     with trava:
         for nome in PASTAS:
             (d / NOME_RAIZ / nome).mkdir(parents=True, exist_ok=True)
-        gravar_json(CASA / "config.json", {"ligado": True})
+        gravar_json(CASA / "config.json", {**config(), "ligado": True})
     return estado()
 
 
 def desligar(_):
-    gravar_json(CASA / "config.json", {"ligado": False})  # as pastas ficam no Drive, intactas
+    gravar_json(CASA / "config.json", {**config(), "ligado": False})  # as pastas ficam no Drive, intactas
+    return estado()
+
+
+def claude_usa():
+    """O que o Claude da pessoa disse que está ligado nele, e quando. Só nomes e situação: chave nenhuma passa por aqui."""
+    try:
+        d = ler_json(CASA / "claude.json", {})
+    except ValueError:
+        d = {}
+    return d if isinstance(d, dict) and isinstance(d.get("servicos"), dict) else {}
+
+
+def conexoes(d):
+    veio = d.get("servicos") if isinstance(d.get("servicos"), dict) else {}
+    s = {re.sub(r"[\x00-\x1f]", " ", str(k)).strip()[:40]: v for k, v in list(veio.items())[:30] if v in ("ok", "falta", "erro")}
+    s.pop("", None)
+    if not s:
+        raise Falha('Mande cada serviço com "ok", "falta" ou "erro".')
+    gravar_json(CASA / "claude.json", {"quando": time.time(), "servicos": s})
+    return {}
+
+
+def modo(d):
+    """Só acompanhar: quem produz fora do painel vê, aprova e olha os números. Criar e Referências somem da tela, nada é apagado."""
+    with trava:
+        gravar_json(CASA / "config.json", {**config(), "acompanhar": d.get("acompanhar") is True})
     return estado()
 
 
 def estado():
     d = achar_drive()
-    return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador(), "pasta": str(AQUI)}
+    return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador(), "pasta": str(AQUI), "acompanhar": bool(config().get("acompanhar")), "claude": claude_usa()}
 
 
 def nuvem():
@@ -490,7 +533,7 @@ def guardar_video(origem, nome, pasta, ficha):
             fichas = conferir(base)
             final = livre(destino, nome)
             parcial.rename(final)
-            fichas[final.relative_to(base).as_posix()] = {"id": uuid.uuid4().hex[:12], "gostei": [], "nota": "", "quando": time.time(), "tam": final.stat().st_size, **ficha}
+            fichas[final.relative_to(base).as_posix()] = {"id": uuid.uuid4().hex[:12], "gostei": [], "nota": "", "quando": time.time(), "tam": final.stat().st_size, "analisar": time.time(), **ficha}  # chegou pelo painel: o Claude já olha
             gravar_fichas(base, fichas)
     finally:
         with trava:
@@ -636,7 +679,7 @@ def trabalhar():
 
 # ---------- HTTP, só para este computador ----------
 ACOES = {"ligar": ligar, "desligar": desligar, "pasta/criar": criar_pasta, "pasta/renomear": renomear_pasta, "pasta/apagar": apagar_pasta,
-         "ref/mover": mover_ref, "ref/apagar": apagar_ref, "ref/dados": editar_ref, "desfazer": desfazer, "links": por_links, "links/tirar": tirar_da_fila, "pasta/sobre": falar_de}
+         "ref/mover": mover_ref, "ref/apagar": apagar_ref, "ref/dados": editar_ref, "ref/analisar": analisar_ref, "modo": modo, "motor/conexoes": conexoes, "desfazer": desfazer, "links": por_links, "links/tirar": tirar_da_fila, "pasta/sobre": falar_de}
 
 
 class Painel(SimpleHTTPRequestHandler):
@@ -781,7 +824,7 @@ class Painel(SimpleHTTPRequestHandler):
             except ValueError:
                 raise Falha("Pedido incompleto.") from None
             r = acao(d if isinstance(d, dict) else {})
-            self.responder(r if acao in (ligar, desligar) or not junto else {**junto(), **r})
+            self.responder(r if acao in (ligar, desligar, modo, conexoes) or not junto else {**junto(), **r})
         self.tentar(fazer, muda=True)
 
     def do_PUT(self):

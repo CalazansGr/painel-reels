@@ -17,7 +17,19 @@ Depois disso, para abrir só o painel, dê dois cliques em `Abrir painel.bat`.
 
 Cole links do Instagram, TikTok ou YouTube, um ou vários de uma vez, e separe em pastas com o nome que quiser. Em cada vídeo, marque **o que copiar dele**: o texto, a abertura, o ritmo, o visual, a transição. O assunto pode ser outro: dá para gostar de um vídeo de avião e pedir um de obra.
 
+Com o Claude ligado, cada vídeo guardado é **analisado sozinho**: o gancho, o caminho, o ritmo e o que vale copiar. Abra o vídeo para ler. Os vídeos que você pediu passam sempre na frente das análises.
+
 O Claude copia o jeito, nunca o vídeo. A fala, as imagens, a voz e a música são novas.
+
+## Não sabe por onde começar?
+
+Em **Ajuda**, clique em **Copiar o guia** e cole na conversa do seu Claude, com a pasta do painel aberta. Ele vê o que falta e ensina, um clique por vez.
+
+## Meu jeito
+
+Uma folha que você preenche uma vez e o Claude segue em todo vídeo: letra, tamanho, quantas palavras por vez, ritmo, sons, o que pedir no final. Embaixo, um espaço livre com uma **folha modelo** para completar com as suas palavras, ou para colar um guia que você já tem.
+
+O que ficar em **Tanto faz**, o Claude copia da referência ou decide. O que você marcar em **O que copiar dele** vale mais que a folha, só naquele vídeo.
 
 ## Pedir vídeos
 

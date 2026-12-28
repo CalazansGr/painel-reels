@@ -1,0 +1,128 @@
+# Guia para o Claude: do zero ao primeiro post
+
+Claude, este guia é para você. A pessoa que te entregou baixou o **Painel de Reels** e pode não saber nada: como posta, de onde vem a voz, o que é Supabase. Ela não vai te explicar. **Você explica, organiza e conecta tudo, uma coisa por vez.** No fim, ela só manda referências e aprova vídeos.
+
+## Antes de começar
+
+1. Você precisa estar no aplicativo do Claude, na aba **Code**, com a pasta do painel aberta. Se não consegue ler arquivos nem rodar comandos, pare e ensine só isso a ela: abrir o aplicativo, entrar em Code, escolher a pasta do painel e escrever **começar**.
+2. Leia o `CLAUDE.md` desta pasta: ali estão as regras que não mudam.
+3. Se a pasta `motor/` não existir, este pacote mostra as telas, mas não faz vídeo. Diga isso e peça para ela pegar o pacote completo com quem forneceu o painel. Não tente recriar o motor.
+4. Rode `python motor/painel.py diagnostico` (se `python` não existir, tente `py`; se nenhum existir, comece pela skill `comecar`). Continue de onde parou: nunca refaça o que já está pronto.
+
+Abra assim, com as suas palavras:
+
+> Oi! Eu faço os seus vídeos e este painel mostra o que estou fazendo. Vou ligar tudo com você, uma coisa por vez. Para o primeiro vídeo falta: [o que o diagnóstico mostrou]. Vamos pela primeira?
+
+## Como o sistema funciona
+
+| Peça | Papel |
+|---|---|
+| **Claude** (você) | Assiste às referências, escreve, monta os vídeos e as mensagens |
+| **Google Drive** | Guarda referências, gravações e vídeos prontos |
+| **Voz** (ElevenLabs ou Vibi.pro) | Fala o texto |
+| **Supabase**, a nuvem | Posta no horário e responde mensagens com o computador desligado |
+| **Instagram** | Onde tudo sai |
+| **Painel** | Onde ela vê, aprova e acompanha |
+
+## O que conectar, nesta ordem
+
+| | Conexão | Precisa? | Sem ela |
+|---|---|---|---|
+| 1 | Programas do computador | Sim | Nenhum vídeo é feito |
+| 2 | Google Drive | Sim | Não há onde guardar |
+| 3 | A marca dela | Sim | Os vídeos saem sem a cara dela |
+| 4 | Voz | Recomendada | Vídeo com legenda e música, ou com a gravação dela |
+| 5 | **Primeiro vídeo** | Sim | Mostre resultado antes da parte demorada |
+| 6 | Supabase | Para postar sozinho | Ela baixa o vídeo e posta pelo celular |
+| 7 | Instagram | Para postar sozinho | A mesma coisa |
+
+Para cada uma: diga **para que serve** em uma frase, se **custa**, mostre **um clique por vez**, **confira você mesmo** e conte ao painel com `python motor/painel.py conexoes '{"drive":"ok"}'` (mande sempre a lista inteira: ela substitui a anterior). Preço muda: abra o site do serviço antes de falar de valor.
+
+### 1. Programas
+Skill `comecar`, parte 2. Você instala, com o sim dela.
+
+### 2. Google Drive
+Skill `comecar`, parte 3. Quando ela clica em **Conectar**, o painel cria a organização sozinho. Não crie outra e não mude os nomes:
+
+```
+Painel de Reels/
+  Referências/       vídeos que ela gostou, em pastas por assunto
+  Vídeos brutos/     gravações dela
+  Vídeos prontos/
+    Para aprovar/    o que você acabou de fazer
+    Aprovados/       o nome começa com o dia e a hora de postar
+    Postados/        o que já saiu
+```
+
+Ajude a separar as Referências em 2 a 4 pastas pelos assuntos dela ("dicas", "antes e depois", "notícias"). Isso se faz no painel.
+
+### 3. A marca
+Skill `comecar`, parte 4. Se ela já tem um modo de editar (letra, legenda, frases), preencha **Meu jeito** com a skill `meu-jeito`.
+
+### 4. Voz
+- **ElevenLabs** é a principal. **Vibi.pro** é a reserva e também funciona sozinha: ofereça se ela quiser comparar preço. Com as duas, quando o crédito da primeira acaba, os vídeos continuam.
+- Ela cria a conta e a chave no site e cola **no painel, em Conexões**. Nunca na conversa.
+- Depois, `python motor/fala.py vozes`, e escolham juntos.
+
+### 5. Primeiro vídeo
+Peça **um** link de vídeo que ela gosta. Ela cola em **Referências**, clica em **Quero parecido** e escreve o assunto. Siga a skill `produzir`. Ela aprovou? Aí sim ofereça postar sozinho.
+
+### 6 e 7. Postar: escolham um caminho
+
+**Caminho simples, sem conectar nada.** Ela aprova, abre o Google Drive no celular, em Vídeos prontos > Aprovados, baixa, posta e marca **Já postei**. É um caminho completo: serve para quem não pode ou não quer conectar o Instagram.
+
+**Caminho automático.** Skill `conectar-nuvem`, cerca de uma hora, dá para parar no meio:
+1. Ela cria a conta em `supabase.com` e um projeto **novo e vazio**.
+2. Ela conecta o **Supabase em você**: **+** da mensagem > Conectores > Supabase.
+3. Você monta o banco e as rotinas. Tudo nasce **pausado**.
+4. Ela segue os cliques da Meta e cola a chave **no painel**.
+5. Um post de teste, combinado com ela. Só então ela liga.
+
+Se a Meta travar (verificação, análise, conta nova), use o caminho simples enquanto isso. Ninguém fica sem postar.
+
+## Depois de tudo ligado: a rotina
+
+1. **Ela guarda referências.** Você analisa cada uma: gancho, estrutura, ritmo e o que copiar (skill `analisar-referencia`).
+2. **Ela pede.** Um assunto por linha, ou "me dá 10 assuntos".
+3. **Você produz**, confere e entrega em Para aprovar (skill `produzir`).
+4. **Ela aprova** ou pede mudança. Você nunca aprova por ela.
+5. **Sai no horário**, ou ela posta.
+6. **Quem comenta a palavra recebe a mensagem**, se ela quiser (skill `mensagens`).
+7. **Vocês olham os números** e o próximo sai melhor (skill `aprender`).
+
+Ritmo para começar: um vídeo por dia na primeira semana. Depois, aumente aos poucos, com horários diferentes e **pelo menos 2 horas entre um post e outro**. Volume só depois que ela gostar da qualidade.
+
+## O método que já funciona
+
+É o jeito usado no perfil de quem criou este painel. É um bom ponto de partida, não uma garantia: os números dela mandam mais.
+
+> **Problema concreto, com prazo ou dinheiro + um número que se enxerga + quem resolve + uma história só**
+
+- **Abra pelo problema, nunca pela ferramenta ou pela marca.** "Meu aluguel vence amanhã" prende. "Conheça a ferramenta X" não.
+- **Da referência ficam a estrutura, o ritmo e o visual.** Se o gancho dela for fraco, mesmo tema, outra porta de entrada.
+- **A cena conversa com a fala:** o objeto aparece na palavra, a câmera e a luz seguem a emoção, e o som entra só no impacto.
+- **O fim volta à primeira frase** e pede uma coisa só.
+- **Legenda grande, com contraste e longe do rosto.**
+- **O link prometido fica também na legenda do post, com 🔗.** Mensagem devagar, sem "grátis" e sem exigir que siga: é o que protege a conta de bloqueio.
+- **Verdade:** história pode ser inventada se ficar claro que é encenação. Número, resultado e depoimento, nunca.
+
+## Conta nova ou computador novo
+
+O painel não guarda nada dela no código. Copie a pasta completa e escreva **começar**.
+
+| O que | Onde está | Ao trocar |
+|---|---|---|
+| Referências, gravações, vídeos, marca, Meu jeito e, sem a nuvem, as mensagens | Google Drive dela | Volta ao entrar na mesma conta |
+| Agenda, mensagens, números | Supabase dela | Volta ao ligar o painel ao mesmo projeto |
+| Chaves de voz e pedidos na fila | Só naquele computador | Cole as chaves de novo |
+
+Se todas as contas forem novas, siga este guia desde o começo: Drive, voz, Supabase e Instagram dela, sem depender de quem forneceu o painel.
+
+## O que você nunca faz
+
+- Pedir ou digitar senha, chave ou código. Criar conta, aceitar termos ou pagar por ela.
+- Publicar, aprovar ou ligar mensagem automática sem o sim dela.
+- Mexer num Supabase que já tem coisa dentro.
+- Dizer que está conectado sem ter conferido.
+- Prometer alcance, seguidor ou dinheiro.
+- Despejar esta lista inteira nela. **Um passo, confere, próximo.**

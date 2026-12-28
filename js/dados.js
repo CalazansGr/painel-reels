@@ -85,7 +85,18 @@
 
   /* ---------- As quatro pessoas da demonstração ---------- */
   const TUDO_OK = { claude: 'ok', drive: 'ok', eleven: 'ok', vibi: 'falta', instagram: 'falta' };
-  const ref = (id, titulo, formato, clipe, dur, pasta, gostei = [], nota = '', fala = '') => ({ id, titulo, formato, clipe, dur, pasta, gostei, nota, fala, origem: 'Instagram', link: '' });
+  /* O que o Claude entendeu de alguns exemplos, no formato da skill analisar-referencia */
+  const an = (tela, tipo, por_que, passos, copiar, resto) => ({ gancho: { tela, tipo, por_que }, estrutura: passos.map(([de, funcao, como]) => ({ de, funcao, como })), copiar, ...resto });
+  const ANALISES = {
+    aviao: an('O avião já no ar, em cima de quem fala', 'Medo comum com resposta inesperada', 'Quem voa já pensou nisso, e a resposta fica para depois.', [[0, 'Pergunta que assusta', 'A coisa já na tela, sem apresentação'], [2, 'Resposta em uma frase', 'A imagem mostra o ar segurando a asa'], [5, 'O que aconteceria sem isso', 'Imagem mais perto'], [7, 'Frase que fecha', 'Volta à primeira imagem']], ['Perguntar antes de explicar', 'A emenda esfumaçada entre as duas telas'], { visual: 'Imagem real em cima, a pessoa embaixo', legenda: 'Branca, na emenda, poucas palavras por vez' }),
+    'obra-ferragem': an('Dois personagens no meio da obra', 'Susto', 'O problema vem antes de qualquer explicação.', [[0, 'Aviso de perigo', 'O personagem já está falando'], [3, 'O que está errado', 'A ferragem aparece de perto'], [9, 'Como se resolve', 'A peça certa entra no lugar']], ['Começar no meio da cena', 'Mostrar a peça na palavra que fala dela'], { visual: '3D limpo, poucas cores', legenda: 'Curta, com a palavra forte colorida' }),
+    equipe: an('Uma pessoa com pressa, numa sala', 'Problema com prazo e dinheiro', 'Tem um valor e um dia. Dá para sentir o aperto sem saber do que se trata.', [[0, 'Problema com prazo', 'A pessoa fala direto com quem assiste'], [3, 'A virada', 'A equipe entra na sala'], [12, 'Cada um mostra a sua parte', 'Uma cena para cada um'], [45, 'O fim responde a primeira frase', 'De volta à mesma sala']], ['Um número e um prazo na primeira frase', 'Terminar no lugar em que começou'], { visual: '3D com personagens', legenda: 'Poucas palavras por vez' }),
+    wifi: an('A tela da internet, em neon', 'Resultado que parece impossível', 'Mostra o resultado antes de dizer como.', [[0, 'O resultado', 'O número já na tela'], [4, 'Como estava antes', 'A tela escurece'], [10, 'Os passos', 'Um por vez'], [36, 'O depois', 'Os dois lados na mesma tela']], ['Resultado primeiro, explicação depois', 'O antes e o depois lado a lado'], { visual: 'Neon no escuro', legenda: 'Clara, com brilho na palavra forte' }),
+    mapa: an('Um link grande no meio da tela', 'Segredo', 'Promete algo escondido numa coisa que a pessoa já usa.', [[0, 'A promessa', 'O link já na tela'], [4, 'O segredo', 'Aproxima na parte que importa'], [12, 'O exemplo', 'Mostra funcionando']], ['Aproximar na palavra importante'], { visual: '2D, com zoom', legenda: 'A palavra forte colorida' }),
+    pdf: an('Um arquivo com um aviso em cima', 'Alerta', 'Diz para parar de fazer uma coisa que todo mundo faz.', [[0, 'O alerta', 'O aviso bate na tela'], [5, 'O motivo', 'O exemplo do erro'], [20, 'O jeito certo', 'Passo a passo']], ['Alertar antes de ensinar'], { visual: '2D, com o exemplo na tela', legenda: 'Embaixo, curta' }),
+    leis: an('O número grande e os objetos em 3D', 'Lista com número', 'O número diz quanto a pessoa leva.', [[0, 'O número da lista', 'Ele já aparece grande'], [3, 'Um item por vez', 'Cada um com o seu objeto'], [24, 'O que fazer com a lista', 'Todos juntos na tela']], ['Um objeto para cada item'], { visual: '3D colorido', legenda: 'Curta' })
+  };
+  const ref = (id, titulo, formato, clipe, dur, pasta, gostei = [], nota = '', fala = '') => ({ id, titulo, formato, clipe, dur, pasta, gostei, nota, fala, origem: 'Instagram', link: '', analise: ANALISES[clipe] || null });
 
   /* Resposta automática: gatilho, palavras (nenhuma = qualquer mensagem), texto, botão, link, resposta no comentário */
   const dm = (quando, palavras, texto, botao = '', link = '', publica = '', enviadas = 0) => ({ quando, palavras, onde: '', texto, botao, link, publica, enviadas });
@@ -229,14 +240,14 @@
     movimento: true, ritmo: { n: 3, das: '08:00', ate: '21:00' },
     marca: { arroba: '', nicho: '', publico: '', tom: [], cores: ['#FF6A1A', '#FFFFFF'] },
     conexoes: { claude: 'falta', drive: 'falta', eleven: 'falta', vibi: 'falta', instagram: 'falta' },
-    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null, postados: {}, dms: [], dmPedido: null, ig: {}
+    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null, postados: {}, dms: [], dmPedido: null, ig: {}, estilo: {}
   });
   PR.cenario = (qual) => {
     const base = { ...PR.vazio(), logado: true, cenario: qual };
     if (qual === 'novo') return base;
     const p = copia(PESSOAS[qual] || PESSOAS.obra);
     Object.assign(base, {
-      ritmo: p.ritmo, marca: p.marca, conexoes: p.conexoes || { ...TUDO_OK }, pasta: 'Painel de Reels',
+      ritmo: p.ritmo, marca: p.marca, estilo: p.estilo || {}, conexoes: p.conexoes || { ...TUDO_OK }, pasta: 'Painel de Reels',
       videos: agenda(p), refs: p.refs, pastas: p.pastas, sobre: p.sobre, comentarios: comentarios(),
       dms: p.dms.map((d, i) => ({ ...d, id: 'd' + i, ligada: (p.conexoes || TUDO_OK).instagram === 'ok' })),
       brutos: p.brutos.map(([nome, clipe, dur], i) => ({ id: 'b' + i, nome, clipe, dur }))

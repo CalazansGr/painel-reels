@@ -21,13 +21,14 @@ Nunca deixe dois `esperar` rodando ao mesmo tempo.
 
 O que importa em cada campo:
 
-- `tipo`: `video`, `assuntos` ou `mensagens` (respostas automáticas do Instagram: use a skill `mensagens`).
+- `tipo`: `video`, `assuntos`, `mensagens` (respostas automáticas do Instagram: skill `mensagens`) ou `referencia` (ela guardou um vídeo e quer que você entenda: skill `analisar-referencia`).
 - `fazer`: `video`, ou `roteiro` (a pessoa vai gravar: ela só quer o texto).
 - `pedido.assunto`: o que ela quer dizer. Pode ser um tema, uma ideia solta ou uma notícia colada.
 - `pedido.jeito`: o formato. `pedido.copiar` e `pedido.nota`: o que ela gostou na referência. **É isso que tem de aparecer no resultado.**
 - `referencia`: o vídeo que ela quer parecido. Se `analise` estiver vazia, faça antes a skill `analisar-referencia`. `pasta_fala_de` diz de que assunto aquela pasta trata.
 - `gravacao`: o vídeo da pessoa falando.
 - `mudar`: ela já viu e pediu mudança. A última da lista é a que vale agora; as antigas continuam valendo.
+- `estilo`: a folha "Meu jeito" dela. Siga, sempre. A skill `meu-jeito` diz o que o motor já aplica e o que fica com você.
 - `marca`: @, assunto, público, tom e cores. `tem_voz`: vazio quer dizer sem narração. `pedido.voz`: se ela quer narração.
 
 ## Fazer um vídeo
@@ -36,12 +37,12 @@ Trabalhe em `pasta_de_trabalho` (chamada de `P` aqui). Avise o andamento em cada
 
 | pct | Etapa | O que fazer |
 |---|---|---|
-| 10 | Olhando a referência | leia a `analise`; sem ela, skill `analisar-referencia` |
-| 25 | Escrevendo o texto | `P/roteiro.txt`, uma frase por linha (pule se há gravação) |
+| 10 | Olhando a referência | leia a `analise`; sem ela, skill `analisar-referencia`. Leia também `estilo.regras` |
+| 25 | Escrevendo o texto | três ganchos, escolha um, e então `P/roteiro.txt`, uma frase por linha (pule se há gravação) |
 | 35 | Gravando a voz | com voz: `python motor/fala.py voz P`. Sem voz ou `pedido.voz` falso: `python motor/fala.py mudo P`. Com gravação: `python motor/fala.py gravacao P "<gravacao>"` |
 | 50 | Desenhando as cenas | `python motor/filme.py novo P <formato>` e escreva `P/video.html` seguindo a skill do formato |
 | 70 | Conferindo | `python motor/filme.py testar P`, **olhe** `P/teste.jpg`, corrija |
-| 85 | Gravando o vídeo | `P/som.json`, `python motor/filme.py gravar P`, **olhe** `P/conferir.jpg` |
+| 85 | Gravando o vídeo | `P/som.json`, `python motor/filme.py gravar P`, **olhe** `P/conferir.jpg`, e `python motor/painel.py comparar P` |
 | | Legenda do post | Escreva em `legenda.txt`, na pasta de trabalho: a primeira linha segura a pessoa, depois um corpo curto e um pedido só. Até 2.200 letras. A pessoa lê e muda antes de aprovar |
 | | Entregar | `python motor/painel.py entregar <id> --titulo "..." --formato <formato>` |
 
@@ -51,11 +52,44 @@ Se aparecer **CANCELADO**, pare na hora e pegue o próximo.
 
 ### O texto
 
-- Primeira frase: o problema concreto, na língua dela. "Sua casa pode rachar por causa disso."
-- Depois: a causa, o passo a passo ou a virada, e um fim com um pedido só (salvar, comentar, mandar para alguém).
-- Se há referência, siga a estrutura dela frase por frase: mesma função, mesmo tamanho, outro assunto. Referência: "Por que o avião não cai quando o motor para?" Obra: "Por que a laje não cai quando você tira a escora?"
+**Primeiro o gancho.** Escreva três, de ângulos diferentes, e passe cada um por esta prova:
+
+- Começa num problema da pessoa, e não no produto, na ferramenta ou na marca?
+- Quem nunca ouviu falar do assunto entende, e tem para quem mandar?
+- Tem algo concreto: um número, um prazo, uma perda, uma coisa que se vê? Número só se for verdadeiro.
+- Cabe em 12 palavras e em 3 segundos?
+
+A forma que mais prende: **um problema com prazo ou dinheiro, um número que se enxerga e uma história só**. "Meu aluguel vence amanhã" ganha de "conheça tal ferramenta". Se o perfil já tem vídeos postados com números (skill `aprender`), escreva perto dos que foram bem.
+
+Fique com o que passar em tudo. Se há referência, os três usam o mesmo **tipo** de gancho dela, com o assunto novo.
+
+**Depois o caminho:** o problema (0 a 3 s), a virada (perto dos 3 s), a dúvida que quem assiste teria (5 a 10 s), a revelação, as provas ou os passos, e um fim que volta à primeira frase e pede uma coisa só. O pedido é o de `estilo.fim`; `nenhum` é terminar sem pedir.
+
+- Se há referência, vale a estrutura dela, trecho por trecho: mesma função, mesmo tamanho, outro assunto. Referência: "Por que o avião não cai quando o motor para?" Obra: "Por que a laje não cai quando você tira a escora?"
+- Uma história só, do começo ao fim. Frases de até 9 palavras em média, e umas duas perguntas a cada 30 segundos.
+- Tamanho: `estilo.duracao`; vazio, o da referência; sem referência, 20 a 35 segundos.
 - Fato que você não tem certeza: pesquise e leia a fonte, ou tire.
 - Escreva número por extenso como se fala. Leia em voz alta na cabeça: travou, encurte.
+
+### A encenação
+
+O gancho bom morre com a tela parada. Antes de desenhar, decida para cada momento da abertura (primeiros 8 s): **em que palavra**, o que entra na tela, o que a câmera faz e se tem som. Depois confira:
+
+- Algo novo na tela até 1,5 s, e nunca mais de 2 s sem nada na abertura.
+- A coisa aparece na palavra que fala dela, nem antes nem depois.
+- Dois momentos seguidos não usam o mesmo enquadramento.
+- Fala, rosto, câmera, luz e som contam a **mesma emoção** no mesmo instante:
+
+| Momento | Câmera e luz | Som |
+|---|---|---|
+| Problema, perda | perto, de cima, escuro e frio | `grave` |
+| Número que surge do nada | corte seco, a tela treme de leve | `impacto` |
+| Prazo, tensão | aproxima devagar | `subida` |
+| Solução, alívio | abre, a luz esquenta | `ding` |
+| Dinheiro entrando | objeto grande na tela | `caixa` |
+| Decidido, aprovado | parado, de frente | `carimbo` |
+
+- `estilo.ritmo`: `calmo` respira mais, `agitado` troca mais vezes. Vazio, o da referência.
 
 ### A gravação da pessoa
 
@@ -67,7 +101,7 @@ Se aparecer **CANCELADO**, pare na hora e pegue o próximo.
 
 ### O som
 
-`P/som.json`. Efeito só no impacto (4 a 6 num vídeo de 25 s). `"musica"` só se `pedido.musica` for verdadeiro.
+`P/som.json`. Efeito só na frase de impacto: até 3 a cada 10 s, combinando com a emoção da cena. `estilo.efeitos`: `nenhum` é sem efeito, `poucos` é até 1 a cada 10 s, `muitos` é até 5. Silêncio antes do impacto também é som. `"musica"` só se `pedido.musica` for verdadeiro.
 
 ```json
 {"musica": {"som": "calma", "db": -24}, "efeitos": [{"som": "impacto", "em": "rachar"}, {"som": "pop", "em": "brita"}]}
@@ -83,7 +117,10 @@ Olhe a imagem inteira e responda para si:
 - Dá para ler tudo num celular? Algo cortado, encostado na borda ou em cima do rosto?
 - O que está na tela é o que está sendo dito naquele instante?
 - Tem quadro repetido ou parado demais?
-- O que ela gostou na referência aparece?
+- O que ela gostou na referência aparece? E cada item de `analise.copiar`?
+- A folha dela foi seguida, linha por linha?
+
+O `comparar` põe o nosso vídeo na mesma régua da referência e mostra o que ficou FORA. É ajuda, não prova: ele não sabe se o gancho é bom.
 
 Junte tudo que achou e corrija de uma vez. Duas rodadas bastam; se na terceira ainda estiver ruim, simplifique a cena.
 

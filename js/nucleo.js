@@ -150,6 +150,11 @@ window.PR = { telas: {} };
 
   /* Grupo de opções com uma escolha: setas do teclado funcionam porque são radios de verdade */
   let ids = 0;
+  /* Letra que se lê em cima de uma cor escolhida pela pessoa. A mesma conta do motor (F.sobre, em base.js) */
+  PR.sobreCor = (hex) => {
+    const n = parseInt(String(hex).slice(1), 16), [a, b, c] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 1.05 / (0.2126 * a + 0.7152 * b + 0.0722 * c + 0.05) >= 3 ? '#ffffff' : '#14110f';
+  };
   PR.segmentos = (nome, opcoes, atual, rotulo) => {
     const g = `${nome}-${++ids}`;
     return `<fieldset class="segmentos" data-seg="${nome}"><legend class="so-leitor">${PR.esc(rotulo)}</legend>${opcoes.map(([v, t, ic]) => `<label><input type="radio" name="${g}" value="${v}" ${v === atual ? 'checked' : ''}><span>${ic ? PR.icone(ic) : ''}${PR.esc(t)}</span></label>`).join('')}</fieldset>`;

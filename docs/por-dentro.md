@@ -27,7 +27,8 @@ Fora da demonstração nada é inventado: o que não existe não aparece.
 
 | Onde | O que faz |
 |---|---|
-| `CLAUDE.md`, `.claude/skills/` | O guia que o Claude da pessoa lê |
+| `GUIA.md` | O mapa: o que conectar, em que ordem, a rotina e o método. O painel copia este arquivo (`js/guia.js`) |
+| `CLAUDE.md`, `.claude/skills/` | As regras e o passo a passo de cada tarefa |
 | `servidor.py` | Abre o painel, cuida das referências e das pastas, baixa links |
 | `producao.py` | Pedidos, vídeos prontos, agenda, marca e voz |
 | `instagram.py` | Responde comentário e direct sem a nuvem, com as travas de ritmo |
@@ -37,16 +38,35 @@ Fora da demonstração nada é inventado: o que não existe não aparece.
 | `js/nuvem.js` | Fala direto com o Supabase, com o login da pessoa |
 | `js/dados.js` | Exemplos da demonstração |
 | `js/telas/` | Uma por tela. `conta.js` é o Instagram com a nuvem ligada |
-| `css/`, `midia/`, `fontes/` | Visual, vídeos de exemplo e a letra Inter (licença em `fontes/Inter-OFL.txt`) |
-| `motor/` | **Fora do repositório.** Voz, animação, montagem do vídeo e o kit da nuvem |
+| `css/`, `midia/`, `fontes/` | Visual, vídeos de exemplo e as letras (cada uma com a licença ao lado) |
+| `motor/` | **Em repositório próprio, privado.** Voz, animação, montagem do vídeo e o kit da nuvem |
 
 Sem o `motor/`, as telas, o Drive e a fila funcionam, mas nenhum vídeo é produzido.
+
+## Análise da referência
+
+1. O vídeo guardado pelo painel ganha `analisar` na ficha (`_painel.json`). Vídeo solto direto no Drive não ganha: a pessoa pede na janela dele.
+2. Sem vídeo na fila, `motor/proximo` entrega um pedido `tipo: referencia`.
+3. O Claude roda `painel.py olhar` (quadros, abertura, fala, mudanças na tela e medidas de `motor/regua.py`) e guarda com `painel.py ficha`.
+4. No fim, `painel.py comparar` mede o vídeo novo com a mesma régua.
+
+## A folha Meu jeito
+
+Os valores aceitos ficam em `ESTILO` (`producao.py`) e em `js/telas/estilo.js`: mude nos dois. `estilo_do_video` tira da folha o que a pessoa marcou para copiar da referência. `motor/filme.py` leva o resto para `base.js` (`doJeitoDela`), e o que é de texto fica com a skill `meu-jeito`.
+
+## Conexões
+
+Mostra o que está ligado ao Claude da pessoa. Vem de dois lugares: o que o painel vê sozinho (Drive, chaves de voz, nuvem) e o que o Claude conta com `painel.py conexoes`, guardado em `claude.json` com a hora. Vale o último relato: conector tirado depois só some quando o Claude conferir de novo.
+
+## Só acompanhar
+
+Para quem produz fora do painel e tem a nuvem. Em Conexões, a chave esconde Criar, Referências e Meu jeito. Fica em `config.json`, neste computador (`PR.soVer`, em `js/app.js`).
 
 ## O Drive é o banco de dados
 
 ```
 Meu Drive/Painel de Reels/
-  _marca.json           @, assunto, público, tom, cores e ritmo
+  _marca.json           @, assunto, público, tom, cores, ritmo e a folha Meu jeito
   _mensagens.json       respostas automáticas do Instagram
   Referências/          vídeos, uma pasta para cada pasta do painel, e _painel.json
   Vídeos brutos/        gravações da pessoa

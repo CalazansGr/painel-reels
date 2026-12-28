@@ -3,10 +3,20 @@
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR, A = PR.acervo, P = PR.producao;
-  const LADOS = () => [['claude', 'drive'], ['eleven', 'vibi', 'nuvem', 'instagram']];
+  /* No meio, o Claude da pessoa. Em volta, o que está ligado nele */
+  const LADOS = () => [['drive', 'nuvem', 'instagram'], ['eleven', 'vibi']];
+  /* O que o próprio Claude contou que usa (painel.py conexoes). Vale para o que o painel não tem como ver sozinho, como um conector */
+  const NOME = { nuvem: 'supabase' }, DELE = ['drive', 'supabase', 'instagram', 'eleven', 'vibi'];
+  const dele = () => ((A.servidor && A.servidor.claude) || {}).servicos || {};
+  const contou = (k) => dele()[NOME[k] || k];
+  const quandoViu = () => { const q = ((A.servidor && A.servidor.claude) || {}).quando; if (!q) return ''; const d = new Date(q * 1000); return `${d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}, ${d.toTimeString().slice(0, 5)}`; };
   const IC = { ok: 'check', falta: 'conexoes', erro: 'alerta' };
   /* A nuvem não guarda estado: ou o painel está falando com ela, ou não. Na demonstração, vem junto com o Instagram */
-  const situacao = (k) => { const c = PR.estado.conexoes, N = PR.nuvem; return k !== 'nuvem' ? c[k] : N.ativo ? (N.fora ? 'erro' : 'ok') : A.servidor ? 'falta' : c.nuvem || c.instagram; };
+  const daqui = (k) => { const c = PR.estado.conexoes, N = PR.nuvem; return k !== 'nuvem' ? c[k] : N.ativo ? (N.fora ? 'erro' : 'ok') : A.servidor ? 'falta' : c.nuvem || c.instagram; };
+  /* Ligado aqui ou no Claude é ligado. Defeito de um dos lados só aparece se o outro não estiver funcionando */
+  const situacao = (k) => { const a = daqui(k), b = contou(k); return a === 'ok' || !b || (a === 'erro' && b === 'falta') ? a : b; };
+  const soNele = (k) => daqui(k) !== 'ok' && !!contou(k) && contou(k) !== 'falta';
+  PR.ligado = (k) => situacao(k) === 'ok';
   const estado = (k) => { const s = situacao(k); return `<span class="estado estado-${s}">${icone(IC[s])}${k === 'claude' ? { ok: 'Ligado', falta: 'Desligado', erro: 'Parou' }[s] : PR.ROTULO_CONEXAO[s]}</span>`; };
   const ERROS = { eleven: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo.', vibi: 'O crédito da sua conta acabou. Recarregue por lá e teste de novo.', instagram: 'A chave venceu ou foi cancelada. Gere outra e cole aqui.', nuvem: 'Não consegui falar com a sua nuvem. Confira a internet. O que está agendado continua saindo.', claude: 'O Claude parou de responder. Volte à conversa dele e escreva “começar”.', drive: 'O Drive não respondeu. Conecte de novo.' };
   const PASSOS = {
@@ -49,8 +59,9 @@
 
     function pintar(foco) {
       const s = situacao(k);
-      const topo = `<div class="cx-topo"><span class="cx-ic">${icone(sv.icone)}</span><div><h2>${sv.nome}</h2>${estado(k)}</div></div>${s === 'erro' ? `<p class="msg-erro cx-erro">${icone('alerta')}<span>${PR.estado.motivos[k] === 'chave' ? 'Essa chave não funcionou. Confira se copiou inteira, ou crie outra.' : ERROS[k]}</span></p>` : ''}`;
-      if (k === 'claude') c.innerHTML = topo + claudeHtml();
+      const topo = `<div class="cx-topo"><span class="cx-ic">${icone(sv.icone)}</span><div><h2>${sv.nome}</h2>${estado(k)}</div></div>${s === 'erro' ? `<p class="msg-erro cx-erro">${icone('alerta')}<span>${soNele(k) ? 'Deu erro na última vez que o Claude conferiu.' : PR.estado.motivos[k] === 'chave' ? 'Essa chave não funcionou. Confira se copiou inteira, ou crie outra.' : ERROS[k]}</span></p>` : ''}`;
+      if (soNele(k)) c.innerHTML = `${topo}<p class="apoio">${s === 'ok' ? `Está ligado no seu Claude, e é por lá que ele usa.` : 'O Claude tentou usar e não conseguiu. Peça para ele explicar na conversa.'}</p><p class="dica">Conferido pelo Claude em ${quandoViu()}.</p><button type="button" class="bt bt-vai" data-a="fechar">Entendi</button>`;
+      else if (k === 'claude') c.innerHTML = topo + claudeHtml();
       else if (k === 'nuvem') c.innerHTML = topo + nuvemHtml(s);
       else if (s === 'ok') c.innerHTML = `${topo}${k === 'drive' ? pastas() : `<p class="apoio">${k === 'instagram' ? `Conta @${esc((A.servidor && PR.estado.ig.usuario) || PR.estado.marca.arroba || 'sua.marca')} conectada. ${A.servidor ? 'Agora escolha as respostas em Instagram.' : 'Postagem, números e mensagens.'}` : 'A chave funcionou. As animações saem com voz.'}</p>`}<div class="bts"><button type="button" class="bt bt-vai" data-a="fechar">Pronto</button><button type="button" class="bt bt-nu bt-perigo" data-a="desligar">Desconectar</button></div>`;
       else if (sv.tipo === 'conta') c.innerHTML = `${topo}<ol class="cx-passos">${PASSOS[k].map((p, i) => `<li><b>${i + 1}</b><span>${p}</span></li>`).join('')}</ol><button type="button" class="bt bt-vai" data-a="conta">${s === 'erro' ? 'Reconectar' : 'Conectar'}</button><p class="dica">${k === 'drive' && A.servidor ? (A.servidor.drive ? `O painel vai usar ${esc(A.servidor.drive)}` : 'O Google Drive ainda não apareceu neste computador.') : 'Exemplo: nenhuma conta é aberta aqui.'}</p>`;
@@ -140,12 +151,11 @@
 
   /* ---------- Sua marca: o Claude lê antes de escrever qualquer coisa ---------- */
   function marca(r, foco) {
-    const m = PR.estado.marca, TONS = ['Divertido', 'Próximo', 'Direto', 'Sério', 'Inspirador', 'Técnico'];
-    const f = el(`<form class="cartao ini-marca" id="marca" novalidate><div class="ini-marca-form"><div><h2>Sua marca</h2><p class="apoio">O Claude usa isto em todo vídeo.</p></div>
+    const m = PR.estado.marca;
+    const f = el(`<form class="cartao ini-marca" id="marca" novalidate><div class="ini-marca-form"><div><h2>Sua marca</h2><p class="apoio">O Claude usa isto em todo vídeo. A legenda, o ritmo e o jeito de falar ficam em <a class="elo" href="#/estilo">Meu jeito</a>.</p></div>
       <div class="dupla"><div class="campo"><label for="m-arroba">Seu @</label><div class="com-prefixo"><span>@</span><input class="entrada" id="m-arroba" name="arroba" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(m.arroba)}"></div></div>
         <div class="campo"><label for="m-nicho">O que você faz</label><input class="entrada" id="m-nicho" name="nicho" maxlength="120" placeholder="Ex.: construção civil" value="${esc(m.nicho)}"></div></div>
       <div class="campo"><label for="m-publico">Para quem você fala?</label><input class="entrada" id="m-publico" name="publico" maxlength="200" placeholder="Ex.: quem vai construir ou reformar" value="${esc(m.publico)}"></div>
-      <fieldset class="campo"><legend class="rotulo">Jeito de falar <small>(até 3)</small></legend><div class="fichas" style="margin-top:7px">${TONS.map((t) => `<button type="button" class="ficha" data-tom="${t}" aria-pressed="${m.tom.includes(t)}">${t}</button>`).join('')}</div></fieldset>
       <fieldset class="campo"><legend class="rotulo">Suas cores</legend><div class="cores" style="margin-top:7px">${['Destaque', 'Texto'].map((nome, i) => `<label class="cor"><input type="color" data-cor="${i}" value="${esc(m.cores[i])}"><span>${nome}</span></label>`).join('')}</div></fieldset></div>
       <div class="ini-marca-previa"><div id="previa-marca"></div><p class="dica">Prévia com as suas cores e o seu @</p></div></form>`);
     r.append(f);
@@ -156,11 +166,6 @@
     const guardar = () => { P.ajustes(); pintar(); };
     f.addEventListener('submit', (e) => e.preventDefault());
     f.addEventListener('input', (e) => { const t = e.target; if (t.name) m[t.name] = t.name === 'arroba' ? t.value.replace(/^@+/, '').trim() : t.value; if (t.dataset.cor) m.cores[+t.dataset.cor] = t.value; guardar(); });
-    $$('[data-tom]', f).forEach((b) => b.addEventListener('click', () => {
-      const i = m.tom.indexOf(b.dataset.tom);
-      if (i >= 0) m.tom.splice(i, 1); else if (m.tom.length >= 3) return PR.avisar('Escolha até 3. Tire um para trocar.', { tipo: 'erro' }); else m.tom.push(b.dataset.tom);
-      b.setAttribute('aria-pressed', m.tom.includes(b.dataset.tom)); guardar();
-    }));
     if (foco) setTimeout(() => { f.scrollIntoView({ behavior: PR.mexe() ? 'smooth' : 'auto', block: 'start' }); $('#m-arroba', f).focus({ preventScroll: true }); }, 60);
   }
 
@@ -168,28 +173,40 @@
     titulo: 'Conexões',
     desenhar(r, q) {
       const S = PR.estado, lados = LADOS(), todos = lados.flat(), n = todos.filter((k) => situacao(k) === 'ok').length;
-      r.append(el('<header class="tela-topo"><div><h1>Conexões</h1><p class="apoio">Só o Drive e o Claude são obrigatórios. O resto você liga quando quiser.</p></div></header>'));
+      r.append(el(`<header class="tela-topo"><div><h1>Conexões</h1><p class="apoio">O que está ligado ao seu Claude.${PR.soVer() ? '' : ' Só o Drive é obrigatório.'}${quandoViu() ? ` Conferido por ele em ${quandoViu()}.` : ''}</p></div></header>`));
       const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'instagram' && A.servidor ? PR.nuvem.ativo ? 'Sua conta e a chave da Meta' : 'Responde DMs com o computador ligado' : sv.papel}</small></span>${estado(k)}</button>`; };
       const mapa = el(`<section class="cx-mapa" aria-label="Serviços"><svg class="cabos" aria-hidden="true"></svg>
-        <div class="cx-lado"><h2>Obrigatórios</h2>${lados[0].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div>
-        <div class="cx-hub">${PR.LOGO}<b class="nums">${n} de ${todos.length}</b><span>ligados</span></div>
-        <div class="cx-lado"><h2>Opcionais</h2>${lados[1].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div></section>`);
+        <div class="cx-lado"><h2>Guardar e publicar</h2>${lados[0].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div>
+        <${PR.soVer() ? 'div' : 'button type="button" data-hub'} class="cx-hub">${icone('criar')}<b>Seu Claude</b><span class="nums">${n} de ${todos.length} ligados</span>${PR.soVer() ? '' : estado('claude')}</${PR.soVer() ? 'div' : 'button'}>
+        <div class="cx-lado"><h2>Voz</h2>${lados[1].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div></section>`);
       r.append(mapa);
       const sair = () => { if (PR.rota().id !== 'conexoes') return; if (PR.rota().q.has('abrir')) history.replaceState(null, '', '#/conexoes'); PR.redesenhar(); };
       $$('.no', mapa).forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; abrir(k, () => { sair(); const v = $(`[data-k=${k}]`); v && v.focus({ preventScroll: true }); }); }));
 
-      marca(r, q.get('foco') === 'marca');
-      const pe = el(`<div class="cx-pe"><label class="chaveta"><span><strong>Movimento</strong><small>Prévias tocando e transições</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label>${A.servidor && !PR.nuvem.ativo ? '' : `<button type="button" class="bt bt-nu" id="aj-sair">${icone('sair')}Sair da conta</button>`}</div>`);
+      if (n < todos.length || (!PR.soVer() && S.conexoes.claude !== 'ok')) {
+        const g = el(`<section class="cx-guia"><div><h2>Não sabe como ligar?</h2><p class="apoio">Cole o guia no seu Claude. Ele vê o que falta e ensina você, um clique por vez.</p></div><button type="button" class="bt bt-vai">${icone('copiar')}Copiar o guia</button></section>`);
+        $('button', g).addEventListener('click', PR.copiarGuia); r.append(g);
+      }
+      /* Outros conectores que o Claude contou que tem */
+      const outros = Object.entries(dele()).filter(([k]) => !DELE.includes(k));
+      if (outros.length) r.append(el(`<section class="cx-outros"><h2>Também no seu Claude</h2><ul>${outros.map(([k, v]) => `<li><strong>${esc(k)}</strong><span class="estado estado-${v}">${icone(IC[v])}${PR.ROTULO_CONEXAO[v]}</span></li>`).join('')}</ul></section>`));
+      if (!PR.soVer()) marca(r, q.get('foco') === 'marca');
+      const pe = el(`<div class="cx-pe"><label class="chaveta"><span><strong>Movimento</strong><small>Prévias tocando e transições</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label>${A.servidor && PR.nuvem.ativo ? `<label class="chaveta"><span><strong>Só acompanhar</strong><small>Esconde o que é de pedir vídeo. Nada é apagado</small></span><input type="checkbox" role="switch" id="aj-ver" ${PR.soVer() ? 'checked' : ''}></label>` : ''}${A.servidor && !PR.nuvem.ativo ? '' : `<button type="button" class="bt bt-nu" id="aj-sair">${icone('sair')}Sair da conta</button>`}</div>`);
       r.append(pe);
       $('#aj-mov', pe).addEventListener('change', (e) => { S.movimento = e.target.checked; PR.aplicarMovimento(); PR.salvar(); });
+      const ver = $('#aj-ver', pe);
+      ver && ver.addEventListener('change', async () => { try { A.servidor = await PR.api('modo', { acompanhar: ver.checked }); PR.redesenhar(); PR.avisar(PR.soVer() ? 'Agora o painel só mostra, aprova e traz os números.' : 'Criar, Referências e Meu jeito voltaram.'); } catch (e) { ver.checked = !ver.checked; PR.avisar(e.message, { tipo: 'erro' }); } });
       const s = $('#aj-sair', pe); s && s.addEventListener('click', () => { PR.nuvem.sair(); S.logado = false; PR.salvar(); history.replaceState(null, '', location.pathname); PR.mostrar(); });
 
       const ro = new ResizeObserver(() => cabos(mapa)); ro.observe(mapa);
       document.fonts && document.fonts.ready.then(() => mapa.isConnected && cabos(mapa));
+      const hub = $('[data-hub]', mapa); hub && hub.addEventListener('click', () => abrir('claude', sair));
+      /* O Claude pode ter contado algo novo depois que o painel abriu */
+      if (A.servidor) PR.perguntar('/api/estado').then((x) => { if (x && JSON.stringify(x.claude) !== JSON.stringify(A.servidor.claude)) { A.servidor = x; if (mapa.isConnected && !$('dialog[open]') && !r.contains(document.activeElement)) PR.redesenhar(); } });
       let antes = S.conexoes.claude;
       P.aoMudar = () => { const x = PR.estado.conexoes.claude; if (x !== antes && !$('dialog[open]') && !r.contains(document.activeElement)) { antes = x; PR.redesenhar(); } };
       const k = q.get('abrir');
-      if (todos.includes(k)) setTimeout(() => { if (!$('dialog[open]') && mapa.isConnected) abrir(k, sair); }, 120);
+      if ([...todos, 'claude'].includes(k)) setTimeout(() => { if (!$('dialog[open]') && mapa.isConnected) abrir(k, sair); }, 120);
       return () => ro.disconnect();
     }
   };

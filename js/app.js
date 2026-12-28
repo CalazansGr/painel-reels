@@ -5,14 +5,18 @@
 
   /* O menu é a ordem do trabalho. O resto fica embaixo, menor. */
   const MENU = [['inicio', 'Início', 'inicio'], ['referencias', 'Referências', 'salvar'], ['criar', 'Criar', 'criar'], ['videos', 'Aprovar e agendar', 'calendario']];
-  const RESTO = () => [['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']];
-  const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Aprovar' };
+  /* Quem produz fora do painel (só acompanhar) vê, aprova e olha os números: o que é de pedir vídeo some do menu. Só vale com a nuvem ligada, de onde vêm os posts. */
+  PR.soVer = () => !!(PR.acervo.servidor && PR.acervo.servidor.acompanhar && PR.nuvem.ativo);
+  const FORA = ['referencias', 'criar', 'estilo'];
+  const menu = () => (PR.soVer() ? [MENU[0], MENU[3], ['instagram', 'Instagram', 'instagram']] : MENU);
+  const RESTO = () => (PR.soVer() ? [['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']] : [['estilo', 'Meu jeito', 'legenda'], ['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']]);
+  const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Aprovar', instagram: 'Instagram' };
   let atual = null, limpar = null;
 
   PR.rota = () => {
     const [cam, q] = location.hash.replace(/^#\/?/, '').split('?');
     const id = cam;
-    return { id: PR.telas[id] ? id : 'inicio', q: new URLSearchParams(q || '') };
+    return { id: PR.telas[id] && !(PR.soVer() && FORA.includes(id)) ? id : 'inicio', q: new URLSearchParams(q || '') };
   };
   PR.ir = (hash) => { if (location.hash === hash) desenhar(); else location.hash = hash; };
 
@@ -24,9 +28,9 @@
   PR.desenharMenu = () => {
     const aqui = PR.rota().id;
     const item = ([id, nome, ic]) => `<a href="#/${id}" class="nav-item" ${id === aqui ? 'aria-current="page"' : ''}>${icone(ic)}<span>${nome}</span>${selo(id)}</a>`;
-    $('#nav').innerHTML = `<div class="nav-grupo">${MENU.map(item).join('')}</div>`;
+    $('#nav').innerHTML = `<div class="nav-grupo">${menu().map(item).join('')}</div>`;
     $('#nav-resto').innerHTML = RESTO().map(item).join('');
-    $('#nav-baixo').innerHTML = MENU.map(([id, , ic]) => `<a href="#/${id}" class="${id === 'criar' ? 'destaque' : ''}" ${id === aqui ? 'aria-current="page"' : ''}>${icone(ic)}<span>${CURTO[id]}</span>${selo(id)}</a>`).join('') + `<button type="button" id="mais" ${RESTO().some((x) => x[0] === aqui) ? 'aria-current="page"' : ''}>${icone('mais')}<span>Mais</span>${selo('conexoes')}</button>`;
+    $('#nav-baixo').innerHTML = menu().map(([id, , ic]) => `<a href="#/${id}" class="${id === 'criar' ? 'destaque' : ''}" ${id === aqui ? 'aria-current="page"' : ''}>${icone(ic)}<span>${CURTO[id]}</span>${selo(id)}</a>`).join('') + `<button type="button" id="mais" ${RESTO().some((x) => x[0] === aqui) ? 'aria-current="page"' : ''}>${icone('mais')}<span>Mais</span>${selo('conexoes')}</button>`;
     $('#mais').addEventListener('click', () => {
       const d = PR.janela(`<h2>Mais</h2><div class="lista-mais">${RESTO().map(item).join('')}</div>${PR.luzClaude()}`, { rotulo: 'Mais telas', classe: 'folha' });
       $$('a', d).forEach((a) => a.addEventListener('click', () => PR.fecharJanelas()));
@@ -36,6 +40,7 @@
   };
   /* A pessoa precisa saber, em qualquer tela, se tem alguém trabalhando */
   PR.luzClaude = () => {
+    if (PR.soVer()) return '';
     const c = PR.producao.claude(), n = PR.estado.videos.filter((v) => v.estado === 'produzindo' && !v.erro && !v.nuvem).length; /* o que outra conversa do Claude está fazendo não é pedido daqui */
     const [t, s] = { ligado: ['Claude ligado', n ? 'Já vai começar' : 'Esperando seu pedido'], produzindo: ['Claude produzindo', n === 1 ? '1 vídeo na fila' : `${n} vídeos na fila`], desligado: ['Claude desligado', n ? `${n === 1 ? '1 pedido guardado' : `${n} pedidos guardados`}. Como ligar` : 'Como ligar'] }[c];
     return `<a class="luz luz-${c}" href="#/conexoes?abrir=claude"><i></i><span><strong>${t}</strong><small>${s}</small></span></a>`;

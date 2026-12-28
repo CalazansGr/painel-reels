@@ -163,6 +163,7 @@
     clearTimeout(esperando[x.id]);
     esperando[x.id] = setTimeout(() => api('ref/dados', { id: x.id, dados: { gostei: x.gostei, nota: x.nota, formato: x.formato } }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 400);
   };
+  A.analisar = async (id) => { if (A.real) return agir('ref/analisar', { id }); };
   A.links = async (links, pasta) => {
     if (A.real) return agir('links', { links: links.map((l) => l.link), pasta });
     const ja = new Set([...S().refs, ...A.baixando].map((x) => x.link)), novos = links.filter((l) => !ja.has(l.link));

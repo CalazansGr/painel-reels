@@ -7,6 +7,8 @@ description: Prepara o painel e conduz as conexões, uma por vez. Use quando a p
 
 Objetivo: a pessoa sai desta conversa com tudo ligado e o primeiro vídeo pedido, sem entender nada de computador.
 
+A ordem e o porquê de cada conexão estão no `GUIA.md`, na pasta do painel. Leia antes, se ainda não leu nesta conversa. Aqui está o como.
+
 ## 1. Veja o que falta
 
 ```
@@ -51,6 +53,8 @@ python motor/painel.py marca '{"arroba":"obra.facil","nicho":"dicas de construç
 ```
 
 `cores` são sempre duas: a principal e a de apoio.
+
+Se ela já tem um modo de editar (letra, legenda, frases que usa), mostre a tela **Meu jeito** ou preencha por ela com a skill `meu-jeito`. É opcional: não segure o começo por isso.
 
 ## 5. Voz (opcional)
 

@@ -9,6 +9,8 @@ Um painel para quem posta muito e não quer mexer em editor. A pessoa guarda ví
 ## O que ele faz
 
 - **Referências:** guarda links do Instagram, TikTok e YouTube em pastas, com o que copiar de cada um.
+- **Análise:** o Claude assiste cada referência e explica o gancho, o caminho e o ritmo.
+- **Meu jeito:** uma folha com o modo de editar da pessoa, que vale para todos os vídeos.
 - **Criar:** cada linha escrita vira um vídeo, em animação 2D, animação 3D, tela dividida ou notícia.
 - **Aprovar e agendar:** um vídeo por vez ou todos juntos, de 1 a 60 por dia.
 - **Instagram:** com a nuvem da pessoa, posta no horário, responde comentários e mostra os resultados com o computador desligado.
@@ -18,16 +20,17 @@ Cada pessoa usa as próprias contas: o Drive guarda os vídeos, o Claude produz 
 ## Abrir
 
 1. Abra esta pasta no aplicativo do Claude, na aba Code.
-2. Escreva **começar**. Ele confere o computador, liga o Drive e espera os pedidos.
+2. Escreva **começar**, ou cole o [GUIA.md](GUIA.md) (no painel: **Ajuda > Copiar o guia**). O Claude vê o que falta e ensina: Drive, voz, Supabase, Instagram e o primeiro vídeo.
 
 Para abrir só as telas, dê dois cliques em `Abrir painel.bat` (precisa do Python).
 
-> **O motor de vídeo (`motor/`) não está neste repositório.** Sem ele, as telas, o Drive e a fila funcionam, mas nenhum vídeo é produzido e o kit da nuvem não está disponível.
+> **O motor de vídeo é a pasta `motor/`, entregue à parte.** Se ela não veio com o seu painel, as telas, o Drive e a fila funcionam, mas nenhum vídeo é produzido e o kit da nuvem não está disponível.
 
 ## Documentação
 
 | Guia | Para quem |
 |---|---|
+| [Guia do Claude](GUIA.md) | O Claude de quem está começando: ensina, conecta e organiza tudo |
 | [Como usar](docs/como-usar.md) | Quem vai pedir e aprovar vídeos |
 | [A nuvem](docs/nuvem.md) | Quem quer postar e responder sozinho, com o Supabase |
 | [Por dentro](docs/por-dentro.md) | Quem vai mexer no código |
@@ -41,10 +44,10 @@ Para abrir só as telas, dê dois cliques em `Abrir painel.bat` (precisa do Pyth
 | Referências, pedidos, aprovação e agenda no Drive | Funciona |
 | Produção de vídeos | Funciona com o `motor/` |
 | Tela da nuvem | Testada com uma nuvem simulada |
-| Kit para montar uma nuvem nova | Conferido, ainda não testado em um projeto novo |
+| Kit para montar uma nuvem nova | Banco montado do zero em um simulador. Falta testar em um Supabase novo de verdade |
 | Mensagens automáticas sem a nuvem | Testadas com um Instagram simulado |
 | Mac | Ainda não testado |
 
 ## Créditos
 
-Os exemplos de obra, clínica e advocacia foram feitos com o motor e gravações do [Pexels](https://www.pexels.com). Os do criador são trechos de Reels do dono do projeto. As falas e os números da demonstração são ilustrativos. A letra é a [Inter](https://rsms.me/inter/), com licença OFL.
+Os exemplos de obra, clínica e advocacia foram feitos com o motor e gravações do [Pexels](https://www.pexels.com). Os do criador são trechos de Reels do dono do projeto. As falas e os números da demonstração são ilustrativos. As letras são [Inter](https://rsms.me/inter/), Montserrat e uma versão reduzida da Playfair Display, todas com licença OFL (em `fontes/`).

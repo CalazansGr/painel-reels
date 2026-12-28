@@ -13,7 +13,7 @@
 
   /* ---------- Real ---------- */
   /* Com a nuvem ligada, o que já foi aprovado aqui está lá: a lista daqui mostra só o que ainda depende da pessoa ou do Claude */
-  let feitos = [];
+  let feitos = [], tarde = 0;
   const N = () => PR.nuvem;
   P.montar = () => {
     if (!A().real) return;
@@ -32,7 +32,13 @@
       PR.locais[clipe] = { mp4: `/api/video?b=${encodeURIComponent(b.id)}`, webp: b.capa ? `/api/capa?id=${b.chave}` : (PR.locais[clipe] || {}).webp || '' };
       return { ...b, clipe };
     });
-    est.marca = d.marca; if (!N().ativo) est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
+    /* mexe por dentro: a tela aberta segura estes objetos. Com algo ainda por salvar, o que ela acabou de escrever vale mais que o do Drive */
+    if (!tarde) {
+      est.marca = Object.assign(est.marca || {}, d.marca);
+      const e = est.estilo = est.estilo || {}, n = d.estilo || {};
+      Object.keys(e).forEach((k) => { if (!(k in n)) delete e[k]; }); Object.assign(e, n);
+    }
+    if (!N().ativo) est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
     P.visto = d.claude; P.previsao = d.previsao || 0;
     Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', ...(N().ativo ? {} : { instagram: d.instagram.estado }) });
     est.ig = d.instagram;
@@ -202,12 +208,12 @@
     return id;
   };
   P.salvarRitmo = async () => { if (N().ativo) return N().ajustar('slots', PR.horarios(S().ritmo.n, S().ritmo.das, S().ritmo.ate)); P.ajustes(); };
-  let tarde;
+  /* tarde: espera ou envio em andamento. Só volta a zero quando o Drive já tem o que está na tela */
   P.ajustes = () => {
     PR.salvar();
     if (!A().real || !A().servidor.ligado) return;
     clearTimeout(tarde);
-    tarde = setTimeout(() => PR.api('ajustes', { marca: S().marca, ...(N().ativo ? {} : { ritmo: S().ritmo }) }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 450);
+    const este = tarde = setTimeout(() => PR.api('ajustes', { marca: S().marca, estilo: S().estilo || {}, ...(N().ativo ? {} : { ritmo: S().ritmo }) }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })).finally(() => { if (tarde === este) tarde = 0; }), 450);
   };
 
   /* ---------- O relógio: na demonstração ele faz um vídeo por vez; no real, pergunta ao servidor ---------- */
