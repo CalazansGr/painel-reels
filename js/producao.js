@@ -25,7 +25,8 @@
     });
     est.marca = d.marca; est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
     P.visto = d.claude; P.previsao = d.previsao || 0;
-    Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', instagram: 'falta' });
+    Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', instagram: d.instagram.estado });
+    est.ig = d.instagram;
     PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela(); fazerCapas();
     return d;
   }
@@ -144,6 +145,7 @@
     S().dmPedido = { pedido, anda: 0 };
     return mudei();
   };
+  P.religarDms = () => agir('instagram/religar', {}); /* só existe no real */
   P.cancelarDms = async () => {
     if (A().real) return agir('dms/cancelar', {});
     S().dmPedido = null;

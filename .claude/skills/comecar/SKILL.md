@@ -64,7 +64,11 @@ python motor/fala.py vozes
 
 Mostre só os nomes, sugira uma que combine com a marca e guarde a escolhida com `--usar ID`.
 
-## 6. Primeiro vídeo
+## 6. Instagram (opcional)
+
+Só para responder comentário e direct sozinho. Não ofereça no primeiro dia se ela só quer vídeo. Quando ela pedir: skill `conectar-instagram`.
+
+## 7. Primeiro vídeo
 
 Quando o diagnóstico disser TUDO PRONTO:
 

@@ -3,7 +3,7 @@
     ~/.painel-reels/pedidos/<id>.json   um arquivo por vídeo: o que foi pedido e em que pé está
     Meu Drive/Painel de Reels/
         _marca.json                     @, nicho, público, tom, cores e quantos vídeos por dia
-        _mensagens.json                 as respostas automáticas do Instagram (o painel ainda não envia)
+        _mensagens.json                 as respostas automáticas do Instagram (instagram.py envia)
         Vídeos brutos/                  gravações da pessoa
         Vídeos prontos/Para aprovar/    o que o Claude entregou
         Vídeos prontos/Aprovados/       2026-12-29 09h00 - Título.mp4  (dá para achar pelo celular)
@@ -24,6 +24,8 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+import instagram
+
 P = None  # o módulo servidor, entregue por usar()
 APROVAR, APROVADOS, POSTADOS = "Para aprovar", "Aprovados", "Postados"
 JEITOS = {"2d", "3d", "dividida", "noticia", "auto"}
@@ -36,6 +38,7 @@ sinal = {"esperando": 0.0, "vivo": 0.0}
 def usar(servidor):
     global P
     P = servidor
+    instagram.usar(servidor, sys.modules[__name__])
 
 
 # ---------- Pedidos ----------
@@ -197,7 +200,7 @@ def ajustes(d):
         return {}
 
 
-# ---------- Mensagens automáticas: aqui só se guarda e se pede para o Claude montar. Nada é enviado ----------
+# ---------- Mensagens automáticas: aqui se guarda e se pede para o Claude montar. Quem envia é instagram.py ----------
 QUANDO = {"comentario", "direct", "story"}
 OBJETIVOS = {"link", "preco", "horario", "duvida"}
 
@@ -233,10 +236,28 @@ def dm_limpa(d):
         raise P.Falha("Escreva a mensagem que a pessoa vai receber.")
     palavras = d.get("palavras") if isinstance(d.get("palavras"), list) else []
     comenta = d["quando"] == "comentario"
-    return {"id": d["id"] if re.fullmatch(r"[0-9a-f]{12}", str(d.get("id") or "")) else uuid.uuid4().hex[:12], "quando": d["quando"],
-            "palavras": [w for w in (texto(w, 40) for w in palavras[:12]) if w], "onde": texto(d.get("onde"), 12) if comenta else "", "texto": msg,
+    x = {"id": d["id"] if re.fullmatch(r"[0-9a-f]{12}", str(d.get("id") or "")) else uuid.uuid4().hex[:12], "quando": d["quando"],
+            "palavras": [w for w in (texto(w, 40) for w in palavras[:12]) if w], "onde": re.sub(r"\D", "", str(d.get("onde") or ""))[:30] if comenta else "", "texto": msg,
             "botao": texto(d.get("botao"), 20), "link": endereco(d.get("link")), "publica": texto(d.get("publica"), 200) if comenta else "",
-            "ligada": False, "nova": bool(d.get("nova"))}  # ligada só quando existir envio de verdade
+            "ligada": False, "nova": bool(d.get("nova"))}
+    if len(instagram.mensagem(x).encode()) > 1000:
+        raise P.Falha("A mensagem passou do tamanho que o Instagram aceita. Corte um pouco.")
+    return x
+
+
+def pode_ligar(x, lista):
+    """Ligar é começar a mandar mensagem de verdade: aqui se confere tudo de novo, mesmo que a tela já tenha conferido."""
+    if not instagram.ligada():
+        raise P.Falha("Conecte o Instagram antes de ligar.")
+    falta = re.search(r"\[[^\]]+\]", " ".join((x["texto"], x["publica"], x["botao"], x["link"])))
+    if falta:
+        raise P.Falha(f"Troque {falta[0]} pela informação de verdade.")
+    minhas = {instagram.norma(p) for p in x["palavras"]}
+    for y in lista:
+        if y["id"] != x["id"] and y.get("ligada") and (y["quando"], y.get("onde", "")) == (x["quando"], x["onde"]):
+            suas = {instagram.norma(p) for p in y["palavras"]}
+            if minhas & suas or (not minhas and not suas):
+                raise P.Falha("Outra resposta ligada já usa essa palavra. Mude a palavra.")
 
 
 def abrir_dms():
@@ -250,6 +271,10 @@ def salvar_dm(d):
     with P.trava:
         x, lista = dm_limpa(d.get("dm")), abrir_dms()
         i = next((k for k, y in enumerate(lista) if y["id"] == x["id"]), None)
+        if d["dm"].get("ligada"):
+            pode_ligar(x, lista)
+            antes = lista[i] if i is not None else {}
+            x.update(ligada=True, ligada_em=antes.get("ligada_em") if antes.get("ligada") else time.time())  # vale para o que chegar daqui em diante
         if i is not None:
             lista[i] = x
         elif len(lista) >= 100:
@@ -323,9 +348,10 @@ def visao():
         tempos = [x["minutos"] for x in pedidos if x.get("minutos")][-10:]
         videos = [{**{k: x[k] for k in CAMPOS if k in x}, "formato": x.get("formato") or (x.get("pedido") or {}).get("jeito"), "pedido": x.get("pedido") or {}, "arquivo": bool(x["arquivo"]) and x["estado"] != "produzindo",
                    "capa": (P.CASA / "capas" / f"{x['id']}.jpg").exists()} for x in pedidos]
+        ig = instagram.visao()
         return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "claude": {"estado": presenca(pedidos)},
                 "chaves": {k: "ok" if k in chaves() else "falta" for k in VOZES}, "previsao": round(sum(tempos) / len(tempos), 1) if tempos else 0,
-                "dms": dms_visiveis(), "dmPedido": {"erro": monta[0]["erro"], "pedido": monta[0]["pedido"]} if monta else None}
+                "instagram": ig, "dms": [{**m, "enviadas": ig.get("contagem", {}).get(m["id"], 0)} for m in dms_visiveis()], "dmPedido": {"erro": monta[0]["erro"], "pedido": monta[0]["pedido"]} if monta else None}
 
 
 # ---------- Pedir ----------
@@ -586,7 +612,8 @@ def pacote(x):
             fora["gravacao"] = str(brutos_dir() / p["gravacao"])
     if x["tipo"] == "mensagens":
         fora["ja_existem"] = [{k: m.get(k) for k in ("quando", "palavras", "onde", "texto", "link")} for m in dms_visiveis()]
-        fora["videos"] = [{"id": v["id"], "titulo": v["titulo"], "fala": v.get("fala", "")[:300]} for v in todos() if v["tipo"] == "video" and v["estado"] in ("agendado", "publicado")][-20:]
+        fora["posts"] = instagram.visao().get("posts", [])  # só com o Instagram conectado: o id serve para prender a resposta a um vídeo
+        fora["videos"] = [{"titulo": v["titulo"], "fala": v.get("fala", "")[:300]} for v in todos() if v["tipo"] == "video" and v["estado"] in ("agendado", "publicado")][-20:]
     if p.get("ref"):
         base = P.refs_dir()
         achado = next(((k, f) for k, f in P.conferir(base).items() if f["id"] == p["ref"]), None)
@@ -744,7 +771,8 @@ def m_estado(_):
     fora = {"drive": e["drive"], "ligado": e["ligado"], "baixador": e["baixador"], "vozes": [k for k in VOZES if k in chaves()]}
     if e["ligado"]:
         v = visao()
-        fora.update(marca=v["marca"], ritmo=v["ritmo"], brutos=len(v["brutos"]), refs=len(P.lista()["refs"]), previsao_min=v["previsao"], videos={s: sum(1 for x in v["videos"] if x["estado"] == s) for s in ("produzindo", "gravar", "aprovar", "agendado", "publicado")})
+        fora.update(marca=v["marca"], ritmo=v["ritmo"], brutos=len(v["brutos"]), refs=len(P.lista()["refs"]), previsao_min=v["previsao"], videos={s: sum(1 for x in v["videos"] if x["estado"] == s) for s in ("produzindo", "gravar", "aprovar", "agendado", "publicado")},
+                    instagram={k: v for k, v in v["instagram"].items() if k not in ("posts", "contagem")})
     return fora
 
 
@@ -759,3 +787,4 @@ ACOES = {
     "motor/estado": (m_estado, None), "motor/proximo": (m_proximo, None), "motor/retomar": (m_retomar, None), "motor/andamento": (m_andamento, None), "motor/roteiro": (m_roteiro, None),
     "motor/assuntos": (m_assuntos, None), "motor/entregar": (m_entregar, None), "motor/falhar": (m_falhar, None), "motor/ficha": (m_ficha, None),
 }
+ACOES.update({k: (f, visao) for k, f in instagram.ACOES.items()})

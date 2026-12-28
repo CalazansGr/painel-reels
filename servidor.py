@@ -27,6 +27,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+import instagram
 import producao
 
 AQUI = Path(__file__).resolve().parent
@@ -826,7 +827,7 @@ def main():
         fila.extend(tarefa(x["link"], x.get("pasta", "")) for x in ler_json(CASA / "fila.json", []) if site(x.get("link", "")))
     except (ValueError, TypeError, AttributeError):
         pass
-    for alvo in (faxina, trabalhar, trabalhar):
+    for alvo in (faxina, trabalhar, trabalhar, instagram.trabalhar):
         threading.Thread(target=alvo, daemon=True).start()
     print(f"Painel aberto em http://localhost:{PORTA}  (feche esta janela para parar)", flush=True)
     if "--abrir" in sys.argv:

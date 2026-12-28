@@ -29,9 +29,11 @@
     drive: { nome: 'Google Drive', papel: 'Guarda tudo na sua conta', tipo: 'conta', icone: 'pasta', essencial: true },
     eleven: { nome: 'ElevenLabs', papel: 'Voz das animações', tipo: 'chave', icone: 'microfone', site: 'https://elevenlabs.io/app/settings/api-keys' },
     vibi: { nome: 'Vibi.pro', papel: 'Voz reserva', tipo: 'chave', icone: 'microfone', site: 'https://vibi.pro' },
-    instagram: { nome: 'Instagram', papel: 'Postar, números e comentários', tipo: 'conta', icone: 'instagram' }
+    instagram: { nome: 'Instagram', papel: 'Postar, números e mensagens', tipo: 'chave', icone: 'instagram', site: 'https://developers.facebook.com/apps/' }
   };
   PR.ROTULO_CONEXAO = { ok: 'Conectado', falta: 'Falta conectar', erro: 'Deu erro' };
+  /* No painel instalado o Instagram só responde mensagens: quem posta é a pessoa */
+  PR.postaSozinho = () => !PR.acervo.real && PR.estado.conexoes.instagram === 'ok';
   PR.temVoz = () => ['eleven', 'vibi'].some((k) => PR.estado.conexoes[k] === 'ok');
 
   /* ---------- Datas ---------- */
@@ -224,7 +226,7 @@
     movimento: true, ritmo: { n: 3, das: '08:00', ate: '21:00' },
     marca: { arroba: '', nicho: '', publico: '', tom: [], cores: ['#FF6A1A', '#FFFFFF'] },
     conexoes: { claude: 'falta', drive: 'falta', eleven: 'falta', vibi: 'falta', instagram: 'falta' },
-    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null, postados: {}, dms: [], dmPedido: null
+    pasta: null, videos: [], refs: [], pastas: [], sobre: {}, brutos: [], comentarios: [], docs: {}, motivos: {}, rascunho: null, postados: {}, dms: [], dmPedido: null, ig: {}
   });
   PR.cenario = (qual) => {
     const base = { ...PR.vazio(), logado: true, cenario: qual };
@@ -265,7 +267,7 @@
   PR.problemas = () => {
     const s = PR.estado, fora = [], parados = s.videos.filter((v) => v.estado === 'produzindo' && v.erro);
     if (s.conexoes.claude === 'erro') fora.push({ titulo: 'O Claude parou de responder', texto: 'Seus pedidos estão guardados e continuam assim que ele voltar.', acao: 'Ligar de novo', rota: '#/conexoes?abrir=claude' });
-    if (s.conexoes.instagram === 'erro') fora.push({ titulo: 'O Instagram desconectou', texto: 'Entre de novo, ou baixe os vídeos e poste pelo celular.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
+    if (s.conexoes.instagram === 'erro') fora.push({ titulo: 'O Instagram desconectou', texto: 'As mensagens automáticas pararam. Gere outra chave e cole em Conexões.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
     ['eleven', 'vibi'].filter((k) => s.conexoes[k] === 'erro').forEach((k) => fora.push(s.motivos[k] === 'chave'
       ? { titulo: `A chave do ${PR.SERVICOS[k].nome} não funcionou`, texto: 'Confira se copiou inteira, ou crie outra.', acao: 'Ver a chave', rota: `#/conexoes?abrir=${k}` }
       : { titulo: `O crédito do ${PR.SERVICOS[k].nome} acabou`, texto: 'Os vídeos saem só com legenda até você recarregar por lá.', acao: 'Resolver', rota: `#/conexoes?abrir=${k}` }));

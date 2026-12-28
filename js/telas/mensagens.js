@@ -16,40 +16,46 @@
   const tem = (t, p) => { const n = norma(p).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); return !!n && new RegExp(`(^|[^\\p{L}\\p{N}])${n}($|[^\\p{L}\\p{N}])`, 'u').test(norma(t)); };
   const dispara = (d, t) => !!t.trim() && (!d.palavras.length || d.palavras.some((p) => tem(t, p)));
   const separar = (t) => t.split(/[,;\n]/).map((x) => x.trim().slice(0, 40)).filter((x, i, l) => x && l.findIndex((y) => norma(y) === norma(x)) === i).slice(0, 12);
+  /* O que sai de verdade: texto e link, juntos. O Instagram conta em bytes, e letra com acento vale dois */
+  const mensagem = (d) => { const t = d.texto.trim(), l = d.link.trim(); return !l || t.includes(l) ? t : `${t}\n\n${d.botao.trim() ? `${d.botao.trim()}: ` : ''}${l}`; };
+  const cabe = (d) => new TextEncoder().encode(mensagem(d)).length <= 1000;
   /* O que falta para poder ligar. Devolve [campo, recado] ou null */
   function falta(d, todas) {
     if (!d.texto.trim()) return ['texto', 'Escreva a mensagem que a pessoa vai receber.'];
     for (const [k, v] of [['texto', d.texto], ['publica', d.publica], ['botao', d.botao], ['link', d.link]]) { const m = /\[[^\]]+\]/.exec(v); if (m) return [k, `Troque ${m[0]} pela informação de verdade.`]; }
-    if (d.botao.trim() && !d.link.trim()) return ['link', 'Cole o link que o botão abre.'];
+    if (!cabe(d)) return ['texto', 'A mensagem passou do tamanho que o Instagram aceita. Corte um pouco.'];
+    if (d.botao.trim() && !d.link.trim()) return ['link', 'Falta colar o link.'];
     if (d.link.trim() && !/^https?:\/\/[^\s.]+\.\S+$/i.test(d.link.trim())) return ['link', 'O link precisa começar com https://'];
     const igual = todas.find((x) => x.id !== d.id && x.ligada && x.quando === d.quando && x.onde === d.onde && (d.palavras.length ? d.palavras.some((p) => x.palavras.some((y) => norma(y) === norma(p))) : !x.palavras.length));
     if (igual) return ['palavras', `“${resumo(igual, true)}” já responde isso. Mude a palavra.`];
     return null;
   }
   const resumo = (d, curto) => (d.palavras.length ? (curto ? d.palavras.join(', ') : `Quem ${FRASE[d.quando]} <b>${d.palavras.map(esc).join('</b> ou <b>')}</b>`) : curto ? 'Qualquer mensagem' : `Quem ${FRASE_TUDO[d.quando]}`);
-  const video = (id) => PR.estado.videos.find((v) => v.id === id);
+  /* Onde a resposta vale. De verdade, são os posts que estão no Instagram; na demonstração, os vídeos do painel */
+  const lugares = () => (PR.acervo.real ? PR.estado.ig.posts || [] : PR.estado.videos.filter((v) => ['publicado', 'agendado'].includes(v.estado)).slice(-60).reverse().map((v) => ({ id: v.id, nome: v.titulo })));
+  const lugar = (id) => lugares().find((v) => v.id === id);
 
   /* ---------- Prévia: a conversa do jeito que o cliente vê ---------- */
   function conversa(d, fala) {
-    const S = PR.estado, arroba = esc(S.marca.arroba || 'sua.marca'), disse = fala || d.palavras[0] || 'Oi!', vai = dispara(d, disse);
-    const dela = d.quando === 'comentario' ? `<div class="dm-com"><p><b>cliente</b> ${esc(disse)}</p>${vai && d.publica.trim() ? `<p class="dm-pub"><b>${arroba}</b> ${esc(d.publica)}</p>` : ''}</div>` : `${d.quando === 'story' ? '<small class="dm-nota">Respondeu ao seu story</small>' : ''}<p class="dm-b dm-ela">${esc(disse)}</p>`;
+    const S = PR.estado, nome = (S.ig || {}).usuario || S.marca.arroba || 'sua.marca', arroba = esc(nome), disse = fala || d.palavras[0] || 'Oi!', vai = dispara(d, disse);
+    const dela = d.quando === 'comentario' ? `<div class="dm-com"><p><b>cliente</b> ${esc(disse)}</p>${vai && d.publica.trim() ? `<p class="dm-pub"><b>${arroba}</b> @cliente ${esc(d.publica)}</p>` : ''}</div>` : `${d.quando === 'story' ? '<small class="dm-nota">Respondeu ao seu story</small>' : ''}<p class="dm-b dm-ela">${esc(disse)}</p>`;
     const sua = !vai ? `<small class="dm-nota">Sem resposta. Falta a palavra ${d.palavras.map((p) => `“${esc(p)}”`).join(' ou ')}.</small>` : !d.texto.trim() ? '<small class="dm-nota">Sua mensagem aparece aqui</small>'
-      : `${d.quando === 'comentario' ? '<small class="dm-nota">No direct</small>' : ''}<div class="dm-b dm-sua"><p>${esc(d.texto)}</p>${d.botao.trim() || d.link.trim() ? `<span>${esc(d.botao.trim() || 'Abrir')}</span>` : ''}</div>`;
-    return `<div class="dm-tela"><header><i>${esc((S.marca.arroba || 'S')[0].toUpperCase())}</i><b>${arroba}</b></header><div class="dm-conv">${dela}${sua}</div></div>`;
+      : `${d.quando === 'comentario' ? '<small class="dm-nota">No direct</small>' : ''}<div class="dm-b dm-sua"><p>${esc(mensagem(d))}</p></div>`;
+    return `<div class="dm-tela"><header><i>${esc(nome[0].toUpperCase())}</i><b>${arroba}</b></header><div class="dm-conv">${dela}${sua}</div></div>`;
   }
 
   /* ---------- Montar do seu jeito ---------- */
   function editar(orig, com) {
     const S = PR.estado, d = { ...novo(), ...orig, palavras: [...(orig.palavras || [])] }, ja = !!d.id;
-    const vs = S.videos.filter((v) => ['publicado', 'agendado'].includes(v.estado)).slice(-60).reverse();
-    if (d.onde && !vs.some((v) => v.id === d.onde)) { const v = video(d.onde); v ? vs.unshift(v) : (d.onde = ''); }
+    const vs = lugares();
+    if (d.onde && !vs.some((v) => v.id === d.onde)) vs.unshift({ id: d.onde, nome: 'O vídeo escolhido antes' }); /* nunca vira "todos" calado */
     const j = PR.janela(`<form class="dm-ed" novalidate><div class="dm-f"><h2>${ja ? 'Mudar a resposta' : 'Nova resposta automática'}</h2>
       ${ja ? '' : `<div class="campo"><span class="rotulo" id="dm-m">Comece por um modelo <small>(opcional)</small></span><div class="fichas" role="group" aria-labelledby="dm-m">${PR.DM_MODELOS.map((m) => `<button type="button" class="ficha ficha-p" data-m="${m.id}">${m.nome}</button>`).join('')}</div></div>`}
       <div class="campo"><span class="rotulo">Quando alguém…</span>${PR.segmentos('quando', QUANDO.map(([a, b]) => [a, b]), d.quando, 'Quando alguém')}</div>
       <div class="campo"><label for="dm-p">Com qual palavra?</label><input class="entrada" id="dm-p" autocomplete="off" placeholder="Ex.: quero, link" value="${esc(d.palavras.join(', '))}" aria-describedby="dm-pd"><small id="dm-pd">Separe com vírgula. Vazio responde qualquer mensagem.</small></div>
-      <div class="campo" data-so="comentario"><label for="dm-o">Em qual vídeo?</label><select class="entrada" id="dm-o"><option value="">Em todos</option>${vs.map((v) => `<option value="${esc(v.id)}" ${v.id === d.onde ? 'selected' : ''}>${esc(v.titulo)}</option>`).join('')}</select></div>
+      <div class="campo" ${vs.length ? 'data-so="comentario"' : 'hidden'}><label for="dm-o">Em qual vídeo?</label><select class="entrada" id="dm-o"><option value="">Em todos</option>${vs.map((v) => `<option value="${esc(v.id)}" ${v.id === d.onde ? 'selected' : ''}>${esc(v.nome)}</option>`).join('')}</select></div>
       <div class="campo"><label for="dm-t">A pessoa recebe no direct</label><textarea class="entrada" id="dm-t" maxlength="900" placeholder="Ex.: Oi! Aqui está o link que você pediu.">${esc(d.texto)}</textarea></div>
-      <div class="dm-dois"><div class="campo"><label for="dm-b">Botão <small>(opcional)</small></label><input class="entrada" id="dm-b" maxlength="20" autocomplete="off" placeholder="Ex.: Abrir" value="${esc(d.botao)}"></div><div class="campo"><label for="dm-l">Link do botão</label><input class="entrada" id="dm-l" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://" value="${esc(d.link)}"></div></div>
+      <div class="dm-dois"><div class="campo"><label for="dm-b">Nome do link</label><input class="entrada" id="dm-b" maxlength="20" autocomplete="off" placeholder="Ex.: Abrir" value="${esc(d.botao)}"></div><div class="campo"><label for="dm-l">Link <small>(opcional)</small></label><input class="entrada" id="dm-l" type="url" inputmode="url" maxlength="500" autocomplete="off" placeholder="https://" value="${esc(d.link)}"></div></div>
       <div class="campo" data-so="comentario"><label for="dm-c">Resposta no comentário <small>(opcional)</small></label><input class="entrada" id="dm-c" maxlength="200" autocomplete="off" placeholder="Ex.: Te mandei no direct!" value="${esc(d.publica)}"></div>
       <p class="msg-erro" id="dm-e" role="alert"></p>
       <div class="bts">${com ? `<button type="submit" class="bt bt-vai" data-v="ligar">${d.ligada ? 'Salvar' : 'Salvar e ligar'}</button>${d.ligada ? '' : '<button type="submit" class="bt bt-nu" data-v="so">Só salvar</button>'}` : '<button type="submit" class="bt bt-vai" data-v="so">Salvar</button>'}${ja ? `<button type="button" class="bt bt-nu bt-perigo" data-x>${icone('lixo')}Apagar</button>` : ''}</div></div>
@@ -81,7 +87,7 @@
       e.preventDefault();
       if (ocupado) return;
       ler();
-      const b = e.submitter || $('[type=submit]', j), ligar = b.dataset.v === 'ligar', f = ligar ? falta(d, S.dms) : d.texto.trim() ? null : falta(d, []);
+      const b = e.submitter || $('[type=submit]', j), ligar = b.dataset.v === 'ligar', f = ligar ? falta(d, S.dms) : d.texto.trim() && cabe(d) ? null : falta(d, []);
       if (f) { $('#dm-e', j).innerHTML = icone('alerta') + `<span>${esc(f[1])}</span>`; const c = $(CAMPO[f[0]], j); c.setAttribute('aria-invalid', 'true'); c.focus(); return; }
       ocupado = true;
       try { await PR.ocupar(b, 'Salvando…', () => P.salvarDm({ ...d, ligada: ligar, nova: false })); j.fechar(); PR.redesenhar(); PR.avisar(ligar ? 'Resposta ligada.' : 'Resposta salva.'); } catch (x) { PR.avisar(x.message, { tipo: 'erro' }); } finally { ocupado = false; }
@@ -114,8 +120,16 @@
   PR.mensagens = (r, com) => {
     const S = PR.estado, l = S.dms, ped = S.dmPedido, real = PR.acervo.real;
     const bClaude = (c) => `<button type="button" class="bt ${c}" data-claude ${ped && !ped.erro ? 'disabled' : ''}>${icone('varinha')}O Claude monta</button>`;
-    r.append(el(`<div class="linha-t dm-topo"><div><h2>Mensagens automáticas</h2><p class="apoio">A pessoa comenta ou chama, e recebe a resposta na hora.</p></div>${l.length || ped ? `<div class="bts">${bClaude('bt-vai')}<button type="button" class="bt" data-novo>${icone('adicionar')}Eu monto</button></div>` : ''}</div>`));
-    if (!com && (real || l.length)) r.append(el(`<p class="dm-aviso">${icone('alerta')}<span>${real ? 'O painel ainda não envia sozinho. Suas respostas ficam salvas, e você pode copiar o texto e usar no Instagram.' : 'Falta conectar o Instagram para enviar. Suas respostas já ficam prontas.'}</span></p>`));
+    r.append(el(`<div class="linha-t dm-topo"><div><h2>Mensagens automáticas</h2><p class="apoio">A pessoa comenta ou chama, e recebe a resposta sozinha.</p></div>${l.length || ped ? `<div class="bts">${bClaude('bt-vai')}<button type="button" class="bt" data-novo>${icone('adicionar')}Eu monto</button></div>` : ''}</div>`));
+    const aviso = (t, bt = '') => r.append(el(`<div class="dm-aviso">${icone('alerta')}<span>${esc(t)}</span>${bt}</div>`));
+    const ig = S.ig || {};
+    if (!com && S.conexoes.instagram !== 'erro' && (real || l.length)) aviso('Falta conectar o Instagram para enviar. Enquanto isso, suas respostas ficam prontas.', '<a class="bt bt-mini" href="#/conexoes?abrir=instagram">Conectar</a>');
+    if (com && real) {
+      if (ig.pausado) aviso('O Instagram bloqueou as respostas, e eu parei tudo. Espere pelo menos um dia antes de religar. Volto mais devagar.', '<button type="button" class="bt bt-mini" data-religa>Religar</button>');
+      else if (ig.descanso) aviso(`O Instagram pediu uma pausa. Volto a responder sozinho em ${ig.descanso}.`);
+      else if (ig.avisos.length) ig.avisos.forEach((a) => aviso(a));
+      else if (l.some((d) => d.ligada)) r.append(el(`<p class="dm-vivo" role="status"><i></i><span><strong>Respondendo.</strong> Deixe este computador ligado.</span><small class="nums">${ig.hoje} hoje${ig.fila ? ` · ${ig.fila} na fila` : ''}</small></p>`));
+    }
     if (ped) {
       const desl = P.claude() === 'desligado';
       r.append(el(ped.erro ? `<div class="cartao dm-ped"><p class="msg-erro">${icone('alerta')}<span>${esc(ped.erro)}</span></p><div class="bts"><button type="button" class="bt bt-mini" data-outra>Pedir de novo</button><button type="button" class="bt bt-mini bt-nu" data-cancela>Fechar</button></div></div>`
@@ -124,19 +138,19 @@
     if (!l.length && !ped) r.append(el(`<div class="dm-ini"><button type="button" class="cartao" data-claude>${icone('varinha')}<strong>O Claude monta</strong><span>Você diz o que quer e revisa o que ele fez.</span></button><button type="button" class="cartao" data-novo>${icone('adicionar')}<strong>Eu monto</strong><span>Escolha a palavra e escreva a resposta.</span></button></div>`));
     else if (l.length) {
       r.append(el(`<ul class="dm-l">${l.map((d) => {
-        const f = falta(d, l), v = d.onde && video(d.onde);
-        const pe = [d.quando === 'comentario' ? (v ? `Só em “${esc(v.titulo)}”` : '') : '', com && d.enviadas ? `${PR.num(d.enviadas)} enviadas` : ''].filter(Boolean).join(' · ');
+        const f = falta(d, l), v = d.onde && lugar(d.onde);
+        const pe = [d.quando === 'comentario' ? (v ? `Só em “${esc(v.nome)}”` : '') : '', com && d.enviadas ? `${PR.num(d.enviadas)} ${d.enviadas === 1 ? 'enviada' : 'enviadas'}` : ''].filter(Boolean).join(' · ');
         return `<li class="cartao" data-d="${esc(d.id)}" data-anima><button type="button" class="dm-abre" aria-label="Mudar: ${esc(resumo(d, true))}"><span class="dm-ic">${icone(QUANDO.find((q) => q[0] === d.quando)[2])}</span><span class="dm-x"><strong>${resumo(d)}</strong><span>${esc(d.texto)}</span><small>${d.nova ? '<em>Feita pelo Claude, falta revisar</em>' : ''}${pe}</small></span></button>
           <div class="dm-a">${f && !d.ligada && f[0] !== 'palavras' ? '<button type="button" class="bt bt-mini" data-abre>Completar</button>' : com ? `<label class="chaveta"><span class="so-leitor">Ligar: ${esc(resumo(d, true))}</span><input type="checkbox" role="switch" ${d.ligada ? 'checked' : ''}></label>` : `<button type="button" class="bt bt-mini" data-copia>${icone('copiar')}Copiar</button>`}</div></li>`;
       }).join('')}</ul>`));
     }
-    r.append(el(`<p class="dica dm-regra">O Instagram só deixa responder quem chamou você. Por comentário é uma mensagem, em até 7 dias; o resto da conversa segue quando a pessoa responde.${com ? ' Simulado: nenhuma mensagem sai deste protótipo.' : ''}</p>`));
+    r.append(el(`<p class="dica dm-regra">Vale para quem chamar depois de você ligar. Sai no máximo uma mensagem por minuto, para o Instagram não bloquear a conta.${com && !real ? ' Aqui é simulado: nenhuma mensagem sai.' : ''}</p>`));
 
     const achar = (n) => l.find((d) => d.id === n.closest('[data-d]').dataset.d);
     $$('[data-claude]', r).forEach((b) => b.addEventListener('click', () => pedir()));
     $$('[data-novo]', r).forEach((b) => b.addEventListener('click', () => editar(novo(), com)));
     $$('.dm-abre, [data-abre]', r).forEach((b) => b.addEventListener('click', () => editar(achar(b), com)));
-    $$('[data-copia]', r).forEach((b) => b.addEventListener('click', async () => { const d = achar(b); try { await navigator.clipboard.writeText([d.texto, d.link].filter(Boolean).join('\n')); PR.avisar('Mensagem copiada.'); } catch (e) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } }));
+    $$('[data-copia]', r).forEach((b) => b.addEventListener('click', async () => { const d = achar(b); try { await navigator.clipboard.writeText(mensagem(d)); PR.avisar('Mensagem copiada.'); } catch (e) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } }));
     $$('.dm-a [role=switch]', r).forEach((i) => i.addEventListener('change', async () => {
       const d = achar(i), f = i.checked && falta(d, l);
       if (f) { i.checked = false; PR.avisar(f[1], { tipo: 'erro' }); return; }
@@ -145,9 +159,11 @@
     const c = $('[data-cancela]', r), o = $('[data-outra]', r);
     c && c.addEventListener('click', async () => { try { await P.cancelarDms(); PR.redesenhar(); } catch (x) { PR.avisar(x.message, { tipo: 'erro' }); } });
     o && o.addEventListener('click', () => pedir(ped.pedido));
+    const g = $('[data-religa]', r);
+    g && g.addEventListener('click', async () => { try { await PR.ocupar(g, 'Religando…', P.religarDms); PR.redesenhar(); } catch (x) { PR.avisar(x.message, { tipo: 'erro' }); } });
 
     /* Chegou resposta do Claude? A lista se atualiza, menos com uma janela aberta */
-    const cara = () => JSON.stringify([S.dms.map((d) => [d.id, d.texto]), S.dmPedido, P.claude() === 'desligado']);
+    const cara = () => JSON.stringify([S.dms.map((d) => [d.id, d.texto, d.ligada, d.enviadas]), { ...S.ig, posts: 0 }, S.dmPedido, P.claude() === 'desligado']);
     let antes = cara();
     P.aoMudar = () => { const n = cara(); if (n !== antes && !$('dialog[open]')) { antes = n; PR.redesenhar(); } };
   };

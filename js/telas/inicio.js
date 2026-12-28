@@ -5,7 +5,7 @@ PR.telas.inicio = {
     'use strict';
     const { $$, el, esc, icone } = PR, S = PR.estado, P = PR.producao;
     const da = (e) => S.videos.filter((v) => v.estado === e), n = (q, a, b) => `${q} ${q === 1 ? a : b}`;
-    const ver = da('aprovar'), gravar = da('gravar'), fazendo = da('produzindo').filter((v) => !v.erro), nada = S.conexoes.instagram !== 'ok';
+    const ver = da('aprovar'), gravar = da('gravar'), fazendo = da('produzindo').filter((v) => !v.erro), nada = !PR.postaSozinho();
     const postar = nada ? da('agendado').filter(PR.passou).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora)) : [];
     const passos = PR.passos(), falta = passos.filter((p) => !p.feito), ligar = falta.find((p) => p.id === 'drive') || (S.videos.length ? null : falta[0]);
 

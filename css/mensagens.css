@@ -1,7 +1,13 @@
 /* Instagram > Mensagens automáticas */
 .dm-topo { align-items: end; margin-bottom: 20px; }
 .dm-topo .apoio { margin-top: 5px; }
-.dm-aviso { display: flex; gap: 10px; align-items: start; padding: 12px 15px; margin-bottom: 14px; border-radius: 13px; background: var(--alerta-s); color: var(--alerta); font-size: .9375rem; }
+.dm-aviso > span { flex: 1 1 240px; }
+.dm-aviso .bt { background: var(--alerta); color: #1F1500; }
+.dm-vivo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; padding: 12px 15px; border-radius: 13px; background: var(--verde-s); font-size: .9375rem; }
+.dm-vivo i { width: 9px; height: 9px; border-radius: 50%; background: var(--verde); }
+.dm-vivo span { flex: 1 1 240px; }
+.dm-vivo small { color: var(--verde); font-size: inherit; }
+.dm-aviso { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 15px; margin-bottom: 14px; border-radius: 13px; background: var(--alerta-s); color: var(--alerta); font-size: .9375rem; }
 .dm-ped { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 12px; padding-block: 14px; }
 .dm-ini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .dm-ini .cartao { display: grid; gap: 6px; justify-items: start; text-align: left; padding: 28px; transition: background .15s; }
@@ -49,7 +55,6 @@
 .dm-b { max-width: 88%; border-radius: 17px; padding: 8px 12px; }
 .dm-ela { justify-self: end; background: #3797F0; color: #00142B; }
 .dm-sua { justify-self: start; background: #262628; }
-.dm-sua span { display: block; margin-top: 8px; padding: 7px 10px; border-radius: 10px; text-align: center; font-weight: 600; background: #3A3A3E; }
 .dm-nota { justify-self: center; text-align: center; color: var(--suave); font-size: 12px; }
 
 @media (max-width: 900px) {

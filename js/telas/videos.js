@@ -123,7 +123,7 @@
   function abrir(v) {
     if (!v) return;
     if (v.estado === 'aprovar') return aprovarUmPorUm(v.id);
-    const nada = S().conexoes.instagram !== 'ok', passou = v.dia && PR.passou(v);
+    const nada = !PR.postaSozinho(), passou = v.dia && PR.passou(v);
     let meio = '', acoes = '';
     if (v.estado === 'produzindo') {
       meio = v.erro ? `<p class="msg-erro">${icone('alerta')}<span>${esc(v.erro)}</span></p>` : `<div class="jv-prod"><strong>${!v.pct ? 'Na fila' : 'O Claude está fazendo'}</strong>${PR.barraPct(v)}</div>`;
@@ -185,7 +185,7 @@
   /* ---------- Agenda: cada coluna é um dia. Acima de 6 por dia os cartões afinam; acima de 16, agrupam por hora ---------- */
   function agenda(raiz) {
     const hoje = PR.dia(), hs = PR.horarios(), n = S().ritmo.n, junto = n > 16, dias = Array.from({ length: 7 }, (_, i) => PR.dia(semana * 7 + i));
-    const f = (x, o) => PR.data(x).toLocaleDateString('pt-BR', o).replace('.', ''), nada = S().conexoes.instagram !== 'ok';
+    const f = (x, o) => PR.data(x).toLocaleDateString('pt-BR', o).replace('.', ''), nada = !PR.postaSozinho();
     const tarde = (v) => nada && v.estado === 'agendado' && PR.passou(v);
     const card = (v) => `<li><button type="button" class="ag-c ${tarde(v) ? 'na-hora' : v.estado === 'publicado' ? 'foi' : ''}" data-v="${v.id}" ${v.estado === 'publicado' ? '' : 'data-leva'} data-anima><span data-mini="${v.id}"></span><span><b class="nums">${v.hora}</b><strong>${esc(v.titulo)}</strong>${v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : tarde(v) ? '<small>Hora de postar</small>' : ''}</span></button></li>`;
     const livre = (d, h) => `<li><button type="button" class="ag-livre nums" data-livre="${d}|${h}" aria-label="Horário livre: ${PR.dataCurta(d)}, ${h}"><span>${h}</span>${icone('adicionar')}</button></li>`;

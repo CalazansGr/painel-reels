@@ -1,5 +1,5 @@
 /* Instagram: com conta (métricas e comentários), sem conta (baixar da pasta e postar à mão) e, nos dois, as mensagens
-   automáticas (js/telas/mensagens.js). No painel instalado só existem as mensagens: o resto ainda é demonstração. */
+   automáticas (js/telas/mensagens.js). No painel instalado só existem as mensagens (quem envia é instagram.py): o resto ainda é demonstração. */
 (function () {
   'use strict';
   const { $, $$, el, esc, icone } = PR;
@@ -99,8 +99,8 @@
     titulo: 'Instagram',
     desenhar(r, q) {
       if (PR.acervo.real) {
-        r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1>${PR.estado.marca.arroba ? `<p class="apoio">@${esc(PR.estado.marca.arroba)}</p>` : ''}</div></header>`));
-        PR.mensagens(r, false);
+        r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1><p class="apoio">${PR.estado.ig.usuario ? `@${esc(PR.estado.ig.usuario)}` : 'Nenhuma conta conectada'}</p></div></header>`));
+        PR.mensagens(r, PR.estado.conexoes.instagram === 'ok');
         return null;
       }
       if (q.get('aba')) { aba = q.get('aba'); history.replaceState(null, '', '#/instagram'); }
