@@ -64,7 +64,7 @@ O que acontece no horário depende de como o painel está ligado:
 
 Com a nuvem, a tela tem quatro abas:
 
-- **Resultados:** visualizações, curtidas e salvos, atualizados a cada meia hora, e quais posts foram muito acima dos outros.
+- **Resultados:** visualizações, curtidas e salvos, atualizados a cada meia hora nos posts dos últimos 3 dias, e quais posts foram muito acima dos outros.
 - **Mensagens:** a palavra que a pessoa comenta e o que ela recebe no direct.
 - **Stories:** aprovar, descartar e marcar os que você posta pelo celular.
 - **Ajustes:** pausar tudo, Instagram, TikTok, avisos no Telegram e o que aconteceu.
