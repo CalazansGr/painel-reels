@@ -337,7 +337,7 @@ def presenca(pedidos):
     return "ligado" if agora - sinal["esperando"] < 15 or agora - sinal["vivo"] < 120 else "desligado"
 
 
-CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "dia", "hora", "versao", "roteiro", "obs", "ajustes")
+CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "dia", "hora", "versao", "roteiro", "obs", "ajustes", "legenda")
 
 
 def visao():
@@ -730,7 +730,7 @@ def m_entregar(d):
             renomear(parcial, final)
             (P.CASA / "capas" / f"{x['id']}.jpg").unlink(missing_ok=True)
             x.update(estado="aprovar", titulo=titulo, arquivo=final.relative_to(r).as_posix(), tam=tam, versao=x["versao"] + 1, pct=0, etapa="", erro="", pego=0,
-                     fala=texto(d.get("fala"), 4000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
+                     fala=texto(d.get("fala"), 4000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), legenda=str(d.get("legenda") or "").strip()[:2200] or x.get("legenda", ""), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
             if d.get("formato") in JEITOS - {"auto"}:
                 x["formato"] = d["formato"]
             gravar(x)

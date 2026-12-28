@@ -12,7 +12,8 @@ O caminho dela é sempre o mesmo: **guarda referência → pede vídeo → aprov
 | "produzir", "tem pedido?", "faz os vídeos" | skill `produzir` |
 | pede um vídeo aqui na conversa | peça para ela pedir no painel, em **Criar vídeo**: lá ela escolhe a referência e aprova depois. Abra para ela com `python motor/painel.py abrir --mostrar` |
 | "quero responder as DMs sozinho", "mensagem automática" | skill `mensagens`; o botão fica em **Instagram**, no painel |
-| "conectar Instagram", "o Instagram desconectou" | skill `conectar-instagram` |
+| "postar sozinho", "Supabase", "conectar a nuvem" | skill `conectar-nuvem` |
+| "conectar Instagram", "o Instagram desconectou" | com nuvem ligada (o diagnóstico diz), skill `conectar-nuvem`; sem ela, `conectar-instagram` |
 | "o que esse vídeo tem de bom?", "analisa minhas referências" | skill `analisar-referencia` |
 
 No começo de cada conversa rode `python motor/painel.py diagnostico`. Se tudo estiver pronto, diga isso em uma linha e vá direto atender a fila.

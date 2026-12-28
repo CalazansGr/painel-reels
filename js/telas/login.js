@@ -1,6 +1,7 @@
 /* Entrada: uma frase, um botão e o resultado logo embaixo. */
 PR.desenharLogin = (r) => {
   'use strict';
+  if (PR.nuvem.ativo) return PR.entrarNaNuvem(r);
   const { $ } = PR;
   document.title = 'Entrar · Painel de Reels';
   r.innerHTML = `

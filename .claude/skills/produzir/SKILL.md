@@ -42,6 +42,7 @@ Trabalhe em `pasta_de_trabalho` (chamada de `P` aqui). Avise o andamento em cada
 | 50 | Desenhando as cenas | `python motor/filme.py novo P <formato>` e escreva `P/video.html` seguindo a skill do formato |
 | 70 | Conferindo | `python motor/filme.py testar P`, **olhe** `P/teste.jpg`, corrija |
 | 85 | Gravando o vídeo | `P/som.json`, `python motor/filme.py gravar P`, **olhe** `P/conferir.jpg` |
+| | Legenda do post | Escreva em `legenda.txt`, na pasta de trabalho: a primeira linha segura a pessoa, depois um corpo curto e um pedido só. Até 2.200 letras. A pessoa lê e muda antes de aprovar |
 | | Entregar | `python motor/painel.py entregar <id> --titulo "..." --formato <formato>` |
 
 Título: até 60 letras, como a pessoa falaria do vídeo ("Por que a laje não cai"). `--obs` só quando ela precisa saber algo em uma frase ("Troquei o valor porque não achei a fonte").

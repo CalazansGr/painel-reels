@@ -36,7 +36,7 @@
   };
   /* A pessoa precisa saber, em qualquer tela, se tem alguém trabalhando */
   PR.luzClaude = () => {
-    const c = PR.producao.claude(), n = PR.estado.videos.filter((v) => v.estado === 'produzindo' && !v.erro).length;
+    const c = PR.producao.claude(), n = PR.estado.videos.filter((v) => v.estado === 'produzindo' && !v.erro && !v.nuvem).length; /* o que outra conversa do Claude está fazendo não é pedido daqui */
     const [t, s] = { ligado: ['Claude ligado', n ? 'Já vai começar' : 'Esperando seu pedido'], produzindo: ['Claude produzindo', n === 1 ? '1 vídeo na fila' : `${n} vídeos na fila`], desligado: ['Claude desligado', n ? `${n === 1 ? '1 pedido guardado' : `${n} pedidos guardados`}. Como ligar` : 'Como ligar'] }[c];
     return `<a class="luz luz-${c}" href="#/conexoes?abrir=claude"><i></i><span><strong>${t}</strong><small>${s}</small></span></a>`;
   };

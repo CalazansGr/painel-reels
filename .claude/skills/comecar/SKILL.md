@@ -66,7 +66,10 @@ Mostre só os nomes, sugira uma que combine com a marca e guarde a escolhida com
 
 ## 6. Instagram (opcional)
 
-Só para responder comentário e direct sozinho. Não ofereça no primeiro dia se ela só quer vídeo. Quando ela pedir: skill `conectar-instagram`.
+Não ofereça no primeiro dia se ela só quer vídeo. Quando ela pedir, há dois caminhos:
+
+- **Postar sozinho no horário**, e responder com o computador desligado: skill `conectar-nuvem` (um Supabase dela, cerca de uma hora).
+- **Só responder** comentário e direct, com o computador ligado: skill `conectar-instagram` (uns 20 minutos).
 
 ## 7. Primeiro vídeo
 

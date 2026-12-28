@@ -41,7 +41,7 @@
 
   /* Duração e uma capa tirada do próprio arquivo. Se o navegador não souber abrir, volta vazio. */
   PR.lerVideo = (url) => new Promise((ok) => {
-    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto' }), fim = (x) => { clearTimeout(limite); v.removeAttribute('src'); v.load(); ok(x); };
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', ...(/^https?:/.test(url) ? { crossOrigin: 'anonymous' } : {}) }), fim = (x) => { clearTimeout(limite); v.removeAttribute('src'); v.load(); ok(x); };
     const limite = setTimeout(() => fim({ dur: 0, capa: '' }), 8000);
     v.addEventListener('error', () => v.src && fim({ dur: 0, capa: '' }));
     v.addEventListener('loadeddata', () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); }, { once: true });
@@ -81,7 +81,7 @@
   PR.baixarVideo = async (bt, v) => {
     await PR.ocupar(bt, 'Baixando…', async () => {
       const a = document.createElement('a');
-      a.href = await PR.midia(v.clipe);
+      a.href = v.nuvem ? URL.createObjectURL(await fetch(PR.locais[v.clipe].mp4).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('O arquivo não abriu. Tente de novo.'))))) : await PR.midia(v.clipe); /* de outro endereço, o navegador abriria em vez de baixar */
       a.download = `${v.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp4`;
       await PR.espera(350);
       a.click();

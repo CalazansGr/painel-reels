@@ -7,13 +7,22 @@
   const P = PR.producao = { aoMudar: null, visto: null, previsao: 0 };
   const S = () => PR.estado, A = () => PR.acervo, achar = (id) => S().videos.find((v) => v.id === id);
   const avisarTela = () => { PR.desenharMenu && PR.desenharMenu(); P.aoMudar && P.aoMudar(); };
+  P.avisarTela = avisarTela;
   const mudei = (volta) => { PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela(); return { volta }; };
   const foto = () => { const antes = S().videos.map((v) => ({ ...v })); return async () => { S().videos = antes; mudei(); }; };
 
   /* ---------- Real ---------- */
+  /* Com a nuvem ligada, o que já foi aprovado aqui está lá: a lista daqui mostra só o que ainda depende da pessoa ou do Claude */
+  let feitos = [];
+  const N = () => PR.nuvem;
+  P.montar = () => {
+    if (!A().real) return;
+    S().videos = N().ativo ? [...feitos.filter((v) => ['produzindo', 'gravar', 'aprovar'].includes(v.estado)), ...N().posts] : feitos;
+    PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela();
+  };
   function aplicar(d) {
     const est = S();
-    est.videos = d.videos.map((v) => {
+    feitos = d.videos.map((v) => {
       const clipe = v.arquivo ? 'v:' + v.id + ':' + (v.versao || 0) : null;
       if (clipe) PR.locais[clipe] = { mp4: `/api/video?v=${v.id}&n=${v.versao || 0}`, webp: v.capa ? `/api/capa?id=${v.id}&n=${v.versao || 0}` : (PR.locais[clipe] || {}).webp || '' };
       return { ...v, clipe };
@@ -23,18 +32,18 @@
       PR.locais[clipe] = { mp4: `/api/video?b=${encodeURIComponent(b.id)}`, webp: b.capa ? `/api/capa?id=${b.chave}` : (PR.locais[clipe] || {}).webp || '' };
       return { ...b, clipe };
     });
-    est.marca = d.marca; est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
+    est.marca = d.marca; if (!N().ativo) est.ritmo = d.ritmo; est.dms = d.dms; est.dmPedido = d.dmPedido;
     P.visto = d.claude; P.previsao = d.previsao || 0;
-    Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', instagram: d.instagram.estado });
+    Object.assign(est.conexoes, d.chaves, { claude: d.claude.estado === 'desligado' ? 'falta' : 'ok', ...(N().ativo ? {} : { instagram: d.instagram.estado }) });
     est.ig = d.instagram;
-    PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela(); fazerCapas();
+    P.montar(); fazerCapas();
     return d;
   }
   const agir = async (rota, dados) => {
     const d = aplicar(await PR.api(rota, dados));
     return { ...d, volta: d.desfazer ? async () => { aplicar(await PR.api('producao/desfazer', { chave: d.desfazer })); } : null };
   };
-  P.atualizar = async () => { if (A().real) try { aplicar(await PR.api('producao')); } catch (e) { /* o acervo já avisa que o Drive ou o painel caiu */ } };
+  P.atualizar = async () => { if (A().real && A().servidor.ligado) try { aplicar(await PR.api('producao')); } catch (e) { /* o acervo já avisa que o Drive ou o painel caiu */ } };
 
   const semCapa = new Set();
   let fazendo = false;
@@ -83,13 +92,32 @@
   };
 
   /* ---------- Decidir ---------- */
+  async function aprovarNaNuvem(itens) {
+    const daqui = itens.filter((x) => !N().eMeu(x.id)).map((x) => ({ ...x, v: achar(x.id) })), voltas = [];
+    daqui.forEach((x) => { x.legenda = (x.legenda ?? x.v.legenda ?? '').trim(); if (!x.legenda) throw new Error(`“${x.v.titulo}” está sem legenda. Abra o vídeo e escreva antes de aprovar.`); });
+    if (daqui.length) PR.avisar(daqui.length === 1 ? 'Enviando o vídeo para a nuvem…' : `Enviando ${daqui.length} vídeos para a nuvem…`, { ms: 9000 });
+    let erro = null;
+    for (const x of itens) try {
+      const d = daqui.find((y) => y.id === x.id);
+      if (!d) { voltas.push(await N().agendar(x)); continue; }
+      const nuvem = await N().enviar(d.v, d);
+      let local;
+      try { local = await agir('producao/aprovar', { itens: [{ id: x.id, dia: x.dia, hora: x.hora }] }); } catch (e) { await nuvem(); throw e; }
+      voltas.push(async () => { await nuvem(); if (local.volta) await local.volta(); });
+    } catch (e) { erro = e; break; }
+    await N().atualizar();
+    if (erro) throw voltas.length ? new Error(`${voltas.length} de ${itens.length} entraram na agenda. Parou porque: ${erro.message}`) : erro;
+    return { volta: async () => { for (const v of voltas) await v(); await N().atualizar(); } };
+  }
   P.aprovar = async (itens) => {
+    if (N().ativo) return aprovarNaNuvem(itens);
     if (A().real) return agir('producao/aprovar', { itens });
     const volta = foto();
     itens.forEach((x) => { const v = achar(x.id); if (v) Object.assign(v, { estado: 'agendado', dia: x.dia, hora: x.hora }); });
     return mudei(volta);
   };
   P.tirarHorario = async (id) => {
+    if (N().eMeu(id)) return N().tirar(id);
     if (A().real) return agir('producao/desagendar', { id });
     const volta = foto(), v = achar(id);
     v.estado = 'aprovar'; delete v.dia; delete v.hora;
@@ -103,6 +131,7 @@
     return mudei(volta);
   };
   P.descartar = async (id) => {
+    if (N().eMeu(id)) return N().descartar(id);
     if (A().real) return agir('producao/descartar', { id });
     const volta = foto();
     S().videos = S().videos.filter((v) => v.id !== id);
@@ -172,12 +201,13 @@
     mudei();
     return id;
   };
+  P.salvarRitmo = async () => { if (N().ativo) return N().ajustar('slots', PR.horarios(S().ritmo.n, S().ritmo.das, S().ritmo.ate)); P.ajustes(); };
   let tarde;
   P.ajustes = () => {
     PR.salvar();
-    if (!A().real) return;
+    if (!A().real || !A().servidor.ligado) return;
     clearTimeout(tarde);
-    tarde = setTimeout(() => PR.api('ajustes', { marca: S().marca, ritmo: S().ritmo }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 450);
+    tarde = setTimeout(() => PR.api('ajustes', { marca: S().marca, ...(N().ativo ? {} : { ritmo: S().ritmo }) }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 450);
   };
 
   /* ---------- O relógio: na demonstração ele faz um vídeo por vez; no real, pergunta ao servidor ---------- */
@@ -198,6 +228,6 @@
   }, 1100);
   /* Só mexe na barrinha, sem redesenhar a tela debaixo do dedo */
   PR.andar = (v) => PR.$$(`[data-pct="${v.id}"]`).forEach((n) => { n.style.setProperty('--p', (v.pct || 0) / 100); const b = PR.$('b', n); if (b) b.textContent = PR.textoPct(v); });
-  PR.textoPct = (v) => (v.erro ? 'Parou' : !v.pct ? 'Na fila' : v.etapa || Math.round(v.pct) + '%');
+  PR.textoPct = (v) => (v.erro ? 'Parou' : v.nuvem ? 'Sendo feito' : !v.pct ? 'Na fila' : v.etapa || Math.round(v.pct) + '%');
   PR.barraPct = (v) => `<span class="anda" data-pct="${v.id}" style="--p:${(v.pct || 0) / 100}"><i></i><b class="nums">${PR.esc(PR.textoPct(v))}</b></span>`;
 })();

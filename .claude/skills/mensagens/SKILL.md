@@ -5,6 +5,8 @@ description: Monta as respostas automáticas do Instagram (comentário que vira 
 
 # Mensagens automáticas
 
+Com a **nuvem** ligada (o diagnóstico diz), a resposta mora no Supabase dela e pertence a um post: escreva seguindo "O que presta", abaixo, e grave como ensina a skill `conectar-nuvem`. Sem a nuvem:
+
 Você escreve, o painel guarda **desligado**, e ela revisa e liga em Instagram > Mensagens automáticas. Quem envia é o painel, com o Instagram dela conectado (skill `conectar-instagram`). Você nunca liga uma resposta por ela e não entra na conta dela. Não sugira robô, extensão ou programa que pede a senha do Instagram: isso derruba conta.
 
 ## O pedido

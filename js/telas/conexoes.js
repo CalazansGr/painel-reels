@@ -19,6 +19,7 @@
 
   /* ---------- Janela de cada serviço ---------- */
   function abrir(k, aoSair) {
+    if (k === 'instagram' && PR.nuvem.ativo) return PR.ir('#/instagram?aba=ajustes');
     const sv = PR.SERVICOS[k];
     let relogio;
     const d = PR.janela('<div class="cx"></div>', { rotulo: `Conexão: ${sv.nome}`, aoFechar: () => { clearInterval(relogio); aoSair && aoSair(); } });
@@ -26,7 +27,7 @@
     let ocupado = false;
 
     const USO = ['Os vídeos que você gostou.', 'Mande suas gravações para cá.', 'O que o Claude fez, para aprovar e baixar.'];
-    const pastas = () => `<p class="apoio">Estas pastas estão em “Painel de Reels”, no seu Drive:</p><ul class="cx-pastas">${PR.PASTAS.map((p, i) => `<li>${icone('pasta')}<div><strong>${p}</strong><small>${USO[i]}</small></div></li>`).join('')}</ul>${A.real ? `<p class="dica">Neste computador: ${esc(A.servidor.drive)}</p>` : ''}`;
+    const pastas = () => `<p class="apoio">Estas pastas estão em “Painel de Reels”, no seu Drive:</p><ul class="cx-pastas">${PR.PASTAS.map((p, i) => `<li>${icone('pasta')}<div><strong>${p}</strong><small>${USO[i]}</small></div></li>`).join('')}</ul>${A.real && A.servidor.drive ? `<p class="dica">Neste computador: ${esc(A.servidor.drive)}</p>` : ''}`;
     const pastaClaude = () => (A.servidor && A.servidor.pasta) || 'a pasta do painel, a que você baixou';
     const claudeHtml = () => {
       const lig = P.claude() !== 'desligado';
@@ -83,7 +84,7 @@
           const v = campo.value.trim();
           if (!v) return erro('Cole a chave antes de testar.');
           if (A.servidor) {
-            if (!A.real) return erro('Ligue o Google Drive primeiro.');
+            if (!A.servidor.ligado) return erro('Ligue o Google Drive primeiro.');
             try { await PR.ocupar(b, 'Testando…', async () => { if (k !== 'instagram') return PR.api('voz/testar', { qual: k, chave: v }); await PR.api('instagram/ligar', { chave: v }); campo.value = ''; await P.atualizar(); }); } catch (x) { return erro(x.message); }
           } else {
             await PR.ocupar(b, 'Testando…', () => PR.espera(900));
@@ -154,7 +155,7 @@
     desenhar(r, q) {
       const S = PR.estado, lados = LADOS(), todos = lados.flat(), n = todos.filter((k) => S.conexoes[k] === 'ok').length;
       r.append(el('<header class="tela-topo"><div><h1>Conexões</h1><p class="apoio">Só o Drive e o Claude são obrigatórios. O resto você liga quando quiser.</p></div></header>'));
-      const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'instagram' && A.servidor ? 'Mensagens automáticas' : sv.papel}</small></span>${estado(k)}</button>`; };
+      const no = (k) => { const sv = PR.SERVICOS[k]; return `<button type="button" class="cartao no" data-k="${k}" data-tilt="5"><span class="cx-ic">${icone(sv.icone)}</span><span class="no-t"><strong>${sv.nome}</strong><small>${k === 'instagram' && A.servidor ? PR.nuvem.ativo ? 'Posta e responde sozinho' : 'Mensagens automáticas' : sv.papel}</small></span>${estado(k)}</button>`; };
       const mapa = el(`<section class="cx-mapa" aria-label="Serviços"><svg class="cabos" aria-hidden="true"></svg>
         <div class="cx-lado"><h2>Obrigatórios</h2>${lados[0].map((k) => `<div class="no-c">${no(k)}</div>`).join('')}</div>
         <div class="cx-hub">${PR.LOGO}<b class="nums">${n} de ${todos.length}</b><span>ligados</span></div>
@@ -164,10 +165,10 @@
       $$('.no', mapa).forEach((b) => b.addEventListener('click', () => { const k = b.dataset.k; abrir(k, () => { sair(); const v = $(`[data-k=${k}]`); v && v.focus({ preventScroll: true }); }); }));
 
       marca(r, q.get('foco') === 'marca');
-      const pe = el(`<div class="cx-pe"><label class="chaveta"><span><strong>Movimento</strong><small>Prévias tocando e transições</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label>${A.servidor ? '' : `<button type="button" class="bt bt-nu" id="aj-sair">${icone('sair')}Sair da conta</button>`}</div>`);
+      const pe = el(`<div class="cx-pe"><label class="chaveta"><span><strong>Movimento</strong><small>Prévias tocando e transições</small></span><input type="checkbox" role="switch" id="aj-mov" ${S.movimento ? 'checked' : ''}></label>${A.servidor && !PR.nuvem.ativo ? '' : `<button type="button" class="bt bt-nu" id="aj-sair">${icone('sair')}Sair da conta</button>`}</div>`);
       r.append(pe);
       $('#aj-mov', pe).addEventListener('change', (e) => { S.movimento = e.target.checked; PR.aplicarMovimento(); PR.salvar(); });
-      const s = $('#aj-sair', pe); s && s.addEventListener('click', () => { S.logado = false; PR.salvar(); history.replaceState(null, '', location.pathname); PR.mostrar(); });
+      const s = $('#aj-sair', pe); s && s.addEventListener('click', () => { PR.nuvem.sair(); S.logado = false; PR.salvar(); history.replaceState(null, '', location.pathname); PR.mostrar(); });
 
       const ro = new ResizeObserver(() => cabos(mapa)); ro.observe(mapa);
       document.fonts && document.fonts.ready.then(() => mapa.isConnected && cabos(mapa));

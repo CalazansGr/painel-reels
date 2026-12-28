@@ -30,8 +30,8 @@ O painel nunca chama o Claude nem pede a senha dele: é o Claude, com esta pasta
 | Criar vídeo | Parecido com qual? Sobre o quê? Cada linha vira um vídeo |
 | Aprovar e agendar | Um vídeo grande por vez: aprovar, mudar ou descartar. De 1 a 60 por dia |
 | Conexões e Ajuda | Drive, Claude, voz e a marca |
-| Instagram: postar, números, comentários | Só na demonstração. De verdade, a pessoa posta pelo celular |
-| Instagram: mensagens automáticas | De verdade, com um app da Meta criado pela própria pessoa. `instagram.py` confere comentários e conversas a cada 30 segundos, sem servidor na internet, e só com o computador ligado |
+| Instagram: postar, números, stories e mensagens | De verdade, com a **nuvem** da pessoa: um Supabase dela posta e responde com o computador desligado, e o painel só mostra e ajusta (`js/nuvem.js`, skill `conectar-nuvem`). Sem a nuvem, ela posta pelo celular |
+| Instagram: mensagens automáticas, sem nuvem | De verdade, com um app da Meta criado pela própria pessoa. `instagram.py` confere comentários e conversas a cada 30 segundos, sem servidor na internet, e só com o computador ligado |
 
 **Formatos:** animação 2D, animação 3D, tela dividida e notícia.
 
@@ -96,6 +96,7 @@ servidor.py                  abre o painel, cuida das referências e baixa links
 producao.py                  pedidos, vídeos prontos, agenda, marca e voz
 instagram.py                 responde comentário e direct sozinho, com as travas de ritmo
 js/     nucleo · acervo (referências) · producao (pedidos), os dois com modo real e demonstração · dados (exemplos) · app
+js/nuvem.js                  fala direto com o Supabase da pessoa, com o login dela
 js/telas/   uma por tela
 css/ · midia/ · fontes/ (Inter, licença OFL em Inter-OFL.txt)
 ```

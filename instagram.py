@@ -165,6 +165,8 @@ def religar(_):
 
 
 def ligada():
+    if (P.CASA / "nuvem.json").exists():
+        return False  # quem responde é a nuvem da pessoa: os dois juntos mandariam a mesma mensagem duas vezes
     c = conta()
     return bool(c.get("chave")) and not c.get("erro")
 

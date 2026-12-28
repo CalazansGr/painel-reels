@@ -446,6 +446,19 @@ def estado():
     return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador(), "pasta": str(AQUI)}
 
 
+def nuvem():
+    """Endereço e chave pública do Supabase da pessoa, se ela tem um. Só o navegador fala com ele, com o login dela."""
+    try:
+        c = ler_json(CASA / "nuvem.json", {})
+    except ValueError:
+        c = {}
+    url, chave = str(c.get("url") or ""), str(c.get("chave") or "")
+    teste = bool(os.environ.get("PAINEL_CASA")) and re.fullmatch(r"http://127\.0\.0\.1:\d+", url)
+    if not (re.fullmatch(r"https://[a-z0-9]+\.supabase\.co", url) or teste) or not chave:
+        return {}
+    return {"url": url, "chave": chave, "capas": [p.stem for p in (CASA / "capas").glob("*.jpg")]}
+
+
 # ---------- Guardar um vídeo que chegou (link ou arquivo) ----------
 def guardar_video(origem, nome, pasta, ficha):
     r = raiz()
@@ -670,6 +683,8 @@ class Painel(SimpleHTTPRequestHandler):
         rota = u.path[5:]
         if rota == "estado":
             return self.tentar(lambda: self.responder(estado()))
+        if rota == "nuvem":
+            return self.tentar(lambda: self.responder(nuvem()))
         if rota == "refs":
             return self.tentar(lambda: self.responder(lista()))
         if rota == "video":

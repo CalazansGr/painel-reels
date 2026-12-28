@@ -98,6 +98,7 @@
   PR.telas.instagram = {
     titulo: 'Instagram',
     desenhar(r, q) {
+      if (PR.nuvem.ativo) return PR.minhaConta(r, q);
       if (PR.acervo.real) {
         r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1><p class="apoio">${PR.estado.ig.usuario ? `@${esc(PR.estado.ig.usuario)}` : 'Nenhuma conta conectada'}</p></div></header>`));
         PR.mensagens(r, PR.estado.conexoes.instagram === 'ok');

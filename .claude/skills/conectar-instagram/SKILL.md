@@ -5,6 +5,8 @@ description: Conduz a pessoa a criar o próprio app na Meta e conectar o Instagr
 
 # Conectar o Instagram
 
+Este caminho só **responde** comentário e direct. Se ela quer que os vídeos **postem sozinhos**, ou se já tem a nuvem ligada, use a skill `conectar-nuvem` e pare aqui: os dois não funcionam juntos.
+
 A pessoa cria um app só dela na Meta, gera uma **chave de acesso** e cola no painel. É grátis e se faz uma vez. Leva uns 20 minutos.
 
 Diga isso no começo, em duas frases, e avise: funciona com este computador ligado. Desligou, as respostas param; ao ligar de novo, ele atende os comentários dos últimos 7 dias e as conversas das últimas 23 horas.

@@ -14,7 +14,7 @@
     ['noticia', 'Notícia', 'Você comenta uma manchete', 'jornal', 'noticia', true]
   ];
   PR.jeito = (id) => PR.JEITOS.find((j) => j[0] === id);
-  PR.nomeJeito = (id) => (PR.jeito(id) || [0, 'Vídeo'])[1];
+  PR.nomeJeito = (id) => ({ reel: 'Reel', carousel: 'Carrossel', news: 'Notícia' })[id] || (PR.jeito(id) || [0, 'Vídeo'])[1];
   /* Vídeo que acabou de chegar ainda não foi visto pelo Claude: mostra de onde veio */
   PR.rotuloRef = (x) => (x.formato && PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : x.pasta || x.origem);
 
@@ -32,8 +32,8 @@
     instagram: { nome: 'Instagram', papel: 'Postar, números e mensagens', tipo: 'chave', icone: 'instagram', site: 'https://developers.facebook.com/apps/' }
   };
   PR.ROTULO_CONEXAO = { ok: 'Conectado', falta: 'Falta conectar', erro: 'Deu erro' };
-  /* No painel instalado o Instagram só responde mensagens: quem posta é a pessoa */
-  PR.postaSozinho = () => !PR.acervo.real && PR.estado.conexoes.instagram === 'ok';
+  /* Quem posta sozinho é a nuvem. Sem ela, o painel instalado organiza os horários e a pessoa posta */
+  PR.postaSozinho = () => PR.nuvem.ativo || (!PR.acervo.real && PR.estado.conexoes.instagram === 'ok');
   PR.temVoz = () => ['eleven', 'vibi'].some((k) => PR.estado.conexoes[k] === 'ok');
 
   /* ---------- Datas ---------- */
@@ -60,6 +60,7 @@
   PR.MAX_DIA = 60;
   PR.horarios = (n, das, ate) => {
     const r = PR.estado ? PR.estado.ritmo : { n: 5, das: '08:00', ate: '21:00' };
+    if (!n && !das && PR.nuvem.ativo && PR.nuvem.horarios().length) return PR.nuvem.horarios();
     const a = min(das || r.das), b = min(ate || r.ate);
     n = n || r.n;
     if (n === 1) return [hora(Math.round((a + b) / 2 / 30) * 30)];
@@ -69,10 +70,11 @@
   PR.vagasLivres = (max = 6, menos) => {
     const fora = [], agora = PR.agora(), hs = PR.horarios();
     const cheias = new Set(PR.estado.videos.filter((v) => v.dia && v !== menos).map((v) => v.dia + v.hora));
+    const folga = PR.nuvem.ativo ? PR.nuvem.folga() : 0;
     for (let i = 0; i < 120 && fora.length < max; i++) {
-      const d = PR.dia(i);
+      const d = PR.dia(i), doDia = folga ? PR.estado.videos.filter((v) => v.dia === d && v.hora && v !== menos).map((v) => min(v.hora)) : [];
       for (const h of hs) {
-        if ((i === 0 && h <= agora) || cheias.has(d + h)) continue;
+        if ((i === 0 && h <= agora) || cheias.has(d + h) || doDia.some((m) => Math.abs(m - min(h)) < folga)) continue;
         fora.push({ dia: d, hora: h });
         if (fora.length >= max) break;
       }
@@ -265,9 +267,9 @@
 
   /* Problemas são calculados a partir do estado: resolveu a causa, o aviso some sozinho */
   PR.problemas = () => {
-    const s = PR.estado, fora = [], parados = s.videos.filter((v) => v.estado === 'produzindo' && v.erro);
+    const N = PR.nuvem, s = PR.estado, fora = N.ativo && N.dentro ? N.avisos() : [], parados = s.videos.filter((v) => v.estado === 'produzindo' && v.erro);
     if (s.conexoes.claude === 'erro') fora.push({ titulo: 'O Claude parou de responder', texto: 'Seus pedidos estão guardados e continuam assim que ele voltar.', acao: 'Ligar de novo', rota: '#/conexoes?abrir=claude' });
-    if (s.conexoes.instagram === 'erro') fora.push({ titulo: 'O Instagram desconectou', texto: 'As mensagens automáticas pararam. Gere outra chave e cole em Conexões.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
+    if (s.conexoes.instagram === 'erro' && !N.ativo) fora.push({ titulo: 'O Instagram desconectou', texto: 'As mensagens automáticas pararam. Gere outra chave e cole em Conexões.', acao: 'Reconectar', rota: '#/conexoes?abrir=instagram' });
     ['eleven', 'vibi'].filter((k) => s.conexoes[k] === 'erro').forEach((k) => fora.push(s.motivos[k] === 'chave'
       ? { titulo: `A chave do ${PR.SERVICOS[k].nome} não funcionou`, texto: 'Confira se copiou inteira, ou crie outra.', acao: 'Ver a chave', rota: `#/conexoes?abrir=${k}` }
       : { titulo: `O crédito do ${PR.SERVICOS[k].nome} acabou`, texto: 'Os vídeos saem só com legenda até você recarregar por lá.', acao: 'Resolver', rota: `#/conexoes?abrir=${k}` }));

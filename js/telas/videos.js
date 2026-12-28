@@ -18,7 +18,7 @@
       return x || true;
     } catch (e) { PR.avisar(e.message, { tipo: 'erro' }); return null; }
   }
-  const agendar = (v, dia, hora) => { pousou = v.id; return agir(() => P.aprovar([{ id: v.id, dia, hora }]), `“${v.titulo}” vai para ${PR.dataCurta(dia)}, ${hora}.`); };
+  const agendar = (v, dia, hora, mais = {}) => { pousou = v.id; return agir(() => P.aprovar([{ id: v.id, dia, hora, ...mais }]), `“${v.titulo}” vai para ${PR.dataCurta(dia)}, ${hora}.`); };
   const tirar = (v) => { pousou = v.id; return agir(() => P.tirarHorario(v.id), `“${v.titulo}” saiu da agenda.`); };
   function aprovarTodos() {
     const l = daEtapa('aprovar'), vagas = PR.vagasLivres(l.length);
@@ -47,6 +47,10 @@
     });
     ms[0].focus();
   }
+
+  /* ---------- Legenda do post: só existe quando a nuvem publica ---------- */
+  const LEGENDA = (v) => (PR.nuvem.ativo ? `<div class="campo jv-leg"><label for="lg-t">Legenda do post</label><textarea class="entrada" id="lg-t" rows="5" maxlength="2200" placeholder="O texto que sai embaixo do vídeo">${esc(v.legenda || '')}</textarea></div>` : '');
+  const lerLegenda = (d) => { const t = $('#lg-t', d); return t ? { legenda: t.value.trim() } : {}; };
 
   /* ---------- Dia e hora ---------- */
   const HORA = (v, dia, hora) => {
@@ -82,9 +86,9 @@
       cel.definir(x);
       vaga = vaga && !S().videos.some((y) => y.id !== x.id && y.dia === vaga.dia && y.hora === vaga.hora) ? vaga : PR.vagasLivres(1)[0];
       lado.innerHTML = `${total > 1 ? `<p class="ap-n nums">${i + 1} de ${total}</p>` : ''}<h2>${esc(x.titulo)}</h2><p class="apoio">${esc(PR.nomeJeito(x.formato))}</p>${x.obs ? `<p class="ap-obs">${esc(x.obs)}</p>` : ''}
-        <p class="ap-hora">${icone('calendario')}<span>Sai <b class="nums">${PR.dataCurta(vaga.dia)}, ${vaga.hora}</b></span><button type="button" class="elo" data-a="hora">Outro horário</button></p><div class="ap-troca" hidden></div>
-        <div class="ap-bts"><button type="button" class="bt bt-vai" data-a="ok">${icone('check')}Aprovar</button><button type="button" class="bt" data-a="mudar">Mudar</button><button type="button" class="bt bt-nu bt-perigo" data-a="fora">Descartar</button></div>
-        ${matchMedia('(pointer: fine)').matches ? '<p class="dica ap-t">No teclado: <kbd>Enter</kbd> aprova, <kbd>M</kbd> muda, <kbd>→</kbd> pula</p>' : ''}`;
+        <p class="ap-hora">${icone('calendario')}<span>Sai <b class="nums">${PR.dataCurta(vaga.dia)}, ${vaga.hora}</b></span><button type="button" class="elo" data-a="hora">Outro horário</button></p><div class="ap-troca" hidden></div>${LEGENDA(x)}
+        <div class="ap-bts"><button type="button" class="bt bt-vai" data-a="ok">${icone('check')}Aprovar</button>${x.nuvem ? '' : '<button type="button" class="bt" data-a="mudar">Mudar</button>'}<button type="button" class="bt bt-nu bt-perigo" data-a="fora">Descartar</button></div>
+        ${matchMedia('(pointer: fine)').matches ? `<p class="dica ap-t">No teclado: <kbd>Enter</kbd> aprova,${x.nuvem ? '' : ' <kbd>M</kbd> muda,'} <kbd>→</kbd> pula</p>` : ''}`;
       $('[data-a=ok]', lado).focus({ preventScroll: true });
     }
     async function decidir(fazer, texto, conta) {
@@ -103,7 +107,7 @@
       ligarMudar(lado, { volta: pintar, feito: (t) => decidir((x) => P.mudar(x.id, t), (x) => `“${x.titulo}” voltou para o Claude.`) });
     }
     const ACAO = {
-      ok: () => { const h = $('.ap-troca', lado); if (h && !h.hidden) { const q = lerHora(d, v()); if (!q) return; vaga = q; } const { dia, hora } = vaga; decidir((x) => P.aprovar([{ id: x.id, dia, hora }]), (x) => `“${x.titulo}” sai ${PR.dataCurta(dia)}, ${hora}.`, true); },
+      ok: () => { const h = $('.ap-troca', lado); if (h && !h.hidden) { const q = lerHora(d, v()); if (!q) return; vaga = q; } const { dia, hora } = vaga, leg = lerLegenda(lado); if (leg.legenda === '') { PR.avisar('Escreva a legenda antes de aprovar.', { tipo: 'erro' }); return $('#lg-t', lado).focus(); } decidir((x) => P.aprovar([{ id: x.id, dia, hora, ...leg }]), (x) => `“${x.titulo}” sai ${PR.dataCurta(dia)}, ${hora}.`, true); },
       mudar, fora: () => decidir((x) => P.descartar(x.id), (x) => `“${x.titulo}” descartado.`),
       hora: () => { const h = $('.ap-troca', lado); h.innerHTML = HORA(v(), vaga.dia, vaga.hora); h.hidden = false; $('.ap-hora', lado).hidden = true; $('#sh-h', h).focus(); },
       fechar: () => d.fechar()
@@ -111,7 +115,7 @@
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) ACAO[b.dataset.a](); });
     function tecla(e) {
       if (!d.isConnected || mudando || !v() || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key.toLowerCase() === 'm') { e.preventDefault(); mudar(); }
+      if (e.key.toLowerCase() === 'm' && !v().nuvem) { e.preventDefault(); mudar(); }
       if (e.key === 'ArrowRight' && i < fila.length - 1) { i++; vaga = null; pintar(); }
       if (e.key === 'ArrowLeft' && i > 0 && v() && achar(fila[i - 1]) && achar(fila[i - 1]).estado === 'aprovar') { i--; vaga = null; pintar(); }
     }
@@ -127,6 +131,7 @@
     let meio = '', acoes = '';
     if (v.estado === 'produzindo') {
       meio = v.erro ? `<p class="msg-erro">${icone('alerta')}<span>${esc(v.erro)}</span></p>` : `<div class="jv-prod"><strong>${!v.pct ? 'Na fila' : 'O Claude está fazendo'}</strong>${PR.barraPct(v)}</div>`;
+      if (v.nuvem) meio = '<p class="apoio">O Claude ainda está fazendo este. Ele aparece para aprovar quando o vídeo subir.</p>';
       acoes = `${v.erro ? `<button class="bt bt-vai" data-a="denovo">${icone('girar')}Tentar de novo</button><button class="bt" data-a="mudar">Mudar o pedido</button>` : ''}<button class="bt bt-nu bt-perigo" data-a="fora">Cancelar pedido</button>`;
     }
     if (v.estado === 'gravar') {
@@ -136,14 +141,19 @@
     if (v.estado === 'agendado') {
       meio = `${passou && nada ? '<p class="ap-obs">Está na hora de postar. Baixe, poste pelo celular e marque aqui.</p>' : ''}${HORA(v, v.dia, v.hora)}`;
       acoes = `${passou && nada ? `<button class="bt bt-vai" data-a="postei">${icone('check')}Já postei</button>` : '<button class="bt bt-vai" data-a="hora">Salvar horário</button>'}<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudar</button>${passou && nada ? '<button class="bt" data-a="hora">Salvar horário</button>' : nada ? '<button class="bt bt-nu" data-a="postei">Já postei</button>' : ''}<button class="bt bt-nu" data-a="tirar">Tirar da agenda</button>`;
+      if (v.nuvem) {
+        meio = v.saindo ? '<p class="apoio">Está sendo publicado agora.</p>' : HORA(v, v.dia, v.hora) + LEGENDA(v);
+        acoes = v.saindo ? '' : `<button class="bt bt-vai" data-a="hora">Salvar</button><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="tirar">Tirar da agenda</button><button class="bt bt-nu bt-perigo" data-a="fora">Descartar</button>`;
+      }
     }
     if (v.estado === 'publicado') {
-      meio = v.m && !nada ? `<dl class="jv-num">${[['Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['Comentários', v.m.comentarios]].map(([a, b]) => `<div><dt>${a}</dt><dd>${PR.num(b)}</dd></div>`).join('')}</dl>` : '';
-      acoes = `<a class="bt bt-vai" href="#/criar?de=${v.id}">${icone('criar')}Fazer outro parecido</a><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`;
+      meio = v.m && !nada ? `<dl class="jv-num">${[[v.nuvem ? 'Visualizações' : 'Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['Comentários', v.m.comentarios]].map(([a, b]) => `<div><dt>${a}</dt><dd>${PR.num(b)}</dd></div>`).join('')}</dl>` : '';
+      acoes = `<a class="bt bt-vai" href="#/criar?de=${v.id}">${icone('criar')}Fazer outro parecido</a>${v.nuvem ? `${v.link ? `<a class="bt" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">${icone('instagram')}Ver no Instagram</a>` : ''}${['pending', 'publishing', 'draft_sent'].includes(v.tiktok) ? `<button class="bt" data-a="tiktok">${icone('copiar')}Copiar legenda do TikTok</button>` : ''}` : `<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`}`;
+      if (v.tiktok) meio += `<p class="dica">TikTok: ${{ pending: 'na fila', publishing: 'enviando', published: 'publicado', draft_sent: 'rascunho no aplicativo, falta você publicar', failed: 'falhou' }[v.tiktok]}${v.tiktokErro ? `. ${esc(v.tiktokErro)}` : ''}</p>`;
     }
     const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(v.titulo)}</h2><p class="apoio">${[PR.nomeEstado(v.estado), v.dia ? PR.quando(v) : PR.nomeJeito(v.formato)].map(esc).join(', ')}</p><div class="jv-meio">${meio}<div class="bts jv-acoes">${acoes}</div></div></div></div>`,
       { rotulo: v.titulo, classe: 'janela-larga', aoFechar: () => { if (vivo && atrasado) { atrasado = false; redesenhar(); } } });
-    $('.jv-cel', d).append(PR.celular({ video: v.estado === 'produzindo' || v.estado === 'gravar' ? null : v, vazio: v.estado === 'gravar' ? 'Falta a sua gravação' : 'Aparece aqui quando ficar pronto', largura: 252 }).el);
+    $('.jv-cel', d).append(PR.celular({ video: v.estado === 'produzindo' || v.estado === 'gravar' ? null : v, vazio: v.nuvem && v.estado === 'publicado' ? 'Este já está no Instagram' : v.estado === 'gravar' ? 'Falta a sua gravação' : 'Aparece aqui quando ficar pronto', largura: 252 }).el);
     const soltarArquivo = () => $$('video', d).forEach((x) => { x.pause(); x.removeAttribute('src'); x.load(); });
     const sair = (fazer, texto) => { soltarArquivo(); d.fechar(); setTimeout(() => agir(fazer, texto), 180); };
     d.addEventListener('click', async (e) => {
@@ -151,7 +161,8 @@
       const a = b.dataset.a;
       if (a === 'baixar') return PR.baixarVideo(b, v);
       if (a === 'copiar') { try { await navigator.clipboard.writeText(v.fala); PR.avisar('Texto copiado.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
-      if (a === 'hora') { const q = lerHora(d, v); if (q) { soltarArquivo(); d.fechar(); setTimeout(() => agendar(v, q.dia, q.hora), 180); } return; }
+      if (a === 'tiktok') { try { await navigator.clipboard.writeText(v.legendaTikTok); PR.avisar('Legenda copiada.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
+      if (a === 'hora') { const q = lerHora(d, v), leg = lerLegenda(d); if (q) { soltarArquivo(); d.fechar(); setTimeout(() => agendar(v, q.dia, q.hora, leg), 180); } return; }
       if (a === 'mudar') { const m = $('.jv-meio', d), antes = m.innerHTML; m.innerHTML = htmlMudar(v); return ligarMudar(m, { volta: () => { m.innerHTML = antes; }, feito: (t) => sair(() => P.mudar(v.id, t), `“${v.titulo}” voltou para o Claude.`) }); }
       if (a === 'denovo') sair(() => P.deNovo(v.id), 'O Claude vai tentar de novo.');
       if (a === 'fora') sair(() => P.descartar(v.id), v.estado === 'produzindo' ? 'Pedido cancelado.' : `“${v.titulo}” descartado.`);
@@ -167,18 +178,18 @@
 
   /* ---------- Quantos por dia ---------- */
   function ritmo() {
-    const horas = (sel) => Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`).map((h) => `<option ${h === sel ? 'selected' : ''}>${h}</option>`).join('');
+    const horas = (sel) => [...new Set([...Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`), sel])].sort().map((h) => `<option ${h === sel ? 'selected' : ''}>${h}</option>`).join('');
     const R = S().ritmo, d = PR.janela(`<h2>Quantos vídeos por dia?</h2><div class="rt"><div class="rt-n"><input type="range" min="1" max="${PR.MAX_DIA}" value="${R.n}" id="rt-r" aria-label="Vídeos por dia"><input class="entrada nums" type="number" min="1" max="${PR.MAX_DIA}" value="${R.n}" id="rt-n" aria-label="Vídeos por dia, número"></div>
       <div class="sh-l"><div class="campo"><label for="rt-das">Das</label><select class="entrada" id="rt-das">${horas(R.das)}</select></div><div class="campo"><label for="rt-ate">Até as</label><select class="entrada" id="rt-ate">${horas(R.ate)}</select></div></div>
       <p class="rt-f" aria-live="polite"></p><p class="ap-obs" id="rt-aviso" hidden>O Instagram limita quantos vídeos um programa posta em 24 horas: a página da Meta fala em 100 e, em outro trecho, em 50. Acima de 50, conte com postar uma parte pelo celular.</p></div>
       <div class="bts"><button type="button" class="bt bt-vai" data-ok>Salvar</button></div>`, { rotulo: 'Vídeos por dia', classe: 'janela-hora' });
     const n = $('#rt-n', d), rg = $('#rt-r', d), das = $('#rt-das', d), ate = $('#rt-ate', d);
     const ler = () => ({ n: PR.limitar(Math.round(+n.value) || 1, 1, PR.MAX_DIA), das: das.value, ate: ate.value });
-    const pintar = () => { const r = ler(), ok = r.das < r.ate, h = ok ? PR.horarios(r.n, r.das, r.ate) : []; $('.rt-f', d).textContent = !ok ? 'A hora final precisa ser depois da primeira.' : h.length <= 10 ? h.join(', ') : `Um a cada ${Math.round((((+r.ate.slice(0, 2)) - (+r.das.slice(0, 2))) * 60) / (r.n - 1))} minutos: ${h.slice(0, 4).join(', ')}… até ${h.at(-1)}`; $('#rt-aviso', d).hidden = r.n <= 50; $('[data-ok]', d).disabled = !ok; };
+    const pintar = () => { const r = ler(), ok = r.das < r.ate, h = ok ? PR.horarios(r.n, r.das, r.ate) : []; $('.rt-f', d).textContent = !ok ? 'A hora final precisa ser depois da primeira.' : h.length <= 10 ? h.join(', ') : `Um a cada ${Math.round(((+r.ate.slice(0, 2) * 60 + +r.ate.slice(3)) - (+r.das.slice(0, 2) * 60 + +r.das.slice(3))) / (r.n - 1))} minutos: ${h.slice(0, 4).join(', ')}… até ${h.at(-1)}`; $('#rt-aviso', d).hidden = r.n <= 50; $('[data-ok]', d).disabled = !ok; };
     rg.addEventListener('input', () => { n.value = rg.value; pintar(); });
     n.addEventListener('input', () => { rg.value = n.value; pintar(); });
     [das, ate].forEach((x) => x.addEventListener('change', pintar));
-    $('[data-ok]', d).addEventListener('click', () => { S().ritmo = ler(); P.ajustes(); d.fechar(); redesenhar(); PR.avisar('Pronto. Vale para os próximos: o que já tem horário fica onde está.'); });
+    $('[data-ok]', d).addEventListener('click', () => { const antes = S().ritmo; S().ritmo = ler(); d.fechar(); agir(P.salvarRitmo, 'Pronto. Vale para os próximos: o que já tem horário fica onde está.').then((ok) => { if (!ok) { S().ritmo = antes; redesenhar(); } }); });
     pintar();
   }
 
@@ -187,7 +198,7 @@
     const hoje = PR.dia(), hs = PR.horarios(), n = S().ritmo.n, junto = n > 16, dias = Array.from({ length: 7 }, (_, i) => PR.dia(semana * 7 + i));
     const f = (x, o) => PR.data(x).toLocaleDateString('pt-BR', o).replace('.', ''), nada = !PR.postaSozinho();
     const tarde = (v) => nada && v.estado === 'agendado' && PR.passou(v);
-    const card = (v) => `<li><button type="button" class="ag-c ${tarde(v) ? 'na-hora' : v.estado === 'publicado' ? 'foi' : ''}" data-v="${v.id}" ${v.estado === 'publicado' ? '' : 'data-leva'} data-anima><span data-mini="${v.id}"></span><span><b class="nums">${v.hora}</b><strong>${esc(v.titulo)}</strong>${v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : tarde(v) ? '<small>Hora de postar</small>' : ''}</span></button></li>`;
+    const card = (v) => `<li><button type="button" class="ag-c ${tarde(v) ? 'na-hora' : v.estado === 'publicado' ? 'foi' : ''}" data-v="${v.id}" ${v.estado === 'publicado' || v.saindo ? '' : 'data-leva'} data-anima><span data-mini="${v.id}"></span><span><b class="nums">${v.hora}</b><strong>${esc(v.titulo)}</strong>${v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : tarde(v) ? '<small>Hora de postar</small>' : ''}</span></button></li>`;
     const livre = (d, h) => `<li><button type="button" class="ag-livre nums" data-livre="${d}|${h}" aria-label="Horário livre: ${PR.dataCurta(d)}, ${h}"><span>${h}</span>${icone('adicionar')}</button></li>`;
     const doDia = (d) => { const vs = S().videos.filter((v) => v.dia === d); return { vs, horas: [...new Set([...hs, ...vs.map((v) => v.hora)])].sort() }; };
     const bloco = (d, h2, vs, vagas) => { const postados = vs.filter((v) => v.estado === 'publicado').length, t = vs.filter(tarde).length; return `<li><button type="button" class="ag-h ${vs.length ? '' : 'vaga'} ${t ? 'na-hora' : ''}" data-hora="${d}|${h2}" data-anima><b class="nums">${+h2}h</b><span class="ag-pilha">${vs.slice(0, 3).map((v) => `<span data-mini="${v.id}"></span>`).join('')}</span><small class="nums">${t ? um(t, 'para postar', 'para postar') : postados && postados === vs.length ? `${postados}${icone('check')}` : vs.length ? `${vs.length} de ${vs.length + vagas}` : um(vagas, 'livre', 'livres')}</small></button></li>`; };
@@ -248,7 +259,7 @@
       }
       if (gravar.length || prod.length) {
         const c = el(`<div class="vd-meio">${gravar.length ? `<section aria-labelledby="t-gr"><h2 id="t-gr">Falta você gravar</h2><ul>${gravar.map((v) => `<li><button type="button" class="vd-l" data-v="${v.id}">${icone('microfone')}<span><strong>${esc(v.titulo)}</strong><small>O texto está pronto</small></span></button></li>`).join('')}</ul></section>` : ''}
-          ${prod.length ? `<section aria-labelledby="t-pr"><h2 id="t-pr">${claude === 'desligado' ? 'Guardados para o Claude' : 'O Claude está fazendo'} <span class="nums">${prod.length}</span></h2>${claude === 'desligado' ? '<p class="dica">Ele está desligado. <a class="elo" href="#/conexoes?abrir=claude">Como ligar</a></p>' : ''}<ul>${[...prod].sort((a, b) => (b.pct || 0) - (a.pct || 0)).slice(0, 6).map((v) => `<li><button type="button" class="vd-l ${v.erro ? 'erro' : ''}" data-v="${v.id}">${icone(v.erro ? 'alerta' : 'varinha')}<span><strong>${esc(v.titulo)}</strong>${v.erro ? `<small>${esc(v.erro)}</small>` : PR.barraPct(v)}</span></button></li>`).join('')}</ul>${prod.length > 6 ? `<p class="dica">E mais ${prod.length - 6} na fila.</p>` : ''}</section>` : ''}</div>`);
+          ${prod.length ? `<section aria-labelledby="t-pr"><h2 id="t-pr">${claude === 'desligado' && prod.some((v) => !v.nuvem) ? 'Guardados para o Claude' : 'O Claude está fazendo'} <span class="nums">${prod.length}</span></h2>${claude === 'desligado' && prod.some((v) => !v.nuvem) ? '<p class="dica">Ele está desligado. <a class="elo" href="#/conexoes?abrir=claude">Como ligar</a></p>' : ''}<ul>${[...prod].sort((a, b) => (b.pct || 0) - (a.pct || 0)).slice(0, 6).map((v) => `<li><button type="button" class="vd-l ${v.erro ? 'erro' : ''}" data-v="${v.id}">${icone(v.erro ? 'alerta' : 'varinha')}<span><strong>${esc(v.titulo)}</strong>${v.erro ? `<small>${esc(v.erro)}</small>` : PR.barraPct(v)}</span></button></li>`).join('')}</ul>${prod.length > 6 ? `<p class="dica">E mais ${prod.length - 6} na fila.</p>` : ''}</section>` : ''}</div>`);
         r.append(c); $$('[data-v]', c).forEach((b) => b.addEventListener('click', () => abrir(achar(b.dataset.v))));
       }
       if (!S().videos.length) r.append(el(`<p class="vazio vd-nada">Nenhum vídeo ainda. <a class="elo" href="#/criar">Peça o primeiro</a> e ele aparece aqui para você aprovar.</p>`));

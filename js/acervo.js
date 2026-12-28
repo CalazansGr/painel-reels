@@ -64,20 +64,20 @@
   A.iniciar = async () => {
     if (!/^http/.test(location.protocol) || !['localhost', '127.0.0.1'].includes(location.hostname)) return;
     try { const r = await fetch('/api/estado'); if (r.ok) A.servidor = await r.json(); } catch (e) { return; }
-    if (A.servidor) await A.acertar();
+    if (A.servidor) { await PR.nuvem.iniciar(); await A.acertar(); }
   };
   /* Também roda depois de trocar a situação da Demonstração. Com o painel instalado de verdade, nada inventado
      aparece: ou é o que está no Drive, ou está vazio, ou a pessoa escolheu ver a Demonstração. */
   A.acertar = async () => {
     if (!A.servidor) return;
-    const sim = A.servidor.ligado;
+    const N = PR.nuvem, sim = A.servidor.ligado || N.ativo; /* com a nuvem ligada, nunca mostra a demonstração */
     if (sim !== S().real) { // sem nada escolhido ainda (undefined), quem instalou começa do zero, não na demonstração
       const { movimento, docs } = S();
       PR.estado = Object.assign(PR.cenario('novo'), { movimento, docs, real: sim });
     }
     const est = S();
-    est.logado = true; A.real = sim; A.fora = '';
-    if (sim) { est.conexoes.drive = 'ok'; est.pasta = 'Painel de Reels'; await Promise.all([A.atualizar(), PR.producao.atualizar()]); } else A.baixando = [];
+    est.logado = !N.ativo || N.dentro; A.real = sim; A.fora = '';
+    if (sim) { est.conexoes.drive = A.servidor.ligado ? 'ok' : 'falta'; est.pasta = A.servidor.ligado ? 'Painel de Reels' : null; await Promise.all([A.atualizar(), PR.producao.atualizar()]); N.juntar(); } else A.baixando = [];
     PR.salvar();
   };
   A.ligar = async () => { A.servidor = await api('ligar', {}); await A.acertar(); };
