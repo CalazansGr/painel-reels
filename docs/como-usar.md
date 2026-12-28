@@ -1,0 +1,67 @@
+# Como usar
+
+O caminho é sempre o mesmo: **guarda referência → pede vídeo → aprova → escolhe o horário**.
+
+## Primeira vez
+
+1. Instale o [Google Drive para computador](https://www.google.com/drive/download/) e entre na sua conta.
+2. Abra a pasta do painel no aplicativo do Claude, na aba Code.
+3. Escreva **começar**. O Claude confere o computador, diz o que falta e abre o painel.
+4. Em **Conexões**, ligue o Drive e preencha a sua marca: @, assunto, público e cores.
+
+Depois disso, para abrir só o painel, dê dois cliques em `Abrir painel.bat`.
+
+## Guardar referências
+
+![Tela de referências](img/referencias.webp)
+
+Cole links do Instagram, TikTok ou YouTube, um ou vários de uma vez, e separe em pastas com o nome que quiser. Em cada vídeo, marque **o que copiar dele**: o texto, a abertura, o ritmo, o visual, a transição. O assunto pode ser outro: dá para gostar de um vídeo de avião e pedir um de obra.
+
+O Claude copia o jeito, nunca o vídeo. A fala, as imagens, a voz e a música são novas.
+
+## Pedir vídeos
+
+![Tela de criar vídeo](img/criar.webp)
+
+1. **Parecido com qual?** Uma referência, uma pasta inteira ou um jeito pronto.
+2. **Sobre o quê?** Cada linha vira um vídeo. Sem ideia, use **Me dá 10 assuntos**.
+3. Se você aparece no vídeo, mande a gravação ou marque que ainda não gravou: o Claude escreve o que falar.
+
+Os formatos são animação 2D, animação 3D, tela dividida e notícia. Com o Claude desligado, os pedidos ficam guardados e saem quando ele voltar.
+
+## Aprovar e agendar
+
+![Tela de aprovar e agendar](img/agenda.webp)
+
+Veja um vídeo por vez e escolha **Aprovar**, **Mudar** ou **Descartar**. Aprovado, ele ocupa o próximo horário livre. **Aprovar todos** espalha os vídeos pela agenda, de 1 a 60 por dia.
+
+O que acontece no horário depende de como o painel está ligado:
+
+| | Quem posta |
+|---|---|
+| Sem a nuvem | Você, pelo celular. O vídeo fica no Drive, em `Vídeos prontos/Aprovados`, com o dia e a hora no nome |
+| Com a [nuvem](nuvem.md) | Ela, sozinha, mesmo com o computador desligado |
+
+## Instagram
+
+![Tela do Instagram](img/instagram.webp)
+
+Com a nuvem, a tela tem quatro abas:
+
+- **Resultados:** visualizações, curtidas, salvos e quais posts foram muito acima dos outros.
+- **Mensagens:** a palavra que a pessoa comenta e o que ela recebe no direct.
+- **Stories:** aprovar, descartar e marcar os que você posta pelo celular.
+- **Ajustes:** pausar tudo, Instagram, TikTok, avisos no Telegram e o que aconteceu.
+
+Sem a nuvem, só as mensagens automáticas funcionam, e com o computador ligado.
+
+## Quando algo não funciona
+
+| O que aparece | O que fazer |
+|---|---|
+| Claude desligado | Abra a conversa dele na pasta do painel e escreva **começar** |
+| Drive fechado | Abra o programa do Google Drive. Nada é apagado enquanto isso |
+| O Instagram desconectou | Escreva **conectar Instagram** na conversa do Claude |
+| Sem contato com a nuvem | Confira a internet. O que já está agendado continua saindo |
+
+A tela **Ajuda**, dentro do painel, explica cada parte com passos curtos.
