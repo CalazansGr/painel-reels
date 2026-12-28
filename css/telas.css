@@ -342,3 +342,9 @@
 .mc-l button:hover:not(:disabled) { background: var(--sup3); color: var(--tinta); }
 .mc-l button:disabled { opacity: .25; }
 .cr2-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.ig-tab td .mini { flex: none; }
+/* Enquanto a nuvem ou o Drive não respondem, nem o login nem o painel apareceram: avisa depois de um instante */
+#login[hidden] + #app[hidden]::after { content: 'Abrindo…'; }
+#login[hidden] + #app[hidden] { display: grid !important; position: fixed; inset: 0; place-content: center; color: var(--suave); animation: abrindo .3s .7s both; }
+#login[hidden] + #app[hidden] > * { display: none; }
+@keyframes abrindo { from { opacity: 0; } }
