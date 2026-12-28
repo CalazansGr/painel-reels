@@ -37,6 +37,8 @@ python motor/painel.py estilo '{"letra":"larga","palavras":"2","maiusculas":"sim
 
 ## Seguir a folha
 
+Em carrossel, valem `letra`, `maiusculas`, `tema`, `fim` e `regras`. O resto é de vídeo.
+
 No pedido, ela chega em `estilo`. O motor já aplica sozinho a letra, o tamanho, as palavras, as maiúsculas, o destaque, o fundo da legenda, o tema e a velocidade da voz do ElevenLabs. O resto é com você: `duracao`, `efeitos`, `fim`, o ritmo do texto e **cada linha de `regras`**.
 
 Quem vale mais, do mais forte para o mais fraco:

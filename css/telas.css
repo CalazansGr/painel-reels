@@ -327,3 +327,18 @@
   .rf-campo > .ico { margin-left: 12px; }
   .rf-campo .bt { width: 100%; }
 }
+
+/* ---------- Carrossel em Referências ---------- */
+.rf-carro .rf-abre .mini { aspect-ratio: 4 / 5; }
+.rf-ver { margin-bottom: 14px; }
+.rf-nota .bt.rf-arq { margin-block: 4px; }
+.mc { display: grid; gap: 18px; }
+.mc-l { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px 12px; }
+.mc-l li { position: relative; }
+.mc-l img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; background: var(--sup2); }
+.mc-l b { position: absolute; top: 8px; left: 8px; min-width: 26px; padding: 2px 7px; border-radius: 8px; background: rgb(12 12 13 / .8); color: #fff; font-size: .875rem; text-align: center; }
+.mc-l span { display: flex; justify-content: space-between; margin-top: 4px; }
+.mc-l button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--suave); }
+.mc-l button:hover:not(:disabled) { background: var(--sup3); color: var(--tinta); }
+.mc-l button:disabled { opacity: .25; }
+.cr2-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }

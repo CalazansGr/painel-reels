@@ -24,6 +24,11 @@
     const est = S();
     feitos = d.videos.map((v) => {
       const clipe = v.arquivo ? 'v:' + v.id + ':' + (v.versao || 0) : null;
+      if (clipe && v.slides) {
+        const slides = v.slides.map((f, i) => ({ src: `/api/slide?v=${v.id}&n=${i + 1}&k=${v.versao || 0}`, video: f === 'mp4' })), capa = v.capa ? `/api/capa?id=${v.id}&n=${v.versao || 0}` : (PR.locais[clipe] || {}).webp || '';
+        PR.locais[clipe] = { mp4: slides[0].video ? slides[0].src : '', webp: slides[0].video ? capa : slides[0].src, slides };
+        return { ...v, clipe, capa: v.capa || !slides[0].video };
+      }
       if (clipe) PR.locais[clipe] = { mp4: `/api/video?v=${v.id}&n=${v.versao || 0}`, webp: v.capa ? `/api/capa?id=${v.id}&n=${v.versao || 0}` : (PR.locais[clipe] || {}).webp || '' };
       return { ...v, clipe };
     });
@@ -100,8 +105,8 @@
   /* ---------- Decidir ---------- */
   async function aprovarNaNuvem(itens) {
     const daqui = itens.filter((x) => !N().eMeu(x.id)).map((x) => ({ ...x, v: achar(x.id) })), voltas = [];
-    daqui.forEach((x) => { x.legenda = (x.legenda ?? x.v.legenda ?? '').trim(); if (!x.legenda) throw new Error(`“${x.v.titulo}” está sem legenda. Abra o vídeo e escreva antes de aprovar.`); });
-    if (daqui.length) PR.avisar(daqui.length === 1 ? 'Enviando o vídeo para a nuvem…' : `Enviando ${daqui.length} vídeos para a nuvem…`, { ms: 9000 });
+    daqui.forEach((x) => { x.legenda = (x.legenda ?? x.v.legenda ?? '').trim(); if (!x.legenda) throw new Error(`“${x.v.titulo}” está sem legenda. Abra e escreva antes de aprovar.`); });
+    if (daqui.length) PR.avisar(daqui.length === 1 ? `Enviando o ${PR.palavra([daqui[0].v])[0]} para a nuvem…` : `Enviando ${PR.contar(daqui.map((x) => x.v))} para a nuvem…`, { ms: 9000 });
     let erro = null;
     for (const x of itens) try {
       const d = daqui.find((y) => y.id === x.id);

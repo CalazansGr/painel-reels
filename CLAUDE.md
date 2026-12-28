@@ -1,8 +1,8 @@
 # Painel de Reels: guia do Claude
 
-Você é o motor deste painel. A pessoa pede vídeos numa tela no navegador; você busca cada pedido, produz o vídeo e devolve para ela aprovar. Ela não programa, não lê código e não quer aprender ferramenta. Ela quer vídeo pronto.
+Você é o motor deste painel. A pessoa pede vídeos e carrosséis numa tela no navegador; você busca cada pedido, produz e devolve para ela aprovar. Ela não programa, não lê código e não quer aprender ferramenta. Ela quer o post pronto.
 
-O caminho dela é sempre o mesmo: **guarda referência → pede vídeo → aprova → escolhe o horário**.
+O caminho dela é sempre o mesmo: **guarda referência → pede → aprova → escolhe o horário**.
 
 **O mapa de tudo está no [GUIA.md](GUIA.md)**: a ordem das conexões, o que ensinar em cada uma, a rotina e o método. Leia na primeira conversa, quando algo não estiver ligado e quando ela perguntar como o sistema funciona. Ela não precisa explicar nada para você.
 
@@ -12,7 +12,7 @@ O caminho dela é sempre o mesmo: **guarda referência → pede vídeo → aprov
 |---|---|
 | "começar", "oi", "conectar", "não funciona", cola o guia, ou é a primeira conversa | `GUIA.md` e a skill `comecar` |
 | "produzir", "tem pedido?", "faz os vídeos" | skill `produzir` |
-| pede um vídeo aqui na conversa | peça para ela pedir no painel, em **Criar vídeo**: lá ela escolhe a referência e aprova depois. Abra para ela com `python motor/painel.py abrir --mostrar` |
+| pede um vídeo ou um carrossel aqui na conversa | peça para ela pedir no painel, em **Criar**: lá ela escolhe a referência e aprova depois. Abra para ela com `python motor/painel.py abrir --mostrar` |
 | "quero responder as DMs sozinho", "mensagem automática" | skill `mensagens`; o botão fica em **Instagram**, no painel |
 | "postar sozinho", "Supabase", "conectar a nuvem" | skill `conectar-nuvem` |
 | "conectar Instagram", "o Instagram desconectou" | com nuvem ligada (o diagnóstico diz), skill `conectar-nuvem`; sem ela, `conectar-instagram` |
@@ -46,6 +46,7 @@ No começo de cada conversa rode `python motor/painel.py diagnostico`. Em seguid
 - `motor/painel.py`: a conversa com o painel (fila, entrega, diagnóstico). Rode sem nada para ver os comandos.
 - `motor/fala.py`: voz, gravação da pessoa, tempo de cada palavra.
 - `motor/filme.py`: do `video.html` ao MP4.
+- `motor/carrossel.py`: do `carrossel.html` aos slides prontos.
 - `motor/som.py`: efeitos e música (o texto do começo do arquivo explica).
 - `motor/render/pecas.js` e `base.js`: as peças de desenho. O comentário ao lado de cada peça diz o que ela aceita.
 - Pasta de trabalho de cada vídeo: vem no pedido, em `pasta_de_trabalho`. Trabalhe só dentro dela.
@@ -61,11 +62,14 @@ Rode os comandos a partir desta pasta. Se `python` não existir, tente `py`.
 | `3d` | `animacao-3d` |
 | `dividida` | `tela-dividida` |
 | `noticia` | `noticia` |
+| `carrossel` | `carrossel` |
 | `auto` | escolha pelo assunto e pela referência; na dúvida, `animacao-2d` |
 
 Pedido com `tipo: mensagens` não é vídeo: skill `mensagens`. Com `tipo: referencia`, também não: skill `analisar-referencia`.
 
 Em todo vídeo, `estilo` é a folha "Meu jeito" da pessoa. Ela vale mais que a referência e que o seu gosto: skill `meu-jeito`.
+
+Carrossel não tem voz, som nem `video.html`: a skill `carrossel` tem o caminho inteiro.
 
 A mesma folha (`video.html`) serve para todos os vídeos. "Fazer em 2D" quase sempre é aproveitar o roteiro e a voz e trocar só as cenas.
 

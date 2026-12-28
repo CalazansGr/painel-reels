@@ -8,25 +8,32 @@ PR.telas.criar = {
   desenhar(r, q) {
     'use strict';
     const { $, $$, el, esc, icone } = PR, S = PR.estado, P = PR.producao, MAX = PR.MAX_DIA;
-    const TIPOS = [['ref', 'Uma referência'], ['pasta', 'Uma pasta'], ['jeito', 'Um jeito pronto']];
+    const TIPOS = () => (R.que === 'carrossel' ? [['ref', 'Um carrossel'], ['pasta', 'Uma pasta'], ['jeito', 'Sem referência']] : [['ref', 'Uma referência'], ['pasta', 'Uma pasta'], ['jeito', 'Um jeito pronto']]);
     const APARECE = (j) => !!(PR.jeito(j) || [])[5];
     let vivo = true, sugerindo = false;
 
     /* ---------- Rascunho: sair e voltar não perde nada ---------- */
-    const novo = () => ({ tipo: 'ref', id: '', texto: '', jeito: '', gravei: null, gravs: {}, musica: 'sim', voz: 'sim' });
+    const novo = () => ({ que: 'video', tipo: 'ref', id: '', texto: '', jeito: '', gravei: null, gravs: {}, musica: 'sim', voz: 'sim' });
     const R = S.rascunho = Object.assign(novo(), S.rascunho);
-    const ref = (id) => S.refs.find((x) => x.id === id), daPasta = (p) => S.refs.filter((x) => x.pasta === p);
+    /* que: vídeo ou carrossel. Cada um só mostra as referências do tipo dele; o "Fazer em" troca um pelo outro */
+    const minhas = () => S.refs.filter((x) => PR.eCarrossel(x) === (R.que === 'carrossel'));
+    const ref = (id) => S.refs.find((x) => x.id === id), daPasta = (p) => minhas().filter((x) => x.pasta === p);
+    const seguir = (x) => { if (x) R.que = PR.eCarrossel(x) ? 'carrossel' : 'video'; };
     const base = (tipo, id) => { if (R.tipo !== tipo || R.id !== id) Object.assign(R, { tipo, id, jeito: '', gravei: null, gravs: {} }); };
-    if (q.get('ref') && ref(q.get('ref'))) base('ref', q.get('ref'));
-    if (q.get('pasta') && S.pastas.includes(q.get('pasta'))) base('pasta', q.get('pasta'));
-    if (PR.jeito(q.get('jeito'))) base('jeito', q.get('jeito'));
+    if (q.get('ref') && ref(q.get('ref'))) seguir(ref(q.get('ref'))), base('ref', q.get('ref'));
+    if (q.get('pasta') && S.pastas.includes(q.get('pasta'))) (daPasta(q.get('pasta')).length || seguir(S.refs.find((x) => x.pasta === q.get('pasta')))), base('pasta', q.get('pasta'));
+    if (PR.jeito(q.get('jeito'))) seguir({ formato: q.get('jeito') }), base('jeito', q.get('jeito'));
     const de = q.get('de') && S.videos.find((v) => v.id === q.get('de'));
-    if (de) { const p = de.pedido || {}; ref(p.ref) ? base('ref', p.ref) : base('jeito', PR.jeito(de.formato) ? de.formato : '2d'); }
+    if (de) { const p = de.pedido || {}; seguir(ref(p.ref) || de); ref(p.ref) ? base('ref', p.ref) : base('jeito', R.que === 'carrossel' ? 'carrossel' : PR.jeito(de.formato) ? de.formato : '2d'); }
     if (location.hash.includes('?')) history.replaceState(null, '', '#/criar');
     /* A referência ou a pasta pode ter sido apagada desde a última vez */
-    if ((R.tipo === 'ref' && !ref(R.id)) || (R.tipo === 'pasta' && !daPasta(R.id).length)) R.id = '';
+    if ((R.tipo === 'ref' && !minhas().some((x) => x.id === R.id)) || (R.tipo === 'pasta' && !daPasta(R.id).length)) R.id = '';
+    /* Sem referência daquele tipo, só resta o jeito pronto. Carrossel tem um só: já vem escolhido */
+    const semNada = () => { if (!R.id && !minhas().length) { R.tipo = 'jeito'; if (R.que === 'carrossel') R.id = 'carrossel'; } };
+    semNada();
     let escolhendo = !R.id;
-    if (!R.id && !S.refs.length) R.tipo = 'jeito';
+    const palavra = () => { if (!R.id) return PR.palavra([{ formato: R.que }]); const n = Math.max(1, linhas().length); return PR.palavra(Array.from({ length: n }, (_, i) => ({ formato: jeitoDe(i) }))); };
+    const slidesSo = () => palavra()[0] === 'carrossel';
 
     const linhas = () => R.texto.split('\n').map((l) => l.trim()).filter(Boolean);
     /* Que jeito vai sair: o que ela escolheu, ou o da referência */
@@ -36,7 +43,11 @@ PR.telas.criar = {
     const assuntoPasta = () => { const x = ref(R.id), p = R.tipo === 'pasta' ? R.id : x ? x.pasta : ''; return (S.sobre[p] || '').trim(); };
     const guardar = () => PR.salvar();
 
-    r.append(el('<header class="tela-topo"><div><h1>O que vamos criar?</h1></div></header>'));
+    r.append(el(`<header class="tela-topo cr2-topo"><div><h1>O que vamos criar?</h1></div>${PR.segmentos('que', [['video', 'Vídeo'], ['carrossel', 'Carrossel']], R.que, 'O que criar')}</header>`));
+    $('.cr2-topo', r).addEventListener('change', (e) => {
+      R.que = e.target.value; Object.assign(R, { tipo: 'ref', id: '', jeito: '', gravei: null, gravs: {} });
+      semNada(); escolhendo = !R.id; um(); dois(); tres(); resumo(); guardar();
+    });
     const f = el('<form class="cr2" novalidate><section class="cr2-p" data-p="1" aria-labelledby="cr-1"></section><section class="cr2-p" data-p="2" aria-labelledby="cr-2"></section><section class="cr2-p" data-p="3" aria-labelledby="cr-3" hidden></section><footer class="cr2-fim"></footer></form>');
     r.append(f);
     const [p1, p2, p3] = $$('.cr2-p', f), fim = $('.cr2-fim', f);
@@ -47,25 +58,25 @@ PR.telas.criar = {
       if (!escolhendo) {
         const x = refDe(0), j = PR.jeito(R.id), n = R.tipo === 'pasta' ? daPasta(R.id).length : 0;
         const nome = R.tipo === 'ref' ? x.titulo : R.tipo === 'pasta' ? `Pasta ${R.id}` : j[1];
-        const copia = x && R.tipo === 'ref' ? (x.gostei.length ? x.gostei : PR.COPIAR_PADRAO).join(', ').toLowerCase() : '';
-        const sub = R.tipo === 'ref' ? `Vai copiar: ${copia}${x.nota ? `. “${x.nota}”` : ''}` : R.tipo === 'pasta' ? `${n} ${n === 1 ? 'referência' : 'referências'}, uma para cada vídeo` : j[2];
-        p1.innerHTML = `<h2 id="cr-1">Parecido com</h2><div class="cr2-base" data-anima><span data-mini="base"></span><div><strong>${esc(nome)}</strong><small>${esc(sub)}</small>${R.tipo === 'jeito' ? '' : `<label class="cr2-em">Fazer em <select id="cr-jeito"><option value="">${R.tipo === 'pasta' ? 'O mesmo jeito de cada uma' : PR.jeito(x.formato) ? `${PR.nomeJeito(x.formato)}, igual` : 'O mesmo jeito'}</option>${PR.JEITOS.filter((y) => R.tipo === 'pasta' || y[0] !== x.formato).map((y) => `<option value="${y[0]}" ${R.jeito === y[0] ? 'selected' : ''}>${y[1]}</option>`).join('')}</select></label>`}</div><button type="button" class="bt bt-mini" data-trocar>Trocar</button></div>`;
+        const copia = x && R.tipo === 'ref' ? (x.gostei.length ? x.gostei : PR.padraoDe(x)).join(', ').toLowerCase() : '';
+        const sub = R.tipo === 'ref' ? `Vai copiar: ${copia}${x.nota ? `. “${x.nota}”` : ''}` : R.tipo === 'pasta' ? `${n} ${n === 1 ? 'referência' : 'referências'}, uma para cada ${R.que === 'carrossel' ? 'carrossel' : 'vídeo'}` : R.id === 'carrossel' ? 'O Claude escolhe o visual, com as suas cores' : j[2];
+        p1.innerHTML = `<h2 id="cr-1">Parecido com</h2><div class="cr2-base" data-anima><span data-mini="base"></span><div><strong>${esc(nome)}</strong><small>${esc(sub)}</small>${R.tipo === 'jeito' ? '' : `<label class="cr2-em">Fazer em <select id="cr-jeito"><option value="">${R.tipo === 'pasta' ? 'O mesmo jeito de cada uma' : PR.jeito(x.formato) ? `${PR.nomeJeito(x.formato)}, igual` : 'O mesmo jeito'}</option>${PR.JEITOS.filter((y) => R.tipo === 'pasta' || y[0] !== x.formato).map((y) => `<option value="${y[0]}" ${R.jeito === y[0] ? 'selected' : ''}>${y[1]}</option>`).join('')}</select></label>`}</div>${R.id === 'carrossel' && !minhas().length ? '<a class="bt bt-mini" href="#/referencias">Guardar uma referência</a>' : '<button type="button" class="bt bt-mini" data-trocar>Trocar</button>'}</div>`;
         PR.miniaturas(p1, midiaDe);
-        if (foco) $('[data-trocar]', p1).focus();
+        if (foco) { const t = $('[data-trocar]', p1); t && t.focus(); }
         return;
       }
-      const lista = R.tipo === 'ref' ? S.refs.map((x) => [x.id, x.titulo, PR.rotuloRef(x), x])
-        : R.tipo === 'pasta' ? S.pastas.filter((p) => daPasta(p).length).map((p) => [p, p, `${daPasta(p).length} ${daPasta(p).length === 1 ? 'vídeo' : 'vídeos'}`, daPasta(p)[0]])
-          : PR.JEITOS.map((j) => [j[0], j[1], j[2], { clipe: j[4] }]);
-      p1.innerHTML = `<h2 id="cr-1">Parecido com qual?</h2>${S.refs.length ? PR.segmentos('tipo', TIPOS, R.tipo, 'De onde vem o jeito') : ''}
-        ${lista.length ? `<ul class="cr2-escolha">${lista.map(([id, t, s], i) => `<li><button type="button" class="cr2-c" data-anima data-b="${esc(id)}"><span data-mini="${i}"></span><strong>${esc(t)}</strong><small>${esc(s)}</small></button></li>`).join('')}</ul>` : '<p class="vazio">Nenhuma pasta com vídeo ainda. Separe suas referências em pastas e volte aqui.</p>'}
-        ${S.refs.length ? '' : '<p class="dica">Tem um vídeo que você gostou? <a class="elo" href="#/referencias">Cole o link em Referências</a> e peça um parecido.</p>'}`;
+      const lista = R.tipo === 'ref' ? minhas().map((x) => [x.id, x.titulo, PR.rotuloRef(x), x])
+        : R.tipo === 'pasta' ? S.pastas.filter((p) => daPasta(p).length).map((p) => [p, p, PR.contar(daPasta(p)), daPasta(p)[0]])
+          : PR.JEITOS.filter((j) => PR.eCarrossel({ formato: j[0] }) === (R.que === 'carrossel')).map((j) => [j[0], j[1], j[2], { clipe: j[4] }]);
+      p1.innerHTML = `<h2 id="cr-1">Parecido com qual?</h2>${minhas().length ? PR.segmentos('tipo', TIPOS(), R.tipo, 'De onde vem o jeito') : ''}
+        ${lista.length ? `<ul class="cr2-escolha">${lista.map(([id, t, s], i) => `<li><button type="button" class="cr2-c" data-anima data-b="${esc(id)}"><span data-mini="${i}"></span><strong>${esc(t)}</strong><small>${esc(s)}</small></button></li>`).join('')}</ul>` : `<p class="vazio">Nenhuma pasta com ${R.que === 'carrossel' ? 'carrossel' : 'vídeo'} ainda. Separe suas referências em pastas e volte aqui.</p>`}
+        ${minhas().length ? '' : '<p class="dica">Tem um vídeo que você gostou? <a class="elo" href="#/referencias">Cole o link em Referências</a> e peça um parecido.</p>'}`;
       PR.miniaturas(p1, (i) => lista[+i][3]);
       if (foco) { const n = $('.cr2-c', p1); n && n.focus(); }
     }
     p1.addEventListener('change', (e) => {
       if (e.target.type === 'radio') { R.tipo = e.target.value; R.id = ''; um(); $('input:checked', p1).focus(); resumo(); }
-      if (e.target.id === 'cr-jeito') { R.jeito = e.target.value; tres(); resumo(); }
+      if (e.target.id === 'cr-jeito') { R.jeito = e.target.value; dois(); tres(); resumo(); }
       guardar();
     });
     p1.addEventListener('click', (e) => {
@@ -77,9 +88,9 @@ PR.telas.criar = {
     /* ---------- 2. Sobre o quê? ---------- */
     function dois() {
       const noticia = R.tipo === 'jeito' ? R.id === 'noticia' : (R.jeito || (ref(R.id) || {}).formato) === 'noticia', sobre = assuntoPasta();
-      const ex = noticia ? 'Cole o link da notícia\nou escreva a manchete' : `${sobre ? sobre[0].toUpperCase() + sobre.slice(1) : 'Um assunto por linha'}\nCada linha vira um vídeo`;
-      p2.innerHTML = `<h2 id="cr-2">Sobre o quê?</h2><div class="campo"><label class="so-leitor" for="cr-texto">Assuntos. Cada linha vira um vídeo.</label><textarea class="entrada" id="cr-texto" rows="4" placeholder="${esc(ex)}" aria-describedby="cr-conta cr-erro">${esc(R.texto)}</textarea><p class="msg-erro" id="cr-erro" role="alert"></p></div>
-        <div class="cr2-atalhos"><div class="fichas">${R.tipo === 'ref' && R.id ? '<button type="button" class="ficha" data-at="mesmo">Mesmo assunto, do meu jeito</button>' : ''}<button type="button" class="ficha" data-at="dez">${icone('varinha')}Me dá 10 assuntos</button>${noticia ? '' : '<button type="button" class="ficha" data-at="noticia">Colar uma notícia</button>'}</div><span class="dica nums" id="cr-conta"></span></div>`;
+      const ex = noticia ? 'Cole o link da notícia\nou escreva a manchete' : `${sobre ? sobre[0].toUpperCase() + sobre.slice(1) : 'Um assunto por linha'}\nCada linha vira um ${palavra()[0]}`;
+      p2.innerHTML = `<h2 id="cr-2">Sobre o quê?</h2><div class="campo"><label class="so-leitor" for="cr-texto">Assuntos. Cada linha vira um ${palavra()[0]}.</label><textarea class="entrada" id="cr-texto" rows="4" placeholder="${esc(ex)}" aria-describedby="cr-conta cr-erro">${esc(R.texto)}</textarea><p class="msg-erro" id="cr-erro" role="alert"></p></div>
+        <div class="cr2-atalhos"><div class="fichas">${R.tipo === 'ref' && R.id ? '<button type="button" class="ficha" data-at="mesmo">Mesmo assunto, do meu jeito</button>' : ''}<button type="button" class="ficha" data-at="dez">${icone('varinha')}Me dá 10 assuntos</button>${noticia || slidesSo() ? '' : '<button type="button" class="ficha" data-at="noticia">Colar uma notícia</button>'}</div><span class="dica nums" id="cr-conta"></span></div>`;
       crescer();
     }
     const crescer = () => { const t = $('#cr-texto', p2); t.style.height = 'auto'; t.style.height = Math.min(Math.max(t.scrollHeight + 2, 118), 420) + 'px'; };
@@ -134,19 +145,19 @@ PR.telas.criar = {
     /* ---------- Resumo e envio ---------- */
     function frase() {
       const ls = linhas(), n = Math.max(1, ls.length), js = [...new Set(Array.from({ length: n }, (_, i) => jeitoDe(i)))];
-      const j = js.length === 1 && PR.jeito(js[0]) ? ` de ${PR.nomeJeito(js[0]).toLowerCase().replace('2d', '2D').replace('3d', '3D')}` : '';
+      const j = js.length === 1 && PR.jeito(js[0]) && js[0] !== 'carrossel' ? ` de ${PR.nomeJeito(js[0]).toLowerCase().replace('2d', '2D').replace('3d', '3D')}` : '';
       const como = R.tipo === 'ref' ? `, no jeito de “${ref(R.id).titulo}”` : R.tipo === 'pasta' ? `, no jeito da pasta “${R.id}”` : '';
-      return `<b>${n} ${n === 1 ? 'vídeo' : 'vídeos'}</b>${j}${esc(como)}`;
+      return `<b>${n} ${palavra()[n === 1 ? 0 : 1]}</b>${j}${esc(como)}`;
     }
     function resumo() {
       const ls = linhas(), n = ls.length, tempo = P.previsao && n ? P.previsao * n : 0;
-      const conta = $('#cr-conta', p2); if (conta) conta.textContent = n ? `${n} ${n === 1 ? 'vídeo' : 'vídeos'}` : '';
+      const conta = $('#cr-conta', p2); if (conta) conta.textContent = n ? `${n} ${palavra()[n === 1 ? 0 : 1]}` : '';
       const aberto = $('details', fim) && $('details', fim).open;
-      const animado = !comRosto();
+      const so = slidesSo(), animado = !comRosto() && !so;
       fim.innerHTML = `${R.id && n ? `<p class="cr2-frase">${frase()}.${tempo ? ` <span>Leva mais ou menos ${tempo < 90 ? `${Math.round(tempo)} min` : `${Math.round(tempo / 60)} h`}.</span>` : ''}</p>` : ''}
-        <button type="submit" class="bt bt-vai">${icone('criar')}${n > 1 ? `Fazer ${n} vídeos` : 'Fazer o vídeo'}</button>
+        <button type="submit" class="bt bt-vai">${icone('criar')}${n > 1 ? `Fazer ${n} ${palavra()[1]}` : `Fazer o ${palavra()[0]}`}</button>
         <details class="cr2-mais" ${aberto ? 'open' : ''}><summary>Mais opções</summary><div>
-          <div class="aj-l"><span><strong>Música de fundo</strong></span>${PR.segmentos('musica', [['sim', 'Com'], ['nao', 'Sem']], R.musica, 'Música de fundo')}</div>
+          ${so ? '' : `<div class="aj-l"><span><strong>Música de fundo</strong></span>${PR.segmentos('musica', [['sim', 'Com'], ['nao', 'Sem']], R.musica, 'Música de fundo')}</div>`}
           ${animado ? `<div class="aj-l"><span><strong>Voz</strong><small>${PR.temVoz() ? 'Lida pela voz que você conectou.' : 'Sem voz conectada, sai só com texto na tela.'}</small></span>${PR.segmentos('voz', [['sim', 'Com'], ['nao', 'Só texto']], PR.temVoz() ? R.voz : 'nao', 'Voz')}</div>` : ''}
           <div class="aj-l"><span><strong>Cores e @</strong><small>@${esc(S.marca.arroba || 'sua.marca')}</small></span><span class="cr2-cores">${S.marca.cores.map((c) => `<i style="background:${esc(c)}"></i>`).join('')}<a class="elo" href="#/conexoes?foco=marca">Mudar</a></span></div></div></details>`;
     }
@@ -156,7 +167,7 @@ PR.telas.criar = {
       const ls = linhas(), bt = $('[type=submit]', fim);
       if (bt.disabled) return;
       if (!R.id) { PR.avisar('Escolha primeiro com o que ele vai parecer.', { tipo: 'erro' }); p1.scrollIntoView({ block: 'center' }); const n = $('.cr2-c', p1); n && n.focus(); return; }
-      if (!ls.length) return falhar('Escreva pelo menos um assunto. Cada linha vira um vídeo.');
+      if (!ls.length) return falhar('Escreva pelo menos um assunto. Cada linha vira um post.');
       if (ls.length > MAX) return falhar(`São ${ls.length} linhas. Peça até ${MAX} por vez.`);
       const gravei = !p3.hidden && $('input[value=sim]', p3) && $('input[value=sim]', p3).checked;
       if (gravei) {
@@ -165,7 +176,7 @@ PR.telas.criar = {
       }
       const pedidos = ls.map((assunto, i) => {
         const x = refDe(i), j = jeitoDe(i), cara = APARECE(j);
-        return { titulo: P.titulo(assunto), assunto, jeito: j, ref: x ? x.id : '', copiar: x ? (x.gostei.length ? x.gostei : PR.COPIAR_PADRAO) : [], escolhi: !!(x && x.gostei.length), nota: x ? x.nota : '', gravacao: cara && gravei ? R.gravs[i] : '', roteiro: cara && !gravei, musica: R.musica === 'sim', voz: !cara && R.voz === 'sim' && PR.temVoz() };
+        return { titulo: P.titulo(assunto), assunto, jeito: j, ref: x ? x.id : '', copiar: x ? (x.gostei.length ? x.gostei : PR.padraoDe(x)) : [], escolhi: !!(x && x.gostei.length), nota: x ? x.nota : '', gravacao: cara && gravei ? R.gravs[i] : '', roteiro: cara && !gravei, musica: j !== 'carrossel' && R.musica === 'sim', voz: j !== 'carrossel' && !cara && R.voz === 'sim' && PR.temVoz() };
       });
       try { await PR.ocupar(bt, 'Enviando…', () => P.pedir(pedidos)); } catch (err) { return PR.avisar(err.message, { tipo: 'erro' }); }
       S.rascunho = null; PR.salvar();

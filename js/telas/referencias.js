@@ -4,14 +4,16 @@ PR.telas.referencias = {
   titulo: 'Referências',
   desenhar(r, q) {
     'use strict';
-    const { $, $$, el, esc, icone } = PR, S = PR.estado, A = PR.acervo, T = PR.telas.referencias;
+    const { $, $$, el, esc, icone } = PR, S = PR.estado, A = PR.acervo, P = PR.producao, T = PR.telas.referencias;
     const TODAS = '*', IDEIAS = ['Animação', 'Tela dividida', 'Gancho', '3D'];
     let vivo = true, retrato = '', atrasado = false;
     if (T.pasta === undefined) T.pasta = TODAS; /* pasta aberta: '*' é tudo, '' é sem pasta */
     const achar = (id) => S.refs.find((x) => x.id === id);
     const nomeP = (p) => p || 'Sem pasta';
     const destino = () => (T.pasta !== TODAS ? T.pasta : S.pastas.includes(T.em) ? T.em : '');
-    const quantos = (n) => `${n} ${n === 1 ? 'vídeo' : 'vídeos'}`;
+    const quantos = (n) => `${n} ${n === 1 ? 'vídeo' : 'vídeos'}`, tipo = (x) => PR.palavra([x])[0];
+    if (!T.ver) T.ver = 'tudo'; /* tudo, videos ou carrosseis */
+    const vale = (x) => T.ver === 'tudo' || PR.eCarrossel(x) === (T.ver === 'carrosseis');
 
     /* Toda mudança passa por aqui: erro vira aviso, e o que dá para desfazer mostra o botão */
     async function agir(fazer, texto) {
@@ -22,16 +24,16 @@ PR.telas.referencias = {
       } catch (e) { PR.avisar(e.message, { tipo: 'erro' }); return null; }
     }
 
-    r.append(el('<header class="heroi"><h1>Quero vídeo parecido com <em>isso</em>.</h1><p class="apoio">Cole os links do que você gostou e separe em pastas. Depois é só pedir.</p></header>'));
+    r.append(el('<header class="heroi"><h1>Quero um post parecido com <em>isso</em>.</h1><p class="apoio">Cole os links dos vídeos que você gostou ou mande as imagens de um carrossel. Depois é só pedir.</p></header>'));
     const form = el(`<form class="rf-cola" novalidate><label class="so-leitor" for="link">Links dos vídeos, quantos quiser</label><div class="rf-campo">${icone('link')}<textarea id="link" rows="1" inputmode="url" autocomplete="off" spellcheck="false" placeholder="${innerWidth < 560 ? 'Cole os links, quantos quiser' : 'Cole um ou vários links do Instagram, TikTok ou YouTube'}" aria-describedby="link-erro"></textarea><button class="bt bt-vai" type="submit">Salvar</button></div>
       <p class="msg-erro" id="link-erro" role="alert"></p>
-      <div class="rf-nota"><span class="rf-onde"></span><label class="elo rf-arq"><input type="file" accept="video/*,.mkv" multiple class="so-leitor">Escolher vídeos do computador</label>${A.real ? '' : '<button type="button" class="elo" id="exemplo">Usar links de exemplo</button>'}</div></form>`);
+      <div class="rf-nota"><span class="rf-onde"></span><label class="bt bt-mini rf-arq"><input type="file" accept="image/*" multiple class="so-leitor" data-carro>${icone('camada')}Mandar um carrossel</label><label class="elo rf-arq"><input type="file" accept="video/*,.mkv" multiple class="so-leitor">Vídeos do computador</label>${A.real ? '' : '<button type="button" class="elo" id="exemplo">Usar links de exemplo</button>'}</div></form>`);
     const corpo = el('<div class="rf-corpo"></div>');
     r.append(form, corpo);
 
     /* ---------- Desenho ---------- */
-    const detalhe = (x) => [T.pasta === TODAS && S.pastas.length ? nomeP(x.pasta) : PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : x.origem, x.dur ? `${x.dur} s` : ''].filter(Boolean).join(', ');
-    const cartao = (x) => `<li class="rf-v" data-anima data-v="${x.id}"><button type="button" class="rf-abre" data-abre="${x.id}" aria-label="Abrir ${esc(x.titulo)}"><span data-mini="${x.id}"></span></button><div class="rf-t"><strong>${esc(x.titulo)}</strong><small>${esc(detalhe(x))}</small></div><a class="bt bt-mini" href="#/criar?ref=${x.id}">Quero parecido</a></li>`;
+    const detalhe = (x) => [T.pasta === TODAS && S.pastas.length ? nomeP(x.pasta) : PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : x.origem, PR.slides(x.clipe) ? `${PR.slides(x.clipe).length} slides` : x.dur ? `${x.dur} s` : ''].filter(Boolean).join(', ');
+    const cartao = (x) => `<li class="rf-v ${PR.eCarrossel(x) ? 'rf-carro' : ''}" data-anima data-v="${x.id}"><button type="button" class="rf-abre" data-abre="${x.id}" aria-label="Abrir ${esc(x.titulo)}"><span data-mini="${x.id}"></span></button><div class="rf-t"><strong>${esc(x.titulo)}</strong><small>${esc(detalhe(x))}</small></div><a class="bt bt-mini" href="#/criar?ref=${x.id}">Quero parecido</a></li>`;
     const chegando = (t) => `<li class="rf-v rf-chega ${t.estado === 'erro' ? 'rf-falhou' : ''}" data-t="${t.id}"><div class="rf-abre"><span class="mini mini-vazia"><span class="rf-chega-c">${t.estado === 'erro' ? icone('alerta') : '<span class="giro" aria-hidden="true"></span>'}<b class="nums"></b></span></span></div><div class="rf-t"><strong>${t.estado === 'erro' ? 'Não deu para baixar' : esc(t.origem || 'Vídeo')}</strong><small>${t.estado === 'erro' ? esc(t.erro) : 'Vai para ' + esc(nomeP(t.pasta))}</small></div>${t.estado === 'erro' ? `<div class="rf-b"><button type="button" class="bt bt-mini" data-denovo="${t.id}">${icone('girar')}De novo</button><button type="button" class="bt bt-mini bt-nu" data-fora="${t.id}">Tirar</button></div>` : ''}</li>`;
 
     function barra() {
@@ -45,15 +47,17 @@ PR.telas.referencias = {
 
     function pintar() {
       if (T.pasta !== TODAS && T.pasta && !S.pastas.includes(T.pasta)) T.pasta = TODAS;
-      const l = T.pasta === TODAS ? S.refs : S.refs.filter((x) => x.pasta === T.pasta), fila = T.pasta === TODAS ? A.baixando : A.baixando.filter((t) => t.pasta === T.pasta);
+      const daqui = T.pasta === TODAS ? S.refs : S.refs.filter((x) => x.pasta === T.pasta), carros = S.refs.filter(PR.eCarrossel).length, misto = carros && carros < S.refs.length;
+      if (!misto) T.ver = 'tudo';
+      const l = daqui.filter(vale), fila = T.pasta === TODAS ? A.baixando : A.baixando.filter((t) => t.pasta === T.pasta);
       const foco = corpo.contains(document.activeElement) && document.activeElement.dataset.f, rolo = $('.rf-pastas', corpo), rolou = rolo ? rolo.scrollLeft : 0;
       const pastaAberta = T.pasta !== TODAS && T.pasta;
       corpo.innerHTML = `<section aria-labelledby="t-refs"><div class="linha-t"><h2 id="t-refs">Suas referências</h2>${estadoDrive()}</div>
         ${A.fora ? `<p class="msg-erro rf-sem">${icone('alerta')}<span>${esc(A.fora)} Nada foi apagado. <button type="button" class="elo" data-olhar>Tentar de novo</button></span></p>` : ''}
-        ${barra()}
-        ${pastaAberta ? `<div class="rf-aberta"><div class="rf-sobre"><h3>${esc(T.pasta)}</h3><label>Os vídeos desta pasta falam de <input class="entrada" id="rf-sobre" maxlength="120" autocomplete="off" placeholder="Ex.: obra" value="${esc(S.sobre[T.pasta] || '')}"></label></div><div class="bts">${l.length ? `<a class="bt bt-vai" href="#/criar?pasta=${encodeURIComponent(T.pasta)}">${icone('criar')}Fazer vídeos desta pasta</a>` : ''}<button type="button" class="bt bt-mini bt-nu" data-renomear>Mudar nome</button><button type="button" class="bt bt-mini bt-nu bt-perigo" data-apagar>${icone('lixo')}Apagar</button></div></div>` : ''}
-        ${l.length || fila.length ? `<ul class="rf-grade">${fila.map(chegando).join('')}${l.map(cartao).join('')}</ul>${l.length && S.pastas.length ? '<p class="dica rf-dica">Arraste um vídeo até uma pasta para mudar de lugar, ou abra o vídeo e escolha a pasta.</p>' : ''}`
-          : `<p class="vazio">${T.pasta === TODAS ? 'Nenhuma referência ainda. Cole os links aí em cima ou solte os vídeos nesta tela.' : `Nada em “${esc(nomeP(T.pasta))}” ainda. Cole os links aí em cima que eles caem aqui.`}</p>`}</section>`;
+        ${misto ? `<div class="rf-ver">${PR.segmentos('ver', [['tudo', 'Tudo'], ['videos', 'Vídeos'], ['carrosseis', 'Carrosséis']], T.ver, 'O que mostrar')}</div>` : ''}${barra()}
+        ${pastaAberta ? `<div class="rf-aberta"><div class="rf-sobre"><h3>${esc(T.pasta)}</h3><label>Os posts desta pasta falam de <input class="entrada" id="rf-sobre" maxlength="120" autocomplete="off" placeholder="Ex.: obra" value="${esc(S.sobre[T.pasta] || '')}"></label></div><div class="bts">${l.length ? `<a class="bt bt-vai" href="#/criar?pasta=${encodeURIComponent(T.pasta)}">${icone('criar')}Fazer posts desta pasta</a>` : ''}<button type="button" class="bt bt-mini bt-nu" data-renomear>Mudar nome</button><button type="button" class="bt bt-mini bt-nu bt-perigo" data-apagar>${icone('lixo')}Apagar</button></div></div>` : ''}
+        ${l.length || fila.length ? `<ul class="rf-grade">${fila.map(chegando).join('')}${l.map(cartao).join('')}</ul>${l.length && S.pastas.length ? '<p class="dica rf-dica">Arraste até uma pasta para mudar de lugar, ou abra e escolha a pasta.</p>' : ''}`
+          : `<p class="vazio">${daqui.length ? `Nenhum ${T.ver === 'videos' ? 'vídeo' : 'carrossel'} aqui.` : T.pasta === TODAS ? 'Nenhuma referência ainda. Cole os links aí em cima, ou solte vídeos e imagens nesta tela.' : `Nada em “${esc(nomeP(T.pasta))}” ainda. Cole os links aí em cima que eles caem aqui.`}</p>`}</section>`;
       PR.miniaturas(corpo, achar);
       $('.rf-pastas', corpo).scrollLeft = rolou;
       if (typeof foco === 'string') { const f = $$('[data-f]', corpo).find((b) => b.dataset.f === foco); f && f.focus({ preventScroll: true }); }
@@ -123,21 +127,49 @@ PR.telas.referencias = {
       if (d.fora) agir(() => A.tirarDaFila(d.fora));
       if (d.denovo) { const t = A.baixando.find((x) => x.id === d.denovo); if (t) agir(async () => { await A.links([{ link: t.link, origem: t.origem }], t.pasta); }); }
     });
+    corpo.addEventListener('change', (e) => { if (e.target.closest('[data-seg=ver]')) { T.ver = e.target.value; pintar(); const s = $('.rf-ver input:checked', corpo); s && s.focus(); } });
     corpo.addEventListener('input', (e) => { if (e.target.id === 'rf-sobre') A.falarDe(T.pasta, e.target.value.trim()); });
+
+    /* ---------- Carrossel: as imagens que ela salvou, na ordem certa. O link não serve: o Instagram só entrega vídeo ---------- */
+    function montar(fs, pasta) {
+      if (fs.length < 2) return PR.avisar('Um carrossel tem pelo menos 2 imagens. Escolha todas de uma vez.', { tipo: 'erro' });
+      if (fs.length > 20) return PR.avisar(`São ${fs.length} imagens. Um carrossel tem até 20.`, { tipo: 'erro' });
+      const l = fs.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { numeric: true })).map((f) => ({ f, url: URL.createObjectURL(f) }));
+      const d = PR.janela(`<form class="mc" novalidate><h2>Confira a ordem</h2><p class="apoio">O primeiro é a capa. Use as setas para trocar de lugar.</p><ol class="mc-l"></ol>
+        <div class="campo"><label for="mc-n">Nome <small>(para você achar depois)</small></label><input class="entrada" id="mc-n" maxlength="60" autocomplete="off" placeholder="Ex.: 5 erros da obra"></div>
+        <div class="bts"><button type="submit" class="bt bt-vai"></button></div></form>`, { rotulo: 'Mandar um carrossel', classe: 'janela-larga', aoFechar: () => { l.forEach((x) => URL.revokeObjectURL(x.url)); if (vivo && atrasado) mudou(); } });
+      const ol = $('.mc-l', d), bt = $('[type=submit]', d);
+      const pintarL = (foco) => {
+        ol.innerHTML = l.map((x, i) => `<li><img src="${x.url}" alt="${esc(x.f.name)}"><b class="nums">${i + 1}</b><span><button type="button" data-v="${i}" data-k="-1" aria-label="Mover o slide ${i + 1} para antes" ${i ? '' : 'disabled'}>${icone('voltar')}</button><button type="button" data-x="${i}" aria-label="Tirar o slide ${i + 1}">${icone('x')}</button><button type="button" data-v="${i}" data-k="1" aria-label="Mover o slide ${i + 1} para depois" ${i < l.length - 1 ? '' : 'disabled'}>${icone('avancar')}</button></span></li>`).join('');
+        bt.textContent = `Guardar ${l.length} slides`; bt.disabled = l.length < 2;
+        if (foco) { const b = $(`[data-v="${foco[0]}"][data-k="${foco[1]}"]:not(:disabled)`, ol) || $(`[data-v="${foco[0]}"]:not(:disabled)`, ol); b && b.focus(); }
+      };
+      ol.addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.x) { URL.revokeObjectURL(l.splice(+b.dataset.x, 1)[0].url); return pintarL(); }
+        const i = +b.dataset.v, k = +b.dataset.k; [l[i], l[i + k]] = [l[i + k], l[i]]; pintarL([i + k, k]);
+      });
+      $('form', d).addEventListener('submit', async (e) => {
+        e.preventDefault(); if (bt.disabled) return;
+        const nome = $('#mc-n', d).value.trim() || 'Carrossel';
+        try { await PR.ocupar(bt, 'Guardando…', () => A.guardarCarrossel(l.map((x) => x.f), nome, pasta)); T.ver = 'tudo'; atrasado = true; d.fechar(); PR.avisar(`“${nome}” guardado em “${nomeP(pasta)}”.${A.real && P.claude() !== 'desligado' ? ' O Claude já vai olhar.' : ''}`); } catch (x) { PR.avisar(x.message, { tipo: 'erro' }); }
+      });
+      pintarL();
+    }
 
     /* ---------- O que o Claude entendeu do vídeo (skill analisar-referencia). Aceita também a análise antiga, com a abertura em texto ---------- */
     function analise(x) {
       const a = x.analise, t = (v) => esc(typeof v === 'string' || typeof v === 'number' ? v : ''), caixa = (h) => `<section class="an">${h}</section>`;
       const pedir = (n) => `<div class="bts"><button type="button" class="bt bt-mini" data-analisa>${icone('varinha')}${n}</button></div>`;
-      if (x.analisar) return caixa(PR.producao.claude() === 'desligado' ? `<p class="cx-espera">${icone('relogio')}<span>O Claude vai analisar este vídeo quando você ligar ele.</span></p>` : `<p class="cx-espera"><span class="giro" aria-hidden="true"></span><span>${x.analisando ? 'O Claude está analisando este vídeo…' : 'Na fila para o Claude analisar…'}</span></p>`);
+      if (x.analisar) return caixa(PR.producao.claude() === 'desligado' ? `<p class="cx-espera">${icone('relogio')}<span>O Claude vai analisar este ${tipo(x)} quando você ligar ele.</span></p>` : `<p class="cx-espera"><span class="giro" aria-hidden="true"></span><span>${x.analisando ? 'O Claude está analisando este ${tipo(x)}…' : 'Na fila para o Claude analisar…'}</span></p>`);
       if (x.analise_erro) return caixa(`<p>${esc(x.analise_erro)}</p>${pedir('Tentar de novo')}`);
-      if (!a) return A.real ? caixa(`<p>O Claude pode ver por que este vídeo funciona: o gancho, o caminho e o ritmo.</p>${pedir('Analisar este vídeo')}`) : '';
+      if (!a) return A.real ? caixa(`<p>O Claude pode ver por que este ${tipo(x)} funciona: ${PR.eCarrossel(x) ? 'a capa, o caminho e o visual' : 'o gancho, o caminho e o ritmo'}.</p>${pedir(`Analisar este ${tipo(x)}`)}`) : '';
       const g = a.gancho && typeof a.gancho === 'object' ? a.gancho : { tipo: a.gancho || a.abertura }, l = (v) => (Array.isArray(v) ? v : v ? [v] : []);
       const fala = g.fala || String(x.fala || '').split(/(?<=[.?!])\s/)[0];
-      const passos = l(a.estrutura).map((p) => (p && typeof p === 'object' ? `<li><b class="nums">${p.de != null ? Math.round(+p.de || 0) + ' s' : ''}</b><span>${t(p.funcao)}<small>${t(p.como)}</small></span></li>` : `<li><b></b><span>${t(p)}</span></li>`)).join('');
+      const passos = l(a.estrutura).map((p) => (p && typeof p === 'object' ? `<li><b class="nums">${p.slide != null ? Math.round(+p.slide || 0) : p.de != null ? Math.round(+p.de || 0) + ' s' : ''}</b><span>${t(p.funcao)}<small>${t(p.como)}</small></span></li>` : `<li><b></b><span>${t(p)}</span></li>`)).join('');
       const resto = [['Na tela', g.tela], ['Encenação', a.encenacao], ['Visual', a.visual], ['Legenda', a.legenda], ['Som', a.som], ['Transição', a.transicao], ['Melhor não copiar', a.evitar]].filter(([, v]) => typeof v === 'string' && v);
       const copia = l(a.copiar || a.o_que_copiar).filter((v) => typeof v === 'string');
-      return caixa(`<h3>Por que este vídeo prende</h3><div>${fala ? `<p class="an-g">“${esc(String(fala).slice(0, 200))}”</p>` : ''}<p>${[g.tipo, g.por_que].filter((v) => typeof v === 'string' && v).map((v) => t(v.replace(/[.\s]+$/, '')) + '.').join(' ')}</p></div>${copia.length ? `<ul>${copia.map((v) => `<li style="display:list-item">${t(v)}</li>`).join('')}</ul>` : ''}
+      return caixa(`<h3>Por que este ${tipo(x)} prende</h3><div>${fala ? `<p class="an-g">“${esc(String(fala).slice(0, 200))}”</p>` : ''}<p>${[g.tipo, g.por_que].filter((v) => typeof v === 'string' && v).map((v) => t(v.replace(/[.\s]+$/, '')) + '.').join(' ')}</p></div>${copia.length ? `<ul>${copia.map((v) => `<li style="display:list-item">${t(v)}</li>`).join('')}</ul>` : ''}
         ${passos || resto.length ? `<details><summary>Ver o passo a passo</summary>${passos ? `<ol>${passos}</ol>` : ''}${resto.length ? `<dl>${resto.map(([n, v]) => `<div><dt>${n}</dt><dd>${t(v)}</dd></div>`).join('')}</dl>` : ''}${A.real ? pedir('Analisar de novo') : ''}</details>` : ''}`);
     }
 
@@ -146,10 +178,10 @@ PR.telas.referencias = {
       if (!x) return;
       let olha = 0;
       const fichasPasta = () => ['', ...S.pastas].map((p) => `<button type="button" class="ficha" data-p="${esc(p)}" aria-pressed="${x.pasta === p}">${esc(nomeP(p))}</button>`).join('') + `<button type="button" class="ficha rf-nova" data-pnova>${icone('adicionar')}Nova</button>`;
-      const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(x.titulo)}</h2><p class="apoio">${[PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : '', x.origem, x.dur ? `${x.dur} segundos` : ''].filter(Boolean).map(esc).join(', ')}</p>
+      const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(x.titulo)}</h2><p class="apoio">${[PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : '', x.origem, PR.slides(x.clipe) ? `${PR.slides(x.clipe).length} slides` : x.dur ? `${x.dur} segundos` : ''].filter(Boolean).map(esc).join(', ')}</p>
         <div class="rf-an" aria-live="polite"></div>
-        <fieldset class="campo"><legend class="rotulo">O que copiar dele?</legend><div class="fichas">${PR.COPIAR.map((g) => `<button type="button" class="ficha" data-g="${g}" aria-pressed="${x.gostei.includes(g)}">${g}</button>`).join('')}</div><small>O assunto é sempre o seu. Nada marcado: o Claude copia o jeito de explicar, o ritmo, o visual e a legenda, menos no que você preencheu em Meu jeito.</small></fieldset>
-        <div class="campo"><label for="rf-nota">Algum detalhe? <small>(opcional)</small></label><input class="entrada" id="rf-nota" maxlength="300" placeholder="Ex.: a divisão da tela esfumaçada" value="${esc(x.nota)}"></div>
+        <fieldset class="campo"><legend class="rotulo">O que copiar dele?</legend><div class="fichas">${PR.copiarDe(x).map((g) => `<button type="button" class="ficha" data-g="${g}" aria-pressed="${x.gostei.includes(g)}">${g}</button>`).join('')}</div><small>O assunto é sempre o seu. Nada marcado: o Claude copia ${PR.eCarrossel(x) ? 'o jeito de explicar, o visual, as letras e a quantidade de slides' : 'o jeito de explicar, o ritmo, o visual e a legenda'}, menos no que você preencheu em Meu jeito.</small></fieldset>
+        <div class="campo"><label for="rf-nota">Algum detalhe? <small>(opcional)</small></label><input class="entrada" id="rf-nota" maxlength="300" placeholder="Ex.: ${PR.eCarrossel(x) ? 'o número gigante em cada slide' : 'a divisão da tela esfumaçada'}" value="${esc(x.nota)}"></div>
         <fieldset class="campo"><legend class="rotulo">Pasta</legend><div class="fichas rf-escolhe">${fichasPasta()}</div></fieldset>
         <div class="bts jv-acoes"><a class="bt bt-vai" href="#/criar?ref=${x.id}">Quero parecido</a><button type="button" class="bt bt-nu bt-perigo jv-exc" data-tira>${icone('lixo')}Apagar</button></div></div></div>`,
       { rotulo: x.titulo, classe: 'janela-larga', aoFechar: () => { clearInterval(olha); if (PR.rota().q.has('ref')) history.replaceState(null, '', '#/referencias'); if (vivo) mudou(); } });
@@ -185,7 +217,7 @@ PR.telas.referencias = {
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
     form.addEventListener('change', (e) => {
       if (e.target.id === 'rf-destino') { T.em = e.target.value; if (T.pasta !== TODAS) abrirPasta(e.target.value); }
-      if (e.target.type === 'file') { receber([...e.target.files]); e.target.value = ''; }
+      if ('carro' in e.target.dataset) { montar([...e.target.files], paraOnde()); e.target.value = ''; } else if (e.target.type === 'file') { receber([...e.target.files]); e.target.value = ''; }
     });
     const paraOnde = () => { const s = $('#rf-destino', form); return s ? s.value : ''; };
     const exemplo = $('#exemplo', form);
@@ -208,8 +240,10 @@ PR.telas.referencias = {
 
     /* ---------- Vídeos do computador: escolhidos ou soltos na tela ---------- */
     async function receber(fs, pasta = paraOnde()) {
+      const fotos = fs.filter((f) => /^image\//.test(f.type));
+      if (fotos.length && fotos.length === fs.length) return montar(fotos, pasta);
       const bons = fs.filter((f) => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name));
-      if (!bons.length) return PR.avisar('Isso não é um vídeo. Use MP4, MOV ou WEBM.', { tipo: 'erro' });
+      if (!bons.length) return PR.avisar('Não dá para abrir isso. Mande um vídeo (MP4, MOV ou WEBM) ou as imagens de um carrossel.', { tipo: 'erro' });
       if (bons.length > 1 || bons[0].size > 2e7) PR.avisar(`Guardando ${quantos(bons.length)}…`);
       let n = 0;
       for (const f of bons) if (await agir(() => A.guardarArquivo(f, pasta))) n++;

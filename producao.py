@@ -28,7 +28,7 @@ import instagram
 
 P = None  # o módulo servidor, entregue por usar()
 APROVAR, APROVADOS, POSTADOS = "Para aprovar", "Aprovados", "Postados"
-JEITOS = {"2d", "3d", "dividida", "noticia", "auto"}
+JEITOS = {"2d", "3d", "dividida", "noticia", "carrossel", "auto"}
 MAX = 60
 HORA_NO_NOME = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2})h(\d{2}) - (.+)$")
 VOLTA_PARA_FILA = 20 * 60  # segundos sem notícia até outro Claude poder pegar o pedido
@@ -106,26 +106,31 @@ def renomear(de, para):
 
 def mudar_de_pasta(x, pasta, nome):
     r = prontos()
-    de, para = r / x["arquivo"], P.livre(r / pasta, nome + Path(x["arquivo"]).suffix)
-    if de.parent == r / pasta and de.stem == nome:
+    de, para = r / x["arquivo"], P.livre(r / pasta, nome + P.fim_de(x["arquivo"]))
+    if de.parent == r / pasta and P.sem_fim(de) == nome:
         return
     renomear(de, para)
     x["arquivo"] = para.relative_to(r).as_posix()
 
 
 def titulo_de(caminho):
-    m = HORA_NO_NOME.match(Path(caminho).stem)
-    return m[4] if m else Path(caminho).stem
+    m = HORA_NO_NOME.match(P.sem_fim(caminho))
+    return m[4] if m else P.sem_fim(caminho)
 
 
 def acertar(pedidos):
     """O Drive manda: vídeo que apareceu, sumiu ou mudou de nome por lá é acertado aqui. Nada é apagado."""
     r = prontos()
-    achados = {}
+    achados, slides = {}, {}
     for n in (APROVAR, APROVADOS, POSTADOS):
         for p in (r / n).iterdir():
             if p.suffix.lower() in P.VIDEO and P.visivel(p) and p.is_file():
                 achados[p.relative_to(r).as_posix()] = p.stat()
+            elif p.is_dir() and P.visivel(p):
+                s = P.slides_de(p)
+                if s:
+                    slides[p.relative_to(r).as_posix()] = [x.suffix.lower()[1:] for x in s]
+                    achados[p.relative_to(r).as_posix()] = P.Medida(s)
     com = [x for x in pedidos if x["estado"] in ("aprovar", "agendado", "publicado")]
     donos = {x["arquivo"] for x in com}
     soltos = [k for k in achados if k not in donos]
@@ -140,14 +145,19 @@ def acertar(pedidos):
     for k in soltos:
         if k in ocupados:
             continue
-        m = HORA_NO_NOME.match(Path(k).stem)
+        m = HORA_NO_NOME.match(P.sem_fim(k))
         pasta = k.split("/")[0]
-        x = novo(titulo=titulo_de(k), arquivo=k, tam=achados[k].st_size, versao=1, quando=achados[k].st_mtime, estado="aprovar")
+        x = novo(titulo=titulo_de(k), arquivo=k, tam=achados[k].st_size, versao=1, quando=achados[k].st_mtime, estado="aprovar", formato="carrossel" if k in slides else None)
         if pasta == POSTADOS or (m and pasta == APROVADOS):
             feito = datetime.fromtimestamp(achados[k].st_mtime)
             x.update(estado="publicado" if pasta == POSTADOS else "agendado", dia=m[1] if m else feito.strftime("%Y-%m-%d"), hora=f"{m[2]}:{m[3]}" if m else feito.strftime("%H:%M"))
         gravar(x)
         pedidos.append(x)
+    for x in com + [x for x in pedidos if x["arquivo"] in soltos]:
+        if x["arquivo"] in slides:
+            x["slides"] = slides[x["arquivo"]]
+        else:
+            x.pop("slides", None)
     return [x for x in pedidos if x["estado"] not in ("aprovar", "agendado", "publicado") or x["arquivo"] in achados]
 
 
@@ -178,7 +188,7 @@ ESTILO = {
 }
 REGRAS_MAX = 6000
 # O que ela marcou para copiar de uma referência vale mais que a folha, só naquele vídeo
-COPIAR_VENCE = {"Legenda": ("letra", "tamanho", "palavras", "maiusculas", "destaque", "fundo"), "Ritmo": ("ritmo",), "Visual": ("tema",)}
+COPIAR_VENCE = {"Legenda": ("letra", "tamanho", "palavras", "maiusculas", "destaque", "fundo"), "Ritmo": ("ritmo",), "Visual": ("tema",), "Cores": ("tema",), "Letras": ("letra", "maiusculas")}
 
 
 def estilo_limpo(d):
@@ -362,7 +372,7 @@ def presenca(pedidos):
     return "ligado" if agora - sinal["esperando"] < 15 or agora - sinal["vivo"] < 120 or agora - sinal["analisando"] < 600 else "desligado"
 
 
-CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "dia", "hora", "versao", "roteiro", "obs", "ajustes", "legenda")
+CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "dia", "hora", "versao", "roteiro", "obs", "ajustes", "legenda", "slides")
 
 
 def visao():
@@ -507,7 +517,7 @@ def postado(d):
     with P.trava:
         x = exige(ler(d.get("id")), "agendado")
         antes = dict(x)
-        mudar_de_pasta(x, POSTADOS, Path(x["arquivo"]).stem)
+        mudar_de_pasta(x, POSTADOS, P.sem_fim(x["arquivo"]))
         x["estado"] = "publicado"
         gravar(x)
         return {"desfazer": guardar([antes])}
@@ -538,7 +548,7 @@ def descartar(d):
         x = exige(ler(d.get("id")), "aprovar", "agendado", "gravar", "produzindo")
         antes, espera = json.loads(json.dumps(x)), None
         arq = prontos() / x["arquivo"] if x["arquivo"] else None
-        if arq and arq.is_file():
+        if arq and arq.exists():
             espera = P.temporaria(P.raiz(), "apagar")
             renomear(arq, espera / arq.name)
             x["arquivo"] = str(espera / arq.name)
@@ -619,13 +629,20 @@ def tirar_voz(d):
 
 
 # ---------- Rotas do motor: quem chama é motor/painel.py, usado pelo Claude ----------
+def e_carrossel(p):
+    """Pediram carrossel, ou pediram "igual à referência" e ela é um."""
+    if p.get("jeito") != "auto":
+        return p.get("jeito") == "carrossel"
+    return any(f["id"] == p.get("ref") and not P.fim_de(k) for k, f in P.conferir(P.refs_dir()).items())
+
+
 def pacote(x):
     """Tudo que o Claude precisa para fazer, já com os caminhos dos arquivos."""
     marca, _, estilo = ler_ajustes()
     p = dict(x.get("pedido") or {})
     fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "marca": marca, "estilo": estilo_do_video(estilo, p), "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
     if x["tipo"] == "video":
-        fora["fazer"] = "roteiro" if x.get("roteiro") else "video"
+        fora["fazer"] = "roteiro" if x.get("roteiro") else "carrossel" if e_carrossel(p) else "video"
         fora["pasta_de_trabalho"] = str(P.CASA / "trabalho" / x["id"])
         if x["ajustes"]:
             fora["mudar"] = x["ajustes"]
@@ -644,7 +661,7 @@ def pacote(x):
         achado = next(((k, f) for k, f in P.conferir(base).items() if f["id"] == p["ref"]), None)
         if achado:
             k, f = achado
-            fora["referencia"] = {"id": f["id"], "arquivo": str(base / k), "titulo": Path(k).stem, "formato": f.get("formato"), "analise": f.get("analise"), "pasta_fala_de": P.sobre_pasta(base, k.rpartition("/")[0])}
+            fora["referencia"] = {"id": f["id"], "arquivo": str(base / k), "titulo": P.sem_fim(k), "formato": f.get("formato") if P.fim_de(k) else "carrossel", "analise": f.get("analise"), "pasta_fala_de": P.sobre_pasta(base, k.rpartition("/")[0])}
         else:
             fora["aviso"] = "A referência foi apagada do Drive. Siga pelo jeito pedido e pelo assunto."
     return fora
@@ -661,7 +678,7 @@ def analise_da_vez(marcar):
     if marcar:
         f["analisando"] = sinal["analisando"] = agora
         P.gravar_fichas(base, fichas)
-    return {"id": f["id"], "tipo": "referencia", "referencia": {"id": f["id"], "arquivo": str(base / k), "titulo": Path(k).stem, "pasta_fala_de": P.sobre_pasta(base, k.rpartition("/")[0])},
+    return {"id": f["id"], "tipo": "referencia", "referencia": {"id": f["id"], "arquivo": str(base / k), "titulo": P.sem_fim(k), "formato": None if P.fim_de(k) else "carrossel", "pasta_fala_de": P.sobre_pasta(base, k.rpartition("/")[0])},
             "gostou": f.get("gostei") or [], "nota": f.get("nota") or "", "marca": ler_ajustes()[0]}, len(fila)
 
 
@@ -753,16 +770,31 @@ def medir(arquivo):
                        capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
         j = json.loads(r.stdout)
-        return j["streams"][0]["width"], j["streams"][0]["height"], float(j["format"]["duration"])
+        return j["streams"][0]["width"], j["streams"][0]["height"], float(j["format"].get("duration") or 0)
     except (ValueError, KeyError, IndexError):
-        raise P.Falha("Esse arquivo não abre como vídeo. Gere de novo.") from None
+        raise P.Falha("Esse arquivo não abre. Gere de novo.") from None
+
+
+def conferir_slides(arq):
+    """Só o que o Instagram aceita: de 2 a 10, todos em pé ou quadrados, na mesma proporção."""
+    s = P.slides_de(arq)
+    if not 2 <= len(s) <= 10:
+        raise P.Falha(f"A pasta tem {len(s)} slides. Um carrossel tem de 2 a 10, e pelo menos um é imagem.")
+    if any(p.suffix.lower() not in (".jpg", ".mp4") for p in s):
+        raise P.Falha("Os slides precisam ser JPG, ou MP4 quando têm movimento.")
+    lados = {tuple(m[:2]) for m in map(medir, s) if m}
+    if len({round(a / b, 2) for a, b in lados}) > 1 or any(not 0.74 <= a / b <= 1.01 for a, b in lados):
+        raise P.Falha(f"Os slides estão com tamanhos diferentes ou deitados: {sorted(lados)}. Use 1080x1350 em todos.")
 
 
 def m_entregar(d):
     arq = Path(str(d.get("arquivo") or ""))
-    if not arq.is_file() or arq.suffix.lower() != ".mp4":
+    varios = arq.is_dir()
+    if varios:
+        conferir_slides(arq)
+    elif not arq.is_file() or arq.suffix.lower() != ".mp4":
         raise P.Falha("Não achei o MP4 para entregar.", 404)
-    m = medir(arq)
+    m = None if varios else medir(arq)
     if m and (m[0] >= m[1] or not 3 <= m[2] <= 180):
         raise P.Falha(f"O vídeo tem {m[0]}x{m[1]} e {m[2]:.0f} s. Precisa ser vertical e ter de 3 a 180 segundos.")
     with P.trava:
@@ -770,21 +802,22 @@ def m_entregar(d):
         titulo = texto(d.get("titulo"), 80) or x["titulo"]
     entrada = P.temporaria(P.raiz(), "entrando")
     try:
-        parcial = entrada / "video.mp4"
-        shutil.copyfile(arq, parcial)  # fora da trava: pode demorar
+        parcial = entrada / ("slides" if varios else "video.mp4")
+        (shutil.copytree if varios else shutil.copyfile)(arq, parcial)  # fora da trava: pode demorar
         with P.trava:
             x = meu(d)
             r = prontos()
-            if x["arquivo"] and (r / x["arquivo"]).is_file():
-                (r / x["arquivo"]).unlink()  # a versão que a pessoa pediu para refazer; fica na Lixeira do Drive
-            final = P.livre(r / APROVAR, P.nome_de_arquivo(titulo) + ".mp4")
-            tam = parcial.stat().st_size
+            antiga = r / x["arquivo"] if x["arquivo"] else None
+            if antiga and antiga.exists():
+                shutil.rmtree(antiga) if antiga.is_dir() else antiga.unlink()  # a versão que a pessoa pediu para refazer; fica na Lixeira do Drive
+            final = P.livre(r / APROVAR, P.nome_de_arquivo(titulo) + ("" if varios else ".mp4"))
+            tam = P.tamanho_de(parcial)
             renomear(parcial, final)
             P.apagar(P.CASA / "capas" / f"{x['id']}.jpg")
             x.update(estado="aprovar", titulo=titulo, arquivo=final.relative_to(r).as_posix(), tam=tam, versao=x["versao"] + 1, pct=0, etapa="", erro="", pego=0,
                      fala=texto(d.get("fala"), 4000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), legenda=str(d.get("legenda") or "").strip()[:2200] or x.get("legenda", ""), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
-            if d.get("formato") in JEITOS - {"auto"}:
-                x["formato"] = d["formato"]
+            if varios or d.get("formato") in JEITOS - {"auto"}:
+                x["formato"] = "carrossel" if varios else d["formato"]
             gravar(x)
             return {"arquivo": str(final)}
     finally:

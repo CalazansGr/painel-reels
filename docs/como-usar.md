@@ -1,6 +1,6 @@
 # Como usar
 
-O caminho é sempre o mesmo: **guarda referência → pede vídeo → aprova → escolhe o horário**.
+O caminho é sempre o mesmo: **guarda referência → pede → aprova → escolhe o horário**.
 
 ## Primeira vez
 
@@ -19,6 +19,8 @@ Cole links do Instagram, TikTok ou YouTube, um ou vários de uma vez, e separe e
 
 Com o Claude ligado, cada vídeo guardado é **analisado sozinho**: o gancho, o caminho, o ritmo e o que vale copiar. Abra o vídeo para ler. Os vídeos que você pediu passam sempre na frente das análises.
 
+**Gostou de um carrossel?** Clique em **Mandar um carrossel** e escolha todas as imagens de uma vez (print de cada slide serve). O painel coloca em ordem e você confere. O link do Instagram só traz vídeo, por isso no carrossel vão as imagens.
+
 O Claude copia o jeito, nunca o vídeo. A fala, as imagens, a voz e a música são novas.
 
 ## Não sabe por onde começar?
@@ -31,21 +33,23 @@ Uma folha que você preenche uma vez e o Claude segue em todo vídeo: letra, tam
 
 O que ficar em **Tanto faz**, o Claude copia da referência ou decide. O que você marcar em **O que copiar dele** vale mais que a folha, só naquele vídeo.
 
-## Pedir vídeos
+## Pedir vídeos e carrosséis
 
 ![Tela de criar vídeo](img/criar.webp)
 
+Em cima, escolha **Vídeo** ou **Carrossel**.
+
 1. **Parecido com qual?** Uma referência, uma pasta inteira ou um jeito pronto.
-2. **Sobre o quê?** Cada linha vira um vídeo. Sem ideia, use **Me dá 10 assuntos**.
+2. **Sobre o quê?** Cada linha vira um post. Sem ideia, use **Me dá 10 assuntos**.
 3. Se você aparece no vídeo, mande a gravação ou marque que ainda não gravou: o Claude escreve o que falar.
 
-Os formatos são animação 2D, animação 3D, tela dividida e notícia. Com o Claude desligado, os pedidos ficam guardados e saem quando ele voltar.
+Os formatos de vídeo são animação 2D, animação 3D, tela dividida e notícia. O carrossel tem de 2 a 10 slides, e um ou outro pode ter movimento. Em **Fazer em**, dá para transformar o vídeo de que você gostou em carrossel, e o contrário. Com o Claude desligado, os pedidos ficam guardados e saem quando ele voltar.
 
 ## Aprovar e agendar
 
 ![Tela de aprovar e agendar](img/agenda.webp)
 
-Veja um vídeo por vez e escolha **Aprovar**, **Mudar** ou **Descartar**. Aprovado, ele ocupa o próximo horário livre. **Aprovar todos** espalha os vídeos pela agenda, de 1 a 60 por dia.
+Veja um post por vez (no carrossel, passe os slides) e escolha **Aprovar**, **Mudar** ou **Descartar**. Aprovado, ele ocupa o próximo horário livre. **Aprovar todos** espalha os vídeos pela agenda, de 1 a 60 por dia.
 
 O que acontece no horário depende de como o painel está ligado:
 
@@ -60,7 +64,7 @@ O que acontece no horário depende de como o painel está ligado:
 
 Com a nuvem, a tela tem quatro abas:
 
-- **Resultados:** visualizações, curtidas, salvos e quais posts foram muito acima dos outros.
+- **Resultados:** visualizações, curtidas e salvos, atualizados a cada meia hora, e quais posts foram muito acima dos outros.
 - **Mensagens:** a palavra que a pessoa comenta e o que ela recebe no direct.
 - **Stories:** aprovar, descartar e marcar os que você posta pelo celular.
 - **Ajustes:** pausar tudo, Instagram, TikTok, avisos no Telegram e o que aconteceu.

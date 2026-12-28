@@ -1,6 +1,6 @@
 # Painel de Reels
 
-Um painel para quem posta muito e não quer mexer em editor. A pessoa guarda vídeos de que gostou, diz o assunto, e o **Claude dela** faz parecido. Ela aprova e escolhe o horário.
+Um painel para quem posta muito e não quer mexer em editor. A pessoa guarda vídeos e carrosséis de que gostou, diz o assunto, e o **Claude dela** faz parecido. Ela aprova e escolhe o horário.
 
 **[Ver a demonstração](https://calazansgr.github.io/painel-reels/)**. Tudo nela é exemplo, e nenhuma conta é necessária.
 
@@ -8,10 +8,10 @@ Um painel para quem posta muito e não quer mexer em editor. A pessoa guarda ví
 
 ## O que ele faz
 
-- **Referências:** guarda links do Instagram, TikTok e YouTube em pastas, com o que copiar de cada um.
+- **Referências:** guarda links do Instagram, TikTok e YouTube em pastas, e as imagens dos carrosséis, com o que copiar de cada um.
 - **Análise:** o Claude assiste cada referência e explica o gancho, o caminho e o ritmo.
 - **Meu jeito:** uma folha com o modo de editar da pessoa, que vale para todos os vídeos.
-- **Criar:** cada linha escrita vira um vídeo, em animação 2D, animação 3D, tela dividida ou notícia.
+- **Criar:** cada linha escrita vira um vídeo (animação 2D, animação 3D, tela dividida ou notícia) ou um carrossel de 2 a 10 slides.
 - **Aprovar e agendar:** um vídeo por vez ou todos juntos, de 1 a 60 por dia.
 - **Instagram:** com a nuvem da pessoa, posta no horário, responde comentários e mostra os resultados com o computador desligado.
 
@@ -42,7 +42,7 @@ Para abrir só as telas, dê dois cliques em `Abrir painel.bat` (precisa do Pyth
 | Parte | Situação |
 |---|---|
 | Referências, pedidos, aprovação e agenda no Drive | Funciona |
-| Produção de vídeos | Funciona com o `motor/` |
+| Produção de vídeos e carrosséis | Funciona com o `motor/` |
 | Tela da nuvem | Testada com uma nuvem simulada |
 | Kit para montar uma nuvem nova | Banco montado do zero em um simulador. Falta testar em um Supabase novo de verdade |
 | Mensagens automáticas sem a nuvem | Testadas com um Instagram simulado |

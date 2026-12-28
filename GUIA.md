@@ -46,7 +46,7 @@ Skill `comecar`, parte 3. Quando ela clica em **Conectar**, o painel cria a orga
 
 ```
 Painel de Reels/
-  Referências/       vídeos que ela gostou, em pastas por assunto
+  Referências/       vídeos que ela gostou, em pastas por assunto. Carrossel é uma pasta só com imagens
   Vídeos brutos/     gravações dela
   Vídeos prontos/
     Para aprovar/    o que você acabou de fazer
@@ -65,7 +65,7 @@ Skill `comecar`, parte 4. Se ela já tem um modo de editar (letra, legenda, fras
 - Depois, `python motor/fala.py vozes`, e escolham juntos.
 
 ### 5. Primeiro vídeo
-Peça **um** link de vídeo que ela gosta. Ela cola em **Referências**, clica em **Quero parecido** e escreve o assunto. Siga a skill `produzir`. Ela aprovou? Aí sim ofereça postar sozinho.
+Peça **um** link de vídeo que ela gosta, ou as imagens de um carrossel (o link do Instagram só traz vídeo). Ela guarda em **Referências**, clica em **Quero parecido** e escreve o assunto. Siga a skill `produzir`. Ela aprovou? Aí sim ofereça postar sozinho.
 
 ### 6 e 7. Postar: escolham um caminho
 

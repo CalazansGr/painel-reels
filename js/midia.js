@@ -2,7 +2,9 @@
 (function () {
   'use strict';
   const prontos = {};
-  PR.locais = {}; /* vídeos que a pessoa escolheu no computador: só existem nesta aba */
+  /* endereços que não estão em midia/: vêm do Drive, da nuvem ou do computador. Carrossel tem slides: [{ src, video }] */
+  PR.locais = { carrossel: { mp4: '', webp: 'midia/carrossel-1.webp', slides: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ src: `midia/carrossel-${n}.${n === 4 ? 'mp4' : 'webp'}`, video: n === 4 })) } };
+  PR.slides = (c) => (c && PR.locais[c] && PR.locais[c].slides) || null;
   const arq = (c, ext = 'mp4') => (PR.locais[c] ? PR.locais[c][ext] || '' : `midia/${c}.${ext}`);
   PR.capa = (c) => arq(c, 'webp');
 
@@ -18,6 +20,7 @@
     const v = achar(m.dataset.mini), c = v && v.clipe;
     if (!c || !PR.capa(c)) { m.classList.add('mini-vazia'); m.innerHTML = PR.icone(c ? 'filme' : 'criar'); return; }
     m.innerHTML = `<img src="${PR.capa(c)}" alt="" loading="lazy" decoding="async" draggable="false">`;
+    if (PR.slides(c)) { m.classList.add('mini-slides'); m.insertAdjacentHTML('beforeend', `<b class="nums">${PR.slides(c).length}</b>`); return; }
     const dono = m.closest('[data-anima]');
     if (!dono || v.estado === 'produzindo') return;
     let f = null, dentro = false, espera;
@@ -52,6 +55,35 @@
     v.src = url;
   });
 
+  /* Carrossel: passa com o dedo, com as setas da tela ou com as do teclado. Slide com movimento toca quando aparece */
+  PR.carrossel = (slides, titulo = '') => {
+    const n = slides.length, r = PR.el(`<div class="carro" role="group" aria-label="${PR.esc(titulo)}, carrossel de ${n} slides"><div class="carro-t" tabindex="0">${slides.map((s, i) => (s.video ? `<video src="${PR.esc(s.src)}" muted loop playsinline preload="metadata" aria-label="Slide ${i + 1}"></video>` : `<img src="${PR.esc(s.src)}" alt="Slide ${i + 1}" ${i > 1 ? 'loading="lazy"' : ''} decoding="async" draggable="false">`)).join('')}</div>
+      <button type="button" class="carro-b" data-k="-1" aria-label="Slide anterior">${PR.icone('voltar')}</button><button type="button" class="carro-b" data-k="1" aria-label="Próximo slide">${PR.icone('avancar')}</button><span class="carro-n nums" role="status"></span></div>`);
+    const t = PR.$('.carro-t', r), conta = PR.$('.carro-n', r), onde = () => Math.round(t.scrollLeft / Math.max(1, t.clientWidth));
+    /* alvo: para onde a seta mandou, para dois toques rápidos andarem dois slides */
+    let i = -1, alvo = 0, parou;
+    const ir = (k) => { alvo = PR.limitar(k, 0, n - 1); t.scrollTo({ left: alvo * t.clientWidth, behavior: PR.mexe() ? 'smooth' : 'auto' }); };
+    const pintar = () => {
+      const a = onde(); if (a === i) return;
+      i = a; conta.textContent = `${i + 1}/${n}`;
+      PR.$$('.carro-b', r).forEach((b) => { b.hidden = b.dataset.k < 0 ? i === 0 : i === n - 1; });
+      [...t.children].forEach((e, k) => { if (e.tagName === 'VIDEO') k === i && PR.mexe() ? e.play().catch(() => {}) : e.pause(); });
+    };
+    t.addEventListener('scroll', () => { pintar(); clearTimeout(parou); parou = setTimeout(() => { alvo = onde(); }, 160); }, { passive: true });
+    r.addEventListener('click', (e) => { const b = e.target.closest('.carro-b'); if (b) ir(alvo + +b.dataset.k); });
+    t.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); ir(alvo + (e.key === 'ArrowRight' ? 1 : -1)); } });
+    pintar();
+    return r;
+  };
+
+  /* Imagem escolhida no computador vira JPEG de até 1440 de largura: é o que o Instagram aceita e o que cabe no Drive */
+  PR.paraJpeg = async (f, maior = 1440, q = 0.9) => {
+    const img = await createImageBitmap(f).catch(() => { throw new Error(`“${f.name || 'A imagem'}” não abriu. Use JPG ou PNG.`); }), k = Math.min(1, maior / img.width), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); img.close();
+    return new Promise((ok, nao) => c.toBlob((b) => (b ? ok(b) : nao(new Error('A imagem não abriu.'))), 'image/jpeg', q));
+  };
+
   /* Tocador simples em cima de um <video> */
   PR.reprodutor = (el, v, { tocar = true } = {}) => {
     const rep = {
@@ -78,11 +110,23 @@
   };
 
   /* Baixa o arquivo de verdade: é o mesmo clipe que aparece na prévia */
+  const nomeArq = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const trazer = (u) => fetch(u).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('O arquivo não abriu. Tente de novo.'))));
   PR.baixarVideo = async (bt, v) => {
+    const s = PR.slides(v.clipe);
+    if (s) {
+      try {
+        await PR.ocupar(bt, 'Baixando…', async () => {
+          for (const [i, x] of s.entries()) { const b = await trazer(x.src), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${nomeArq(v.titulo)}-${String(i + 1).padStart(2, '0')}.${x.video ? 'mp4' : b.type === 'image/png' ? 'png' : b.type === 'image/webp' ? 'webp' : 'jpg'}`; a.click(); await PR.espera(350); }
+        });
+        PR.avisar(`${s.length} slides baixados, já na ordem.`);
+      } catch (e) { PR.avisar(e.message, { tipo: 'erro' }); }
+      return;
+    }
     await PR.ocupar(bt, 'Baixando…', async () => {
       const a = document.createElement('a');
-      a.href = v.nuvem ? URL.createObjectURL(await fetch(PR.locais[v.clipe].mp4).then((r) => (r.ok ? r.blob() : Promise.reject(new Error('O arquivo não abriu. Tente de novo.'))))) : await PR.midia(v.clipe); /* de outro endereço, o navegador abriria em vez de baixar */
-      a.download = `${v.titulo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.mp4`;
+      a.href = v.nuvem ? URL.createObjectURL(await trazer(PR.locais[v.clipe].mp4)) : await PR.midia(v.clipe); /* de outro endereço, o navegador abriria em vez de baixar */
+      a.download = `${nomeArq(v.titulo)}.mp4`;
       await PR.espera(350);
       a.click();
     });

@@ -81,14 +81,16 @@
     const clipe = 'n:' + p.id, capa = capaDe(p.id), m = N.numeros.get(p.id), quando = p.status === 'published' ? p.scheduled_at || p.published_at : p.scheduled_at;
     const mp4 = video(p.outbox_path) ? link(p.outbox_path) : '', imagem = p.outbox_path && !mp4 ? link(p.outbox_path) : '';
     PR.locais[clipe] = { mp4, webp: imagem || (N.capas.has(capa) ? `/api/capa?id=${capa}` : (PR.locais[clipe] || {}).webp || '') };
+    const lista = p.format === 'carousel' && p.outbox_paths && p.outbox_paths.length > 1 ? p.outbox_paths.map((c) => ({ src: link(c), video: video(c) })) : null;
+    if (lista && lista.every((x) => x.src)) PR.locais[clipe].slides = lista;
     const semMidia = !p.outbox_path && ['draft', 'failed'].includes(p.status);
     return {
-      id: p.id, nuvem: true, titulo: p.title, legenda: p.caption || '', formato: p.format, clipe, temArquivo: !!mp4, etapa: '',
+      id: p.id, nuvem: true, titulo: p.title, legenda: p.caption || '', formato: p.format, clipe, temArquivo: !!(mp4 || imagem), etapa: '',
       estado: semMidia && p.status === 'draft' ? 'produzindo' : ETAPA[p.status], pct: 0,
       ...(quando && !['draft', 'failed', 'approved'].includes(p.status) ? partes(quando) : {}), saindo: p.status === 'publishing',
       obs: p.status === 'failed' ? `O Instagram não aceitou: ${p.error || 'sem motivo'}` : p.status === 'approved' ? 'Já aprovado. Entra na agenda sozinho em até 5 minutos, ou escolha o horário agora.' : '',
       link: p.ig_permalink || '', tiktok: p.tt_status || '', tiktokErro: p.tt_error || '', legendaTikTok: p.tt_caption || p.caption || '',
-      ...(m ? { m: { alcance: m.views || 0, curtidas: m.likes || 0, salvos: m.saves || 0, comentarios: m.comments || 0, envios: m.shares || 0, janela: m.window_label } } : {})
+      ...(m ? { m: { alcance: m.views || 0, curtidas: m.likes, salvos: m.saves, comentarios: m.comments, envios: m.shares, janela: m.window_label, em24: (N.em24 || {})[p.id] } } : {})
     };
   }
 
@@ -109,8 +111,8 @@
       N.cfg = Object.fromEntries(cfg.map((x) => [x.key, x.value]));
       N.segredos = Object.fromEntries(segredos.map((x) => [x.key, x.updated_at]));
       N.regras = regras;
-      if (numeros) { numerosEm = Date.now(); N.medidas = numeros; N.numeros = new Map(); numeros.forEach((x) => { if (!N.numeros.has(x.post_id)) N.numeros.set(x.post_id, x); }); }
-      await assinar(posts.map((p) => p.outbox_path)).catch(() => {});
+      if (numeros) { numerosEm = Date.now(); N.medidas = numeros; N.em24 = Object.fromEntries(numeros.filter((x) => x.window_label === '24h' && x.views != null).map((x) => [x.post_id, x.views])); N.numeros = new Map(); numeros.forEach((x) => { if (!N.numeros.has(x.post_id)) N.numeros.set(x.post_id, x); }); }
+      await assinar(posts.flatMap((p) => [p.outbox_path, ...((p.format === 'carousel' && p.outbox_paths) || [])])).catch(() => {});
       N.linhas = new Map(posts.map((p) => [p.id, p]));
       N.posts = posts.filter((p) => p.format !== 'story').map(virarVideo);
       N.stories = posts.filter((p) => p.format === 'story').map((p) => ({ ...p, midia: link(p.outbox_path), video: video(p.outbox_path), ...(p.scheduled_at ? partes(p.scheduled_at) : {}) }));
@@ -160,7 +162,7 @@
     try {
       for (let v; N.dentro && (v = N.posts.find((x) => x.temArquivo && !N.capas.has(capaDe(x.id)) && !semCapa.has(x.id)));) {
         semCapa.add(v.id);
-        const { capa } = await PR.lerVideo(PR.locais[v.clipe].mp4);
+        const l = PR.locais[v.clipe], capa = l.mp4 ? (await PR.lerVideo(l.mp4)).capa : await fetch(l.webp).then((r) => r.blob()).then((b) => PR.paraJpeg(b, 360, 0.8)).then((b) => URL.createObjectURL(b)).catch(() => '');
         if (!capa) continue;
         await PR.api('capa?id=' + capaDe(v.id), null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: await (await fetch(capa)).blob() });
         N.capas.add(capaDe(v.id)); PR.locais[v.clipe].webp = capa; PR.producao.avisarTela();
@@ -190,16 +192,17 @@
   N.storyPostado = async (id) => { const t = new Date().toISOString(), antes = fotoDe(N.linha(id)); await mudar(id, { status: 'published', published_at: t, scheduled_at: t }, PODE); return depois(async () => { await mudar(id, { ...antes, published_at: null }, 'published'); await N.atualizar(); }); };
   N.aprovarStories = async (ids) => { for (const id of ids) await mudar(id, { status: 'approved' }, 'draft,failed'); return depois(async () => { for (const id of ids) await mudar(id, { status: 'draft', scheduled_at: null }, 'approved,scheduled'); await N.atualizar(); }); };
 
-  /* Vídeo feito aqui: sobe para a nuvem e entra na agenda. Se cair no meio, o post fica descartado e nada sai pela metade */
+  /* Post feito aqui (vídeo ou carrossel): sobe para a nuvem e entra na agenda. Se cair no meio, o post fica descartado e nada sai pela metade */
   N.enviar = async (v, { dia, hora, legenda }) => {
-    const h = horario(dia, hora), arquivo = await (await fetch(PR.locais[v.clipe].mp4)).blob();
-    if (arquivo.size > 100 * 1048576) throw erroDe('Esse vídeo passa de 100 MB, o limite da nuvem.');
-    const [p] = await falar('/rest/v1/posts', { metodo: 'POST', corpo: { format: 'reel', title: v.titulo, caption: legenda, status: 'draft', expires_at: new Date(+new Date(h.scheduled_at) + 14 * 864e5).toISOString() }, cab: { Prefer: 'return=representation' } });
-    const caminho = `${p.id}/video.mp4`;
+    const h = horario(dia, hora), slides = PR.slides(v.clipe), partes = [];
+    for (const s of slides || [{ src: PR.locais[v.clipe].mp4, video: true }]) { const r = await fetch(s.src); if (!r.ok) throw erroDe('O arquivo não abriu. Tente de novo.'); partes.push({ ...s, arquivo: await r.blob() }); }
+    if (partes.some((x) => x.arquivo.size > 50 * 1048576)) throw erroDe('Esse vídeo passa de 50 MB, o limite da nuvem.');
+    const [p] = await falar('/rest/v1/posts', { metodo: 'POST', corpo: { format: slides ? 'carousel' : 'reel', title: v.titulo, caption: legenda, status: 'draft', expires_at: new Date(+new Date(h.scheduled_at) + 14 * 864e5).toISOString() }, cab: { Prefer: 'return=representation' } });
+    const caminhos = partes.map((x, i) => `${p.id}/${slides ? 'slide_' + doisD(i + 1) : 'video'}.${x.video ? 'mp4' : 'jpg'}`);
     try {
-      await falar('/storage/v1/object/outbox/' + caminho, { metodo: 'POST', corpo: arquivo, tipo: 'video/mp4' });
-      await mudar(p.id, { ...h, outbox_path: caminho }, 'draft');
-    } catch (e) { await mudar(p.id, { status: 'discarded' }).catch(() => {}); throw erroDe(`O vídeo não subiu e nada foi agendado. ${e.message}`, { tipo: e.tipo }); }
+      for (const [i, x] of partes.entries()) await falar('/storage/v1/object/outbox/' + caminhos[i], { metodo: 'POST', corpo: x.arquivo, tipo: x.video ? 'video/mp4' : 'image/jpeg' });
+      await mudar(p.id, { ...h, outbox_path: caminhos[0], ...(slides ? { outbox_paths: caminhos } : {}) }, 'draft');
+    } catch (e) { await mudar(p.id, { status: 'discarded' }).catch(() => {}); throw erroDe(`O ${slides ? 'carrossel' : 'vídeo'} não subiu e nada foi agendado. ${e.message}`, { tipo: e.tipo }); }
     return () => mudar(p.id, { status: 'discarded' }, PODE);
   };
 

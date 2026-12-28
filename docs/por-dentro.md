@@ -43,6 +43,14 @@ Fora da demonstração nada é inventado: o que não existe não aparece.
 
 Sem o `motor/`, as telas, o Drive e a fila funcionam, mas nenhum vídeo é produzido.
 
+## Carrossel
+
+É sempre **uma pasta só com imagens** (2 ou mais, sem subpasta), na ordem do nome. Vale em `Referências/` e em `Vídeos prontos/`, onde um slide também pode ser MP4. Uma pasta dessas nunca aparece como pasta de assunto.
+
+- As imagens chegam juntas em `PUT /api/slides`: ou entra o carrossel inteiro, ou nada. Cada uma é lida em `/api/slide?id=…&n=1` (referência) ou `?v=…&n=1` (pronto).
+- Pedido: `fazer: "carrossel"`. O Claude segue a skill `carrossel`, `motor/carrossel.py` desenha e `painel.py entregar --formato carrossel` confere quantidade e tamanho.
+- Na nuvem: `format: carousel`, um arquivo por slide e `outbox_paths` na ordem.
+
 ## Análise da referência
 
 1. O vídeo guardado pelo painel ganha `analisar` na ficha (`_painel.json`). Vídeo solto direto no Drive não ganha: a pessoa pede na janela dele.
@@ -68,7 +76,7 @@ Para quem produz fora do painel e tem a nuvem. Em Conexões, a chave esconde Cri
 Meu Drive/Painel de Reels/
   _marca.json           @, assunto, público, tom, cores, ritmo e a folha Meu jeito
   _mensagens.json       respostas automáticas do Instagram
-  Referências/          vídeos, uma pasta para cada pasta do painel, e _painel.json
+  Referências/          vídeos e carrosséis, uma pasta para cada pasta do painel, e _painel.json
   Vídeos brutos/        gravações da pessoa
   Vídeos prontos/       Para aprovar, Aprovados (2027-01-05 09h00 - Título.mp4) e Postados
 ```

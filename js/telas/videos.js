@@ -24,12 +24,12 @@
     const l = daEtapa('aprovar'), vagas = PR.vagasLivres(l.length);
     if (!l.length) return;
     const itens = l.slice(0, vagas.length).map((v, i) => ({ id: v.id, ...vagas[i] })), fim = vagas[itens.length - 1];
-    return agir(() => P.aprovar(itens), `${um(itens.length, 'vídeo aprovado', 'vídeos aprovados')}. O último sai ${PR.dataCurta(fim.dia)}, ${fim.hora}.`);
+    return agir(() => P.aprovar(itens), `${um(itens.length, 'post aprovado', 'posts aprovados')}. O último sai ${PR.dataCurta(fim.dia)}, ${fim.hora}.`);
   }
 
   /* ---------- Mudar: atalhos primeiro, texto livre depois ---------- */
-  const htmlMudar = (v) => `<div class="mu"><h3>O que mudar?</h3><div class="fichas">${PR.MUDANCAS.filter((m) => m !== `Fazer em ${(v.formato || '').toUpperCase()}`).map((m) => `<button type="button" class="ficha" data-m="${m}" aria-pressed="false">${m}</button>`).join('')}</div>
-    <div class="campo"><label for="mu-t">Ou escreva do seu jeito</label><textarea class="entrada" id="mu-t" rows="2" maxlength="600" placeholder="Ex.: começar pela frase do preço"></textarea></div><p class="msg-erro" role="alert"></p>
+  const htmlMudar = (v) => `<div class="mu"><h3>O que mudar?</h3><div class="fichas">${(PR.eCarrossel(v) ? PR.MUDANCAS_CARROSSEL : PR.MUDANCAS).filter((m) => m !== `Fazer em ${(v.formato || '').toUpperCase()}`).map((m) => `<button type="button" class="ficha" data-m="${m}" aria-pressed="false">${m}</button>`).join('')}</div>
+    <div class="campo"><label for="mu-t">Ou escreva do seu jeito</label><textarea class="entrada" id="mu-t" rows="2" maxlength="600" placeholder="${PR.eCarrossel(v) ? 'Ex.: trocar o texto do slide 3' : 'Ex.: começar pela frase do preço'}"></textarea></div><p class="msg-erro" role="alert"></p>
     <div class="bts"><button type="button" class="bt bt-vai" data-mu="ok">Refazer</button><button type="button" class="bt bt-nu" data-mu="nao">Voltar</button></div></div>`;
   /* chama feito(texto) quando a pessoa confirma e volta() quando desiste */
   function ligarMudar(raiz, { feito, volta }) {
@@ -49,7 +49,7 @@
   }
 
   /* ---------- Legenda do post: só existe quando a nuvem publica ---------- */
-  const LEGENDA = (v) => (PR.nuvem.ativo ? `<div class="campo jv-leg"><label for="lg-t">Legenda do post</label><textarea class="entrada" id="lg-t" rows="5" maxlength="2200" placeholder="O texto que sai embaixo do vídeo">${esc(v.legenda || '')}</textarea></div>` : '');
+  const LEGENDA = (v) => (PR.nuvem.ativo ? `<div class="campo jv-leg"><label for="lg-t">Legenda do post</label><textarea class="entrada" id="lg-t" rows="5" maxlength="2200" placeholder="O texto que sai embaixo do post">${esc(v.legenda || '')}</textarea></div>` : '');
   const lerLegenda = (d) => { const t = $('#lg-t', d); return t ? { legenda: t.value.trim() } : {}; };
 
   /* ---------- Dia e hora ---------- */
@@ -71,7 +71,7 @@
     const fila = daEtapa('aprovar').map((v) => v.id), total = fila.length;
     if (primeiro) fila.sort((a, b) => (b === primeiro) - (a === primeiro));
     let i = 0, feitos = 0, vaga = null, ocupado = false, mudando = false;
-    const d = PR.janela('<div class="ap"><div class="ap-cel"></div><div class="ap-d"></div></div>', { rotulo: 'Aprovar vídeos', classe: 'janela-larga janela-ap', aoFechar: () => { removeEventListener('keydown', tecla, true); redesenhar(); } });
+    const d = PR.janela('<div class="ap"><div class="ap-cel"></div><div class="ap-d"></div></div>', { rotulo: 'Aprovar', classe: 'janela-larga janela-ap', aoFechar: () => { removeEventListener('keydown', tecla, true); redesenhar(); } });
     const cel = PR.celular({ video: achar(fila[0]), largura: 300, app: false, inclina: false }), lado = $('.ap-d', d);
     $('.ap-cel', d).append(cel.el);
     const v = () => achar(fila[i]);
@@ -80,7 +80,7 @@
       mudando = false;
       if (!x) {
         cel.el.hidden = true; $('.ap', d).classList.add('ap-fim');
-        lado.innerHTML = `<h2>Tudo visto</h2><p class="apoio">${feitos ? `${um(feitos, 'vídeo entrou', 'vídeos entraram')} na agenda.` : 'Nada mais esperando seu ok.'}</p><div class="bts"><button type="button" class="bt bt-vai" data-a="fechar">Ver a agenda</button></div>`;
+        lado.innerHTML = `<h2>Tudo visto</h2><p class="apoio">${feitos ? `${um(feitos, 'post entrou', 'posts entraram')} na agenda.` : 'Nada mais esperando seu ok.'}</p><div class="bts"><button type="button" class="bt bt-vai" data-a="fechar">Ver a agenda</button></div>`;
         $('[data-a=fechar]', lado).focus(); return;
       }
       cel.definir(x);
@@ -114,7 +114,7 @@
     };
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) ACAO[b.dataset.a](); });
     function tecla(e) {
-      if (!d.isConnected || mudando || !v() || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!d.isConnected || mudando || !v() || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.closest('.carro') || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.toLowerCase() === 'm' && !v().nuvem) { e.preventDefault(); mudar(); }
       if (e.key === 'ArrowRight' && i < fila.length - 1) { i++; vaga = null; pintar(); }
       if (e.key === 'ArrowLeft' && i > 0 && v() && achar(fila[i - 1]) && achar(fila[i - 1]).estado === 'aprovar') { i--; vaga = null; pintar(); }
@@ -131,7 +131,7 @@
     let meio = '', acoes = '';
     if (v.estado === 'produzindo') {
       meio = v.erro ? `<p class="msg-erro">${icone('alerta')}<span>${esc(v.erro)}</span></p>` : `<div class="jv-prod"><strong>${!v.pct ? 'Na fila' : 'O Claude está fazendo'}</strong>${PR.barraPct(v)}</div>`;
-      if (v.nuvem) meio = '<p class="apoio">O Claude ainda está fazendo este. Ele aparece para aprovar quando o vídeo subir.</p>';
+      if (v.nuvem) meio = '<p class="apoio">O Claude ainda está fazendo este. Ele aparece para aprovar quando ficar pronto.</p>';
       acoes = `${v.erro ? `<button class="bt bt-vai" data-a="denovo">${icone('girar')}Tentar de novo</button><button class="bt" data-a="mudar">Mudar o pedido</button>` : ''}<button class="bt bt-nu bt-perigo" data-a="fora">Cancelar pedido</button>`;
     }
     if (v.estado === 'gravar') {
@@ -147,7 +147,7 @@
       }
     }
     if (v.estado === 'publicado') {
-      meio = v.m && !nada ? `<dl class="jv-num">${[[v.nuvem ? 'Visualizações' : 'Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['Comentários', v.m.comentarios]].map(([a, b]) => `<div><dt>${a}</dt><dd>${PR.num(b)}</dd></div>`).join('')}</dl>` : '';
+      meio = v.m && !nada ? `<dl class="jv-num">${[[v.nuvem ? 'Visualizações' : 'Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['Comentários', v.m.comentarios]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b == null ? '—' : PR.num(b)}</dd></div>`).join('')}</dl>` : '';
       acoes = `${PR.soVer() ? '' : `<a class="bt bt-vai" href="#/criar?de=${v.id}">${icone('criar')}Fazer outro parecido</a>`}${v.nuvem ? `${v.link ? `<a class="bt" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">${icone('instagram')}Ver no Instagram</a>` : ''}${['pending', 'publishing', 'draft_sent'].includes(v.tiktok) ? `<button class="bt" data-a="tiktok">${icone('copiar')}Copiar legenda do TikTok</button>` : ''}` : `<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`}`;
       if (v.tiktok) meio += `<p class="dica">TikTok: ${{ pending: 'na fila', publishing: 'enviando', published: 'publicado', draft_sent: 'rascunho no aplicativo, falta você publicar', failed: 'falhou' }[v.tiktok]}${v.tiktokErro ? `. ${esc(v.tiktokErro)}` : ''}</p>`;
     }
@@ -179,7 +179,7 @@
   /* ---------- Quantos por dia ---------- */
   function ritmo() {
     const horas = (sel) => [...new Set([...Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`), sel])].sort().map((h) => `<option ${h === sel ? 'selected' : ''}>${h}</option>`).join('');
-    const R = S().ritmo, d = PR.janela(`<h2>Quantos vídeos por dia?</h2><div class="rt"><div class="rt-n"><input type="range" min="1" max="${PR.MAX_DIA}" value="${R.n}" id="rt-r" aria-label="Vídeos por dia"><input class="entrada nums" type="number" min="1" max="${PR.MAX_DIA}" value="${R.n}" id="rt-n" aria-label="Vídeos por dia, número"></div>
+    const R = S().ritmo, d = PR.janela(`<h2>Quantos posts por dia?</h2><div class="rt"><div class="rt-n"><input type="range" min="1" max="${PR.MAX_DIA}" value="${R.n}" id="rt-r" aria-label="Posts por dia"><input class="entrada nums" type="number" min="1" max="${PR.MAX_DIA}" value="${R.n}" id="rt-n" aria-label="Posts por dia, número"></div>
       <div class="sh-l"><div class="campo"><label for="rt-das">Das</label><select class="entrada" id="rt-das">${horas(R.das)}</select></div><div class="campo"><label for="rt-ate">Até as</label><select class="entrada" id="rt-ate">${horas(R.ate)}</select></div></div>
       <p class="rt-f" aria-live="polite"></p><p class="ap-obs" id="rt-aviso" hidden>O Instagram limita quantos vídeos um programa posta em 24 horas: a página da Meta fala em 100 e, em outro trecho, em 50. Acima de 50, conte com postar uma parte pelo celular.</p></div>
       <div class="bts"><button type="button" class="bt bt-vai" data-ok>Salvar</button></div>`, { rotulo: 'Vídeos por dia', classe: 'janela-hora' });
@@ -202,7 +202,7 @@
     const livre = (d, h) => `<li><button type="button" class="ag-livre nums" data-livre="${d}|${h}" aria-label="Horário livre: ${PR.dataCurta(d)}, ${h}"><span>${h}</span>${icone('adicionar')}</button></li>`;
     const doDia = (d) => { const vs = S().videos.filter((v) => v.dia === d); return { vs, horas: [...new Set([...hs, ...vs.map((v) => v.hora)])].sort() }; };
     const bloco = (d, h2, vs, vagas) => { const postados = vs.filter((v) => v.estado === 'publicado').length, t = vs.filter(tarde).length; return `<li><button type="button" class="ag-h ${vs.length ? '' : 'vaga'} ${t ? 'na-hora' : ''}" data-hora="${d}|${h2}" data-anima><b class="nums">${+h2}h</b><span class="ag-pilha">${vs.slice(0, 3).map((v) => `<span data-mini="${v.id}"></span>`).join('')}</span><small class="nums">${t ? um(t, 'para postar', 'para postar') : postados && postados === vs.length ? `${postados}${icone('check')}` : vs.length ? `${vs.length} de ${vs.length + vagas}` : um(vagas, 'livre', 'livres')}</small></button></li>`; };
-    raiz.append(el(`<div class="ag-topo"><h2>Agenda</h2><div class="bts"><button type="button" class="bt bt-mini" data-ritmo>${icone('relogio')}${um(n, 'vídeo', 'vídeos')} por dia</button>${semana ? '<button type="button" class="bt bt-mini" data-s="0">Hoje</button>' : ''}<button type="button" class="bt bt-mini" data-s="-1" aria-label="7 dias antes">${icone('voltar')}</button><button type="button" class="bt bt-mini" data-s="1" aria-label="Próximos 7 dias">${icone('avancar')}</button></div></div>`));
+    raiz.append(el(`<div class="ag-topo"><h2>Agenda</h2><div class="bts"><button type="button" class="bt bt-mini" data-ritmo>${icone('relogio')}${um(n, 'post', 'posts')} por dia</button>${semana ? '<button type="button" class="bt bt-mini" data-s="0">Hoje</button>' : ''}<button type="button" class="bt bt-mini" data-s="-1" aria-label="7 dias antes">${icone('voltar')}</button><button type="button" class="bt bt-mini" data-s="1" aria-label="Próximos 7 dias">${icone('avancar')}</button></div></div>`));
     const c = el(`<div class="ag-dias ${junto ? 'junto' : n > 6 ? 'fino' : ''}" tabindex="0" role="region" aria-label="Agenda por dia">${dias.map((d) => {
       const { vs, horas } = doDia(d), some = (h) => PR.passou({ dia: d, hora: h });
       const linhas = junto
@@ -253,7 +253,7 @@
       r.append(el(`<header class="tela-topo"><div><h1>Aprovar e agendar</h1></div></header>`));
 
       if (ver.length) {
-        const c = el(`<section class="cartao vd-ok" aria-labelledby="t-ok"><div class="vd-ok-t"><h2 id="t-ok">${um(ver.length, 'vídeo espera', 'vídeos esperam')} seu ok</h2><div class="bts"><button type="button" class="bt bt-vai" data-um>${ver.length === 1 ? 'Ver e aprovar' : 'Ver um por um'}</button>${ver.length > 1 ? '<button type="button" class="bt" data-todos>Aprovar todos</button>' : ''}</div></div><ul class="vd-fila">${ver.slice(0, 12).map((v) => `<li><button type="button" class="vd-f" data-v="${v.id}" data-anima><span data-mini="${v.id}"></span><span>${esc(v.titulo)}</span></button></li>`).join('')}</ul></section>`);
+        const c = el(`<section class="cartao vd-ok" aria-labelledby="t-ok"><div class="vd-ok-t"><h2 id="t-ok">${PR.contar(ver, 'espera', 'esperam')} seu ok</h2><div class="bts"><button type="button" class="bt bt-vai" data-um>${ver.length === 1 ? 'Ver e aprovar' : 'Ver um por um'}</button>${ver.length > 1 ? '<button type="button" class="bt" data-todos>Aprovar todos</button>' : ''}</div></div><ul class="vd-fila">${ver.slice(0, 12).map((v) => `<li><button type="button" class="vd-f" data-v="${v.id}" data-anima><span data-mini="${v.id}"></span><span>${esc(v.titulo)}</span></button></li>`).join('')}</ul></section>`);
         r.append(c); PR.miniaturas(c, achar);
         c.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if ('todos' in b.dataset) aprovarTodos(); else aprovarUmPorUm(b.dataset.v); });
       }
@@ -262,7 +262,7 @@
           ${prod.length ? `<section aria-labelledby="t-pr"><h2 id="t-pr">${claude === 'desligado' && prod.some((v) => !v.nuvem) ? 'Guardados para o Claude' : 'O Claude está fazendo'} <span class="nums">${prod.length}</span></h2>${claude === 'desligado' && prod.some((v) => !v.nuvem) ? '<p class="dica">Ele está desligado. <a class="elo" href="#/conexoes?abrir=claude">Como ligar</a></p>' : ''}<ul>${[...prod].sort((a, b) => (b.pct || 0) - (a.pct || 0)).slice(0, 6).map((v) => `<li><button type="button" class="vd-l ${v.erro ? 'erro' : ''}" data-v="${v.id}">${icone(v.erro ? 'alerta' : 'varinha')}<span><strong>${esc(v.titulo)}</strong>${v.erro ? `<small>${esc(v.erro)}</small>` : PR.barraPct(v)}</span></button></li>`).join('')}</ul>${prod.length > 6 ? `<p class="dica">E mais ${prod.length - 6} na fila.</p>` : ''}</section>` : ''}</div>`);
         r.append(c); $$('[data-v]', c).forEach((b) => b.addEventListener('click', () => abrir(achar(b.dataset.v))));
       }
-      if (!S().videos.length) r.append(el(`<p class="vazio vd-nada">Nenhum vídeo ainda. ${PR.soVer() ? 'Quando um ficar pronto, ele' : '<a class="elo" href="#/criar">Peça o primeiro</a> e ele'} aparece aqui para você aprovar.</p>`));
+      if (!S().videos.length) r.append(el(`<p class="vazio vd-nada">Nada por aqui ainda. ${PR.soVer() ? 'Quando um ficar pronto, ele' : '<a class="elo" href="#/criar">Peça o primeiro</a> e ele'} aparece aqui para você aprovar.</p>`));
       const ag = el('<section class="ag2" aria-label="Agenda"></section>'); r.append(ag); agenda(ag);
 
       vivo = true; atrasado = false;

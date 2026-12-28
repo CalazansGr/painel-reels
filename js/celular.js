@@ -29,7 +29,7 @@
       </div>`);
 
     const tela = PR.$('video', raiz), toque = PR.$('.cel-toque', raiz), ilha = PR.$('.cel-ilha', raiz), barra = PR.$('.cel-barra i', raiz);
-    let rep = null, tempoIlha;
+    let rep = null, tempoIlha, carro = null, atual = null;
 
     const estadoToque = () => {
       const toca = !!(rep && rep.tocando);
@@ -38,9 +38,14 @@
     };
     const api = {
       el: raiz,
-      get video() { return rep && rep.video; },
+      get video() { return carro ? atual : rep && rep.video; },
       get rep() { return rep; },
       definir(v, { reiniciar = true } = {}) {
+        /* Carrossel não cabe num celular em pé: a moldura sai e os slides aparecem grandes */
+        const slides = v && PR.slides(v.clipe);
+        if (carro) { carro.remove(); carro = null; }
+        raiz.classList.toggle('cel-carro', !!slides);
+        if (slides) { rep && rep.pausar(); raiz.classList.remove('com-video'); atual = v; carro = PR.carrossel(slides, v.titulo); raiz.append(carro); return api; }
         const tinha = raiz.classList.contains('com-video');
         const tem = !!(v && v.clipe);
         raiz.classList.toggle('com-video', tem);

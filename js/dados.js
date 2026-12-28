@@ -11,16 +11,25 @@
     ['2d', 'Animação 2D', 'Desenhos contam a história', 'camada', 'fone', false],
     ['3d', 'Animação 3D', 'Personagem e cenário em 3D', 'camada', 'leis', false],
     ['dividida', 'Tela dividida', 'Você embaixo, animação em cima', 'filme', 'dividida', true],
-    ['noticia', 'Notícia', 'Você comenta uma manchete', 'jornal', 'noticia', true]
+    ['noticia', 'Notícia', 'Você comenta uma manchete', 'jornal', 'noticia', true],
+    ['carrossel', 'Carrossel', 'De 2 a 10 slides para passar com o dedo', 'camada', 'carrossel', false]
   ];
   PR.jeito = (id) => PR.JEITOS.find((j) => j[0] === id);
   PR.nomeJeito = (id) => ({ reel: 'Reel', carousel: 'Carrossel', news: 'Notícia' })[id] || (PR.jeito(id) || [0, 'Vídeo'])[1];
+  PR.eCarrossel = (x) => !!x && ['carrossel', 'carousel'].includes(x.formato);
+  /* A palavra certa para uma lista: vídeo, carrossel ou, misturado, post */
+  PR.palavra = (l) => { const c = l.filter(PR.eCarrossel).length; return !c ? ['vídeo', 'vídeos'] : c === l.length ? ['carrossel', 'carrosséis'] : ['post', 'posts']; };
+  PR.contar = (l, um = '', muitos = '') => `${l.length} ${PR.palavra(l)[l.length === 1 ? 0 : 1]}${l.length === 1 ? um && ' ' + um : muitos && ' ' + muitos}`;
   /* Vídeo que acabou de chegar ainda não foi visto pelo Claude: mostra de onde veio */
   PR.rotuloRef = (x) => (x.formato && PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : x.pasta || x.origem);
 
   /* O que dá para copiar de uma referência. O assunto fica de fora de propósito: ele é sempre da pessoa. */
   PR.COPIAR = ['Texto', 'Jeito de explicar', 'Abertura', 'Ritmo', 'Visual', 'Transição', 'Legenda', 'Música'];
   PR.COPIAR_PADRAO = ['Jeito de explicar', 'Ritmo', 'Visual', 'Legenda'];
+  PR.COPIAR_CARROSSEL = ['Capa', 'Jeito de explicar', 'Visual', 'Letras', 'Cores', 'Quantidade de slides'];
+  PR.copiarDe = (x) => (PR.eCarrossel(x) ? PR.COPIAR_CARROSSEL : PR.COPIAR);
+  PR.padraoDe = (x) => (PR.eCarrossel(x) ? ['Jeito de explicar', 'Visual', 'Letras', 'Quantidade de slides'] : PR.COPIAR_PADRAO);
+  PR.MUDANCAS_CARROSSEL = ['Outra capa', 'Menos texto', 'Menos slides', 'Mais slides', 'Outro visual', 'Tudo parado'];
   PR.MUDANCAS = ['Fazer em 2D', 'Fazer em 3D', 'Outra abertura', 'Mais rápido', 'Mais curto', 'Outra voz'];
   PR.PASTAS = ['Referências', 'Vídeos brutos', 'Vídeos prontos'];
 
@@ -94,6 +103,7 @@
     wifi: an('A tela da internet, em neon', 'Resultado que parece impossível', 'Mostra o resultado antes de dizer como.', [[0, 'O resultado', 'O número já na tela'], [4, 'Como estava antes', 'A tela escurece'], [10, 'Os passos', 'Um por vez'], [36, 'O depois', 'Os dois lados na mesma tela']], ['Resultado primeiro, explicação depois', 'O antes e o depois lado a lado'], { visual: 'Neon no escuro', legenda: 'Clara, com brilho na palavra forte' }),
     mapa: an('Um link grande no meio da tela', 'Segredo', 'Promete algo escondido numa coisa que a pessoa já usa.', [[0, 'A promessa', 'O link já na tela'], [4, 'O segredo', 'Aproxima na parte que importa'], [12, 'O exemplo', 'Mostra funcionando']], ['Aproximar na palavra importante'], { visual: '2D, com zoom', legenda: 'A palavra forte colorida' }),
     pdf: an('Um arquivo com um aviso em cima', 'Alerta', 'Diz para parar de fazer uma coisa que todo mundo faz.', [[0, 'O alerta', 'O aviso bate na tela'], [5, 'O motivo', 'O exemplo do erro'], [20, 'O jeito certo', 'Passo a passo']], ['Alertar antes de ensinar'], { visual: '2D, com o exemplo na tela', legenda: 'Embaixo, curta' }),
+    carrossel: { formato: 'carrossel', gancho: { tela: 'Frase enorme em cima, muro pela metade embaixo', tipo: 'Prejuízo antes de começar', por_que: 'Diz que o dinheiro já foi embora e não conta como.' }, estrutura: [[1, 'O prejuízo', 'Uma frase só, letra gigante'], [2, 'A virada', 'Tira a culpa de quem todo mundo culpa'], [3, 'Um erro por slide', 'Número grande e o desenho do erro'], [6, 'O que fazer', 'Quatro passos curtos'], [7, 'Pergunta fácil', 'Dá para responder com um número']].map(([slide, funcao, como]) => ({ slide, funcao, como })), copiar: ['Uma ideia por slide', 'O desenho mostra o erro, sem precisar ler'], visual: 'Fundo chapado que troca de cor, letra grossa, desenho com contorno' },
     leis: an('O número grande e os objetos em 3D', 'Lista com número', 'O número diz quanto a pessoa leva.', [[0, 'O número da lista', 'Ele já aparece grande'], [3, 'Um item por vez', 'Cada um com o seu objeto'], [24, 'O que fazer com a lista', 'Todos juntos na tela']], ['Um objeto para cada item'], { visual: '3D colorido', legenda: 'Curta' })
   };
   const ref = (id, titulo, formato, clipe, dur, pasta, gostei = [], nota = '', fala = '') => ({ id, titulo, formato, clipe, dur, pasta, gostei, nota, fala, origem: 'Instagram', link: '', analise: ANALISES[clipe] || null });
@@ -117,10 +127,11 @@
         ref('r1', 'Por que o avião não cai sem motor', 'dividida', 'aviao', 9, 'Eu falando', ['Texto', 'Jeito de explicar', 'Transição'], 'A divisão da tela esfumaçada', 'Por que o avião não cai quando o motor para? Porque quem segura o avião é a asa. Sem motor, ele vira um planador, e desce devagar até a pista.'),
         ref('r2', 'Concreto não seca, endurece', '2d', 'obra-laje', 19, 'Obra', ['Ritmo', 'Legenda']),
         ref('r3', 'Chefe, a laje vai cair!', '3d', 'obra-ferragem', 15, 'Obra', ['Abertura', 'Visual']),
-        ref('r4', 'Desenho simples, cor forte', '2d', 'bombar', 29, 'Obra', ['Visual'])
+        ref('r4', 'Desenho simples, cor forte', '2d', 'bombar', 29, 'Obra', ['Visual']),
+        ref('r5', 'Três erros antes do primeiro tijolo', 'carrossel', 'carrossel', 0, 'Obra', ['Capa', 'Visual'])
       ],
       brutos: [['Falando na obra', 'obra-bruto1', 9], ['Explicando a parede', 'obra-bruto2', 10]],
-      feitos: [['Por que a laje não cai', 'dividida', 'obra-dividida'], ['O erro que racha a casa', '2d', 'obra-fundacao'], ['Chefe, a laje vai cair!', '3d', 'obra-ferragem'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje']],
+      feitos: [['Por que a laje não cai', 'dividida', 'obra-dividida'], ['O erro que racha a casa', '2d', 'obra-fundacao'], ['Sua obra ficou cara antes do primeiro tijolo', 'carrossel', 'carrossel'], ['Chefe, a laje vai cair!', '3d', 'obra-ferragem'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje']],
       dms: [
         dm('comentario', ['planilha'], 'Oi! Aqui está a planilha para somar o material da sua obra.', 'Abrir planilha', 'https://exemplo.com/planilha', 'Te mandei no direct!', 214),
         dm('direct', [], 'Oi! Já vi sua mensagem. Me conta: é construção ou reforma, e em qual cidade?', '', '', '', 86)],
@@ -285,7 +296,7 @@
     ['eleven', 'vibi'].filter((k) => s.conexoes[k] === 'erro').forEach((k) => fora.push(s.motivos[k] === 'chave'
       ? { titulo: `A chave do ${PR.SERVICOS[k].nome} não funcionou`, texto: 'Confira se copiou inteira, ou crie outra.', acao: 'Ver a chave', rota: `#/conexoes?abrir=${k}` }
       : { titulo: `O crédito do ${PR.SERVICOS[k].nome} acabou`, texto: 'Os vídeos saem só com legenda até você recarregar por lá.', acao: 'Resolver', rota: `#/conexoes?abrir=${k}` }));
-    if (parados.length) fora.push({ titulo: parados.length === 1 ? `“${parados[0].titulo}” parou no meio` : `${parados.length} vídeos pararam no meio`, texto: parados[0].erro, acao: 'Ver', rota: `#/videos?abrir=${parados[0].id}` });
+    if (parados.length) fora.push({ titulo: parados.length === 1 ? `“${parados[0].titulo}” parou no meio` : `${PR.contar(parados)} pararam no meio`, texto: parados[0].erro, acao: 'Ver', rota: `#/videos?abrir=${parados[0].id}` });
     return fora;
   };
 })();

@@ -22,10 +22,10 @@ Nunca deixe dois `esperar` rodando ao mesmo tempo.
 O que importa em cada campo:
 
 - `tipo`: `video`, `assuntos`, `mensagens` (respostas automáticas do Instagram: skill `mensagens`) ou `referencia` (ela guardou um vídeo e quer que você entenda: skill `analisar-referencia`).
-- `fazer`: `video`, ou `roteiro` (a pessoa vai gravar: ela só quer o texto).
+- `fazer`: `video`, `carrossel` (skill `carrossel`, que tem a rotina própria), ou `roteiro` (a pessoa vai gravar: ela só quer o texto).
 - `pedido.assunto`: o que ela quer dizer. Pode ser um tema, uma ideia solta ou uma notícia colada.
 - `pedido.jeito`: o formato. `pedido.copiar` e `pedido.nota`: o que ela gostou na referência. **É isso que tem de aparecer no resultado.**
-- `referencia`: o vídeo que ela quer parecido. Se `analise` estiver vazia, faça antes a skill `analisar-referencia`. `pasta_fala_de` diz de que assunto aquela pasta trata.
+- `referencia`: o vídeo ou o carrossel que ela quer parecido (`formato: carrossel` é uma pasta de imagens). Pediram vídeo e a referência é um carrossel? Cada slide vira uma cena. Se `analise` estiver vazia, faça antes a skill `analisar-referencia`. `pasta_fala_de` diz de que assunto aquela pasta trata.
 - `gravacao`: o vídeo da pessoa falando.
 - `mudar`: ela já viu e pediu mudança. A última da lista é a que vale agora; as antigas continuam valendo.
 - `estilo`: a folha "Meu jeito" dela. Siga, sempre. A skill `meu-jeito` diz o que o motor já aplica e o que fica com você.

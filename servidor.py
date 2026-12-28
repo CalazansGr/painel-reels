@@ -4,6 +4,7 @@
         Referências/            vídeos sem pasta
             Animação/           uma pasta de verdade para cada pasta do painel
             Gancho/
+                3 erros/        carrossel é uma pasta só com as imagens, na ordem: 01.jpg, 02.jpg...
             _painel.json        de onde veio cada vídeo e o que a pessoa gostou nele
         Vídeos brutos/          gravações da pessoa
         Vídeos prontos/         o que o Claude entregou (producao.py cuida desta parte)
@@ -37,6 +38,7 @@ NOME_RAIZ = "Painel de Reels"
 PASTAS = ["Referências", "Vídeos brutos", "Vídeos prontos"]
 TEMP = "_temporario"
 VIDEO = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mkv": "video/x-matroska"}
+IMAGEM = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 SITES = {"instagram.com": "Instagram", "tiktok.com": "TikTok", "youtube.com": "YouTube Shorts", "youtu.be": "YouTube Shorts"}
 EDITAVEL = {"gostei", "nota", "formato", "dur"}
 SEGUNDOS_PARA_DESFAZER = float(os.environ.get("PAINEL_DESFAZER", 30))
@@ -160,11 +162,22 @@ def nome_de_arquivo(texto):
     return texto.strip(" ._-") or "Referência"
 
 
+def fim_de(nome):
+    """A extensão, só se for de arquivo. Carrossel é pasta, e "Claude 3.5" não termina em ".5"."""
+    s = Path(nome).suffix
+    return s if s.lower() in {*VIDEO, *IMAGEM, ".json"} else ""
+
+
+def sem_fim(nome):
+    n = Path(nome).name
+    return n[:len(n) - len(fim_de(n))]
+
+
 def livre(pasta, nome):
     """Caminho que ainda não existe: "Nome.mp4", "Nome (2).mp4"..."""
     p, n = Path(pasta) / nome, 2
     while p.exists():
-        p, n = Path(pasta) / f"{Path(nome).stem} ({n}){Path(nome).suffix}", n + 1
+        p, n = Path(pasta) / f"{sem_fim(nome)} ({n}){fim_de(nome)}", n + 1
     return p
 
 
@@ -173,8 +186,36 @@ def visivel(p):
     return p.name[0] not in "._~" and p.name.lower() != "desktop.ini"
 
 
+def em_ordem(p):
+    """2.jpg vem antes de 10.jpg."""
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", p.name.casefold())]
+
+
+def slides_de(pasta):
+    """Os slides, se esta pasta é um carrossel: duas ou mais imagens e nenhuma pasta dentro. Senão, lista vazia.
+    Vídeo solto junto só vale no que o Claude entregou (slide com movimento); em Referências, é uma pasta comum."""
+    itens = [p for p in Path(pasta).iterdir() if visivel(p)]
+    if any(p.is_dir() for p in itens):
+        return []
+    fora = [p for p in itens if p.suffix.lower() in IMAGEM or p.suffix.lower() in VIDEO]
+    return sorted(fora, key=em_ordem) if len(fora) > 1 and any(p.suffix.lower() in IMAGEM for p in fora) else []
+
+
+def carrossel(pasta):
+    s = slides_de(pasta)
+    return s if s and not any(p.suffix.lower() in VIDEO for p in s) else []
+
+
+class Medida:
+    """O mesmo que stat() dá para um vídeo, somando os slides."""
+
+    def __init__(self, slides):
+        st = [p.stat() for p in slides]
+        self.st_size, self.st_mtime = sum(s.st_size for s in st), max(s.st_mtime for s in st)
+
+
 def pastas_de(base):
-    return sorted((p for p in base.iterdir() if p.is_dir() and visivel(p)), key=lambda p: unicodedata.normalize("NFKD", p.name).casefold())
+    return sorted((p for p in base.iterdir() if p.is_dir() and visivel(p) and not carrossel(p)), key=lambda p: unicodedata.normalize("NFKD", p.name).casefold())
 
 
 def achar_pasta(base, nome):
@@ -222,9 +263,20 @@ def videos_de(base):
     return achados
 
 
+def carrosseis_de(base):
+    achados = {}
+    for pasta in [base, *pastas_de(base)]:
+        for p in pasta.iterdir():
+            if p.is_dir() and visivel(p):
+                s = carrossel(p)
+                if s:
+                    achados[p.relative_to(base).as_posix()] = Medida(s)
+    return achados
+
+
 def conferir(base):
     """Acerta as fichas com o que existe no Drive. Vídeo mudado de pasta por lá mantém a ficha dele."""
-    fichas, achados = ler_fichas(base), videos_de(base)
+    fichas, achados = ler_fichas(base), {**videos_de(base), **carrosseis_de(base)}
     perdidas = [k for k in fichas if k not in achados]
     novas = [k for k in achados if k not in fichas]
     mudou = bool(perdidas or novas)
@@ -253,7 +305,8 @@ def lista():
         refs = []
         for k, f in fichas.items():
             pasta, _, nome = k.rpartition("/")
-            refs.append({"dur": 0, "formato": None, "fala": "", "link": "", **f, "titulo": Path(nome).stem, "pasta": pasta, "capa": (CASA / "capas" / f"{f['id']}.jpg").exists()})
+            n = len(carrossel(base / k)) if not fim_de(k) else 0
+            refs.append({"dur": 0, "formato": None, "fala": "", "link": "", **f, **({"slides": n, "formato": "carrossel"} if n else {}), "titulo": sem_fim(nome), "pasta": pasta, "capa": bool(n) or (CASA / "capas" / f"{f['id']}.jpg").exists()})
         refs.sort(key=lambda x: -x.get("quando", 0))
         pastas, sobre = [], ler_sobre(base)
         for p in pastas_de(base):
@@ -309,8 +362,8 @@ def faxina():
 def criar_pasta(d):
     with trava:
         base, nome = refs_dir(), nome_de_pasta(d.get("nome"))
-        if any(igual(p.name, nome) for p in pastas_de(base)):
-            raise Falha(f"Você já tem uma pasta “{nome}”.", 409)
+        if any(igual(p.name, nome) for p in base.iterdir() if p.is_dir()):
+            raise Falha(f"Você já tem uma pasta ou um carrossel “{nome}”.", 409)
         (base / nome).mkdir()
         return {"nome": nome}
 
@@ -319,8 +372,8 @@ def renomear_pasta(d):
     with trava:
         base, novo = refs_dir(), nome_de_pasta(d.get("para"))
         p = achar_pasta(base, d.get("de") or "?")
-        if any(igual(x.name, novo) and x != p for x in pastas_de(base)):
-            raise Falha(f"Você já tem uma pasta “{novo}”.", 409)
+        if any(igual(x.name, novo) and x != p for x in base.iterdir() if x.is_dir()):
+            raise Falha(f"Você já tem uma pasta ou um carrossel “{novo}”.", 409)
         velho = p.name
         if velho != novo:
             fichas = conferir(base)
@@ -516,14 +569,18 @@ def nuvem():
     return {"url": url, "chave": chave, "capas": [p.stem for p in (CASA / "capas").glob("*.jpg")]}
 
 
-# ---------- Guardar um vídeo que chegou (link ou arquivo) ----------
+# ---------- Guardar o que chegou: um vídeo (link ou arquivo) ou a pasta de um carrossel ----------
+def tamanho_de(p):
+    return Medida(slides_de(p)).st_size if p.is_dir() else p.stat().st_size
+
+
 def guardar_video(origem, nome, pasta, ficha):
     r = raiz()
     with trava:
         entrada = temporaria(r, "entrando")
     try:
         parcial = entrada / nome
-        shutil.copyfile(origem, parcial)  # fora da trava: pode demorar
+        (shutil.copytree if Path(origem).is_dir() else shutil.copyfile)(origem, parcial)  # fora da trava: pode demorar
         with trava:
             base = refs_dir()
             try:
@@ -533,7 +590,7 @@ def guardar_video(origem, nome, pasta, ficha):
             fichas = conferir(base)
             final = livre(destino, nome)
             parcial.rename(final)
-            fichas[final.relative_to(base).as_posix()] = {"id": uuid.uuid4().hex[:12], "gostei": [], "nota": "", "quando": time.time(), "tam": final.stat().st_size, "analisar": time.time(), **ficha}  # chegou pelo painel: o Claude já olha
+            fichas[final.relative_to(base).as_posix()] = {"id": uuid.uuid4().hex[:12], "gostei": [], "nota": "", "quando": time.time(), "tam": tamanho_de(final), "analisar": time.time(), **ficha}  # chegou pelo painel: o Claude já olha
             gravar_fichas(base, fichas)
     finally:
         with trava:
@@ -613,6 +670,8 @@ def explicar(saida):
         return "Vídeo privado ou só para quem está logado. Baixe pelo celular e solte o arquivo aqui."
     if any(x in s for x in ("getaddrinfo", "timed out", "connection", "resolve")):
         return "A internet falhou no meio. Tente de novo."
+    if "instagram" in s and "no video" in s:
+        return "Esse post não tem vídeo. Se for carrossel, salve as imagens e mande em “Mandar um carrossel”."
     if any(x in s for x in ("no video", "unsupported url", "requested format")):
         return "Não achei vídeo nesse link. Confira se ele abre um Reel, TikTok ou Short."
     if any(x in s for x in ("404", "not available", "unavailable", "removed", "not exist", "not found")):
@@ -746,6 +805,8 @@ class Painel(SimpleHTTPRequestHandler):
             return self.tentar(lambda: self.responder(lista()))
         if rota == "video":
             return self.tentar(lambda: self.mandar_pronto(q["v"]) if "v" in q else self.mandar_bruto(q["b"]) if "b" in q else self.mandar_video(q.get("id")))
+        if rota == "slide":
+            return self.tentar(lambda: self.mandar_slide(q))
         if rota == "producao":
             return self.tentar(lambda: self.responder(producao.visao()))
         if rota == "producao/sugestoes":
@@ -759,6 +820,19 @@ class Painel(SimpleHTTPRequestHandler):
             base = refs_dir()
             _, k, _ = achar_ref(base, rid)
         self.mandar_arquivo(base / k, VIDEO[Path(k).suffix.lower()])
+
+    def mandar_slide(self, q):
+        with trava:
+            if "v" in q:
+                pasta = producao.prontos() / (producao.ler(q["v"])["arquivo"] or "?")
+            else:
+                base = refs_dir()
+                pasta = base / achar_ref(base, q.get("id"))[1]
+            s, n = slides_de(pasta) if pasta.is_dir() else [], q.get("n", "")
+        if not re.fullmatch(r"\d{1,2}", n) or not 1 <= int(n) <= len(s):
+            raise Falha("Esse slide não existe mais.", 404)
+        p = s[int(n) - 1]
+        self.mandar_arquivo(p, {**IMAGEM, **VIDEO}[p.suffix.lower()])
 
     def mandar_pronto(self, pid):
         x = producao.ler(pid)
@@ -869,11 +943,34 @@ class Painel(SimpleHTTPRequestHandler):
             receber(lambda de, nome: guardar_video(de, nome, q.get("pasta", ""), {"origem": "Seu computador"}))
             self.responder(lista())
 
+        def slides():
+            """Um carrossel inteiro de uma vez: as imagens emendadas, já em JPEG, e o tamanho de cada uma em ordem."""
+            tams = [int(t) for t in q.get("tams", "").split(",") if re.fullmatch(r"\d{1,8}", t)]
+            total = self.tamanho(80 * 1024 ** 2)
+            if not 2 <= len(tams) <= 20 or sum(tams) != total:
+                raise Falha("Um carrossel tem de 2 a 20 imagens.")
+            raiz()
+            nome = nome_de_arquivo(q.get("nome", ""))
+            lugar = CASA / "baixando" / uuid.uuid4().hex[:12]
+            lugar.mkdir(parents=True)
+            try:
+                for i, t in enumerate(tams, 1):
+                    corpo = self.rfile.read(t)
+                    if len(corpo) != t:
+                        raise Falha("O envio parou no meio. Tente de novo.")
+                    if corpo[:3] != b"\xff\xd8\xff":
+                        raise Falha("Uma das imagens não abriu. Use JPG ou PNG.")
+                    (lugar / f"{i:02d}.jpg").write_bytes(corpo)
+                guardar_video(lugar, "Carrossel" if nome == "Referência" else nome, q.get("pasta", ""), {"origem": "Seu computador"})
+            finally:
+                shutil.rmtree(lugar, ignore_errors=True)
+            self.responder(lista())
+
         def bruto():
             novo = receber(producao.guardar_bruto)
             self.responder({**producao.visao(), "novo": novo})
 
-        self.tentar({"/api/capa": capa, "/api/arquivo": arquivo, "/api/bruto": bruto}.get(u.path, lambda: self.send_error(404)), muda=True)
+        self.tentar({"/api/capa": capa, "/api/arquivo": arquivo, "/api/slides": slides, "/api/bruto": bruto}.get(u.path, lambda: self.send_error(404)), muda=True)
 
 
 class Servidor(ThreadingHTTPServer):

@@ -1,6 +1,6 @@
 ---
 name: analisar-referencia
-description: Entende por que um vídeo de referência funciona (gancho, estrutura, ritmo, visual, som) e guarda na ficha dele o que copiar. Use no pedido de tipo referencia, antes de produzir um vídeo com referência sem análise, ou quando a pessoa perguntar o que um vídeo salvo tem de bom.
+description: Entende por que um vídeo ou carrossel de referência funciona (gancho ou capa, estrutura, ritmo, visual, som) e guarda na ficha dele o que copiar. Use no pedido de tipo referencia, antes de produzir um vídeo com referência sem análise, ou quando a pessoa perguntar o que um vídeo salvo tem de bom.
 ---
 
 # Analisar referência
@@ -52,7 +52,7 @@ Escreva um JSON e guarde com `python motor/painel.py ficha <referencia.id> <arqu
 }
 ```
 
-- `formato`: `2d`, `3d`, `dividida` ou `noticia`. Se não for nenhum, o mais próximo que o motor faz.
+- `formato`: `2d`, `3d`, `dividida`, `noticia` ou, para um carrossel, `carrossel`. Se não for nenhum, o mais próximo que o motor faz.
 - `medidas`: copie inteiras as que o `olhar` imprimiu. É com elas que o vídeo novo é comparado.
 - `copiar`: de 2 a 4 coisas concretas, que dá para apontar no vídeo. "Ser dinâmico" não serve; "a tela muda em toda palavra forte" serve.
 - `evitar`: só se algo ali for ruim de verdade. Senão, deixe de fora.
@@ -61,8 +61,37 @@ Escreva um JSON e guarde com `python motor/painel.py ficha <referencia.id> <arqu
 - Escreva para ela ler: português simples, frase curta, sem termo de edição.
 - Descreva o que viu. Não invente motivo de sucesso nem número de visualizações.
 
+## Quando a referência é um carrossel
+
+`referencia.formato` vem `carrossel` e `referencia.arquivo` é uma pasta. O mesmo `olhar` mostra todos os slides numerados numa imagem só. Letra pequena? Abra o slide sozinho. Responda:
+
+1. **A capa.** Que frase e que imagem fazem parar? O que ela esconde para a pessoa passar?
+2. **O slide 2.** Ele segura quem passou, ou é enchimento?
+3. **O caminho.** A função de cada slide, e o que faz ir para o próximo.
+4. **O visual.** Tipo e peso da letra, tamanho do título em relação ao slide, cores (com o código aproximado) e quando mudam, onde o texto fica, o que é foto, o que é desenho, o que continua de um slide para o outro.
+5. **O fim.** O que pede.
+
+```json
+{
+ "formato": "carrossel",
+ "resumo": "Três erros que encarecem a obra, um por slide, com desenho grosso",
+ "gancho": {"fala": "a frase da capa", "tela": "frase enorme em cima, muro pela metade embaixo", "tipo": "prejuízo antes de começar", "por_que": "diz que o dinheiro já foi embora e não conta como"},
+ "estrutura": [
+  {"slide": 1, "funcao": "o prejuízo", "como": "uma frase só, letra gigante"},
+  {"slide": 2, "funcao": "a virada", "como": "tira a culpa de quem todo mundo culpa; o fundo escurece"},
+  {"slide": 3, "funcao": "um erro por slide", "como": "número grande e o desenho do erro"}
+ ],
+ "visual": "Fundo chapado que alterna amarelo #FFB020, preto e creme; letra grossa sem serifa ocupando metade do slide; desenho com contorno preto",
+ "copiar": ["uma ideia por slide", "o desenho mostra o erro sem precisar ler"],
+ "evitar": "o último slide pede três coisas",
+ "medidas": {"slides": 7, "palavras_por_slide": 12}
+}
+```
+
+`encenacao`, `legenda`, `transicao` e `som` ficam de fora.
+
 ## Pedido de tipo `referencia`
 
-Chega sozinho quando ela guarda um vídeo pelo painel, e só quando não há vídeo para produzir. Faça os três passos com `referencia.id` e volte para a fila. Não use `andamento` nem `entregar`. Vídeo que não abre: `python motor/painel.py falhar <id> "..."`, com o que ela faz agora.
+Chega sozinho quando ela guarda um vídeo ou um carrossel pelo painel, e só quando não há nada para produzir. Faça os três passos com `referencia.id` e volte para a fila. Não use `andamento` nem `entregar`. Vídeo que não abre: `python motor/painel.py falhar <id> "..."`, com o que ela faz agora.
 
 Se ela perguntou na conversa, responda em 3 linhas: o que prende, como ele é montado, o que levar para o vídeo dela.

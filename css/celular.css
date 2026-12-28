@@ -50,3 +50,26 @@
 .cel-amei .ico { fill: currentColor; filter: drop-shadow(0 3px 8px rgb(0 0 0 / .4)); }
 @keyframes amei { 0% { transform: scale(0) rotate(-22deg); } 30% { transform: scale(1.25) rotate(8deg); } 45%, 65% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-70px) scale(.8); opacity: 0; } }
 .cel-conteudo { display: none; }
+
+/* Carrossel: sem moldura, no formato do post (4:5) */
+.cel-carro { width: min(calc(var(--w) * 1.3), 100%); aspect-ratio: auto; }
+.cel-carro .cel-corpo { display: none; }
+/* Os botões ficam embaixo: em cima do slide, cobririam o texto que a pessoa precisa ler */
+.carro { display: grid; grid-template-columns: 1fr 44px auto 44px 1fr; align-items: center; gap: 12px 10px; }
+.carro-t { grid-column: 1 / -1; justify-self: stretch; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--r3); background: var(--sup2); box-shadow: 0 0 0 1px rgb(255 255 255 / .1); display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.carro-t::-webkit-scrollbar { display: none; }
+.carro-t > * { flex: 0 0 100%; width: 100%; height: 100%; object-fit: contain; scroll-snap-align: start; scroll-snap-stop: always; background: #000; }
+.carro-t:focus-visible { outline: 3px solid var(--laranja); outline-offset: 3px; }
+.carro-b { grid-row: 2; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--sup2); color: var(--tinta); font-size: 1.25rem; }
+.carro-b[data-k="-1"] { grid-column: 2; } .carro-b[data-k="1"] { grid-column: 4; }
+.carro-b:hover { background: var(--sup3); }
+.carro-b[hidden] { display: grid; visibility: hidden; }
+.carro-n { grid-area: 2 / 3; min-width: 44px; text-align: center; font-size: .9375rem; font-weight: 600; }
+.mini-slides::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(rgb(0 0 0 / .42), transparent 30%); }
+.mini-slides b { position: absolute; z-index: 2; top: 8px; right: 8px; min-width: 24px; padding: 2px 7px; border-radius: 7px; background: rgb(12 12 13 / .78); box-shadow: -3px 3px 0 -1px rgb(255 255 255 / .55); color: #fff; font-size: .8125rem; font-weight: 600; text-align: center; }
+.jv:has(.cel-carro) { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
+.ap:has(.cel-carro) { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .jv:has(.cel-carro), .ap:has(.cel-carro) { grid-template-columns: minmax(0, 1fr); }
+  .jv-cel .cel-carro, .ap-cel .cel-carro { width: min(330px, 100%); }
+}

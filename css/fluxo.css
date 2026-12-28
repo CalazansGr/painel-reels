@@ -182,3 +182,6 @@
   .rf-aberta .bts, .rf-aberta .bt-vai { width: 100%; }
   .gd-ex .ed { grid-template-columns: minmax(0, 1fr); }
 }
+.ag-c .mini-slides b, .ag-pilha .mini-slides b, .ig-tab .mini-slides b { top: 3px; right: 3px; min-width: 0; padding: 0 5px; font-size: .6875rem; box-shadow: none; }
+.fino .mini-slides b, .ag-pilha .mini-slides b { display: none; }
+.cr2-base .mini-slides b { top: 4px; right: 4px; min-width: 0; padding: 0 5px; font-size: .6875rem; box-shadow: none; }

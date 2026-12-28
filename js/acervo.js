@@ -29,6 +29,7 @@
     A.baixando = d.baixando; A.fora = '';
     est.refs = d.refs.map((x) => {
       const clipe = 'd:' + x.id, capa = x.capa ? `/api/capa?id=${x.id}` : '';
+      if (x.slides) { const slides = Array.from({ length: x.slides }, (_, i) => ({ src: `/api/slide?id=${x.id}&n=${i + 1}`, video: false })); PR.locais[clipe] = { mp4: '', webp: slides[0].src, slides }; return { ...x, clipe }; }
       PR.locais[clipe] = { mp4: `/api/video?id=${x.id}`, webp: capa || (PR.locais[clipe] || {}).webp || '' };
       return { ...x, clipe };
     });
@@ -172,6 +173,15 @@
     return { novos: novos.length, repetidos: links.length - novos.length };
   };
   A.tirarDaFila = async (id) => { if (A.real) return agir('links/tirar', { id }); A.baixando = A.baixando.filter((t) => t.id !== id); avisarTela(); };
+  /* imgs: arquivos já na ordem. Vira JPEG aqui e vai tudo num pedido só: ou entra o carrossel inteiro, ou nada */
+  A.guardarCarrossel = async (imgs, nome, pasta) => {
+    const fotos = []; for (const f of imgs) fotos.push(await PR.paraJpeg(f));
+    if (A.real) return aplicar(await api(`slides?nome=${encodeURIComponent(nome)}&pasta=${encodeURIComponent(pasta)}&tams=${fotos.map((b) => b.size)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: new Blob(fotos) }));
+    const clipe = 'meu-' + Date.now(), slides = fotos.map((b) => ({ src: URL.createObjectURL(b), video: false }));
+    PR.locais[clipe] = { mp4: '', webp: slides[0].src, slides };
+    S().refs.unshift({ id: 'r' + clipe, titulo: nome.slice(0, 60) || 'Carrossel', formato: 'carrossel', slides: slides.length, clipe, dur: 0, fala: '', gostei: [], nota: '', origem: 'Seu computador', pasta });
+    mudei();
+  };
   A.guardarArquivo = async (f, pasta) => {
     if (A.real) return aplicar(await api(`arquivo?nome=${encodeURIComponent(f.name)}&pasta=${encodeURIComponent(pasta)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: f }));
     const url = URL.createObjectURL(f), lido = await PR.lerVideo(url), clipe = 'meu-' + Date.now() + f.size;
