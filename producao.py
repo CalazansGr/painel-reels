@@ -1,0 +1,647 @@
+"""Produção: do pedido ao vídeo no horário de postar.
+
+    ~/.painel-reels/pedidos/<id>.json   um arquivo por vídeo: o que foi pedido e em que pé está
+    Meu Drive/Painel de Reels/
+        _marca.json                     @, nicho, público, tom, cores e quantos vídeos por dia
+        Vídeos brutos/                  gravações da pessoa
+        Vídeos prontos/Para aprovar/    o que o Claude entregou
+        Vídeos prontos/Aprovados/       2026-12-29 09h00 - Título.mp4  (dá para achar pelo celular)
+        Vídeos prontos/Postados/
+
+O painel nunca chama o Claude. É o Claude da pessoa, com esta pasta aberta, que busca os pedidos
+pelas rotas "motor/..." (motor/painel.py cuida disso) e devolve os vídeos.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+P = None  # o módulo servidor, entregue por usar()
+APROVAR, APROVADOS, POSTADOS = "Para aprovar", "Aprovados", "Postados"
+JEITOS = {"2d", "3d", "dividida", "noticia", "auto"}
+MAX = 60
+HORA_NO_NOME = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2})h(\d{2}) - (.+)$")
+VOLTA_PARA_FILA = 20 * 60  # segundos sem notícia até outro Claude poder pegar o pedido
+sinal = {"esperando": 0.0, "vivo": 0.0}
+
+
+def usar(servidor):
+    global P
+    P = servidor
+
+
+# ---------- Pedidos ----------
+def pasta_pedidos():
+    p = P.CASA / "pedidos"
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def ler(pid):
+    if not re.fullmatch(r"[0-9a-f]{12}", str(pid or "")):
+        raise P.Falha("Esse vídeo não existe mais.", 404)
+    x = P.ler_json(pasta_pedidos() / f"{pid}.json", None)
+    if not x:
+        raise P.Falha("Esse vídeo não existe mais.", 404)
+    return x
+
+
+def gravar(x):
+    P.gravar_json(pasta_pedidos() / f"{x['id']}.json", x)
+
+
+def todos():
+    fora = []
+    for p in pasta_pedidos().glob("*.json"):
+        try:
+            x = json.loads(p.read_text(encoding="utf-8"))
+            if x.get("id") == p.stem:
+                fora.append(x)
+        except (ValueError, OSError):
+            pass  # um arquivo estragado não derruba os outros
+    return sorted(fora, key=lambda x: (x.get("quando", 0), x.get("n", 0)))
+
+
+def novo(**k):
+    return {"id": uuid.uuid4().hex[:12], "tipo": "video", "estado": "produzindo", "pct": 0, "etapa": "", "erro": "", "titulo": "", "fala": "", "formato": None,
+            "quando": time.time(), "versao": 0, "ajustes": [], "arquivo": "", "pego": 0, **k}
+
+
+# ---------- Vídeos prontos e brutos no Drive ----------
+def prontos():
+    r = P.raiz() / P.PASTAS[2]
+    for n in (APROVAR, APROVADOS, POSTADOS):
+        (r / n).mkdir(parents=True, exist_ok=True)
+    return r
+
+
+def brutos_dir():
+    r = P.raiz() / P.PASTAS[1]
+    r.mkdir(exist_ok=True)
+    return r
+
+
+def renomear(de, para):
+    """O navegador ou o Drive podem estar com o arquivo na mão por um instante."""
+    for i in range(6):
+        try:
+            de.rename(para)
+            return
+        except PermissionError:
+            if i == 5:
+                raise P.Falha("Esse vídeo está aberto em outro programa. Feche e tente de novo.", 409) from None
+            time.sleep(0.25)
+
+
+def mudar_de_pasta(x, pasta, nome):
+    r = prontos()
+    de, para = r / x["arquivo"], P.livre(r / pasta, nome + Path(x["arquivo"]).suffix)
+    if de.parent == r / pasta and de.stem == nome:
+        return
+    renomear(de, para)
+    x["arquivo"] = para.relative_to(r).as_posix()
+
+
+def titulo_de(caminho):
+    m = HORA_NO_NOME.match(Path(caminho).stem)
+    return m[4] if m else Path(caminho).stem
+
+
+def acertar(pedidos):
+    """O Drive manda: vídeo que apareceu, sumiu ou mudou de nome por lá é acertado aqui. Nada é apagado."""
+    r = prontos()
+    achados = {}
+    for n in (APROVAR, APROVADOS, POSTADOS):
+        for p in (r / n).iterdir():
+            if p.suffix.lower() in P.VIDEO and P.visivel(p) and p.is_file():
+                achados[p.relative_to(r).as_posix()] = p.stat()
+    com = [x for x in pedidos if x["estado"] in ("aprovar", "agendado", "publicado")]
+    donos = {x["arquivo"] for x in com}
+    soltos = [k for k in achados if k not in donos]
+    for x in com:
+        if x["arquivo"] not in achados:
+            mesmo = next((k for k in soltos if achados[k].st_size == x.get("tam")), None)
+            if mesmo:
+                soltos.remove(mesmo)
+                x["arquivo"] = mesmo
+                gravar(x)
+    ocupados = {x["arquivo"] for x in pedidos if x["estado"] == "produzindo"}  # versão antiga de um vídeo sendo refeito
+    for k in soltos:
+        if k in ocupados:
+            continue
+        m = HORA_NO_NOME.match(Path(k).stem)
+        pasta = k.split("/")[0]
+        x = novo(titulo=titulo_de(k), arquivo=k, tam=achados[k].st_size, versao=1, quando=achados[k].st_mtime, estado="aprovar")
+        if pasta == POSTADOS or (m and pasta == APROVADOS):
+            feito = datetime.fromtimestamp(achados[k].st_mtime)
+            x.update(estado="publicado" if pasta == POSTADOS else "agendado", dia=m[1] if m else feito.strftime("%Y-%m-%d"), hora=f"{m[2]}:{m[3]}" if m else feito.strftime("%H:%M"))
+        gravar(x)
+        pedidos.append(x)
+    return [x for x in pedidos if x["estado"] not in ("aprovar", "agendado", "publicado") or x["arquivo"] in achados]
+
+
+def lista_brutos():
+    import hashlib
+    base, fora = brutos_dir(), []
+    duracoes = P.ler_json(P.CASA / "duracoes.json", {})
+    for k, st in P.videos_de(base).items():
+        chave = hashlib.sha1(f"{k}|{st.st_size}".encode()).hexdigest()[:12]
+        fora.append({"id": k, "nome": Path(k).stem, "chave": chave, "dur": duracoes.get(chave, 0), "capa": (P.CASA / "capas" / f"{chave}.jpg").exists(), "quando": st.st_mtime})
+    return sorted(fora, key=lambda b: -b["quando"])
+
+
+def achar_bruto(bid):
+    if bid not in P.videos_de(brutos_dir()):
+        raise P.Falha("Essa gravação não está mais na pasta Vídeos brutos.", 404)
+    return brutos_dir() / bid
+
+
+# ---------- Marca e ritmo ----------
+MARCA = {"arroba": "", "nicho": "", "publico": "", "tom": [], "cores": ["#FF6A1A", "#FFFFFF"]}
+RITMO = {"n": 3, "das": "08:00", "ate": "21:00"}
+
+
+def ler_ajustes():
+    try:
+        d = P.ler_json(P.raiz() / "_marca.json", {})
+    except ValueError:
+        d = {}
+    return {**MARCA, **d.get("marca", {})}, {**RITMO, **d.get("ritmo", {})}
+
+
+def ajustes(d):
+    with P.trava:
+        marca, ritmo = ler_ajustes()
+        m, r = d.get("marca") or {}, d.get("ritmo") or {}
+        for k in ("arroba", "nicho", "publico"):
+            if k in m:
+                marca[k] = str(m[k])[:200].strip()
+        if isinstance(m.get("tom"), list):
+            marca["tom"] = [str(t)[:30] for t in m["tom"][:3]]
+        if isinstance(m.get("cores"), list) and len(m["cores"]) == 2 and all(re.fullmatch(r"#[0-9a-fA-F]{6}", str(c)) for c in m["cores"]):
+            marca["cores"] = m["cores"]
+        if r:
+            horas = [r.get("das", ritmo["das"]), r.get("ate", ritmo["ate"])]
+            if not all(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(h)) for h in horas) or horas[0] >= horas[1]:
+                raise P.Falha("A hora final precisa ser depois da primeira.")
+            ritmo = {"n": max(1, min(MAX, int(r.get("n", ritmo["n"])))), "das": horas[0], "ate": horas[1]}
+        P.gravar_json(P.raiz() / "_marca.json", {"marca": marca, "ritmo": ritmo})
+        return {}
+
+
+# ---------- O que a tela mostra ----------
+def presenca(pedidos):
+    agora = time.time()
+    if any(x["estado"] == "produzindo" and x.get("pego") and not x.get("erro") and agora - x["pego"] < VOLTA_PARA_FILA for x in pedidos):
+        return "produzindo"
+    return "ligado" if agora - sinal["esperando"] < 15 or agora - sinal["vivo"] < 120 else "desligado"
+
+
+CAMPOS = ("id", "titulo", "fala", "formato", "estado", "pct", "etapa", "erro", "dia", "hora", "versao", "roteiro", "obs", "ajustes")
+
+
+def visao():
+    with P.trava:
+        pedidos = [x for x in acertar(todos()) if x["tipo"] == "video" and x["estado"] != "descartado"]
+        marca, ritmo = ler_ajustes()
+        tempos = [x["minutos"] for x in pedidos if x.get("minutos")][-10:]
+        videos = [{**{k: x[k] for k in CAMPOS if k in x}, "formato": x.get("formato") or (x.get("pedido") or {}).get("jeito"), "pedido": x.get("pedido") or {}, "arquivo": bool(x["arquivo"]) and x["estado"] != "produzindo",
+                   "capa": (P.CASA / "capas" / f"{x['id']}.jpg").exists()} for x in pedidos]
+        return {"videos": videos, "brutos": lista_brutos(), "marca": marca, "ritmo": ritmo, "claude": {"estado": presenca(pedidos)},
+                "chaves": {k: "ok" if k in chaves() else "falta" for k in VOZES}, "previsao": round(sum(tempos) / len(tempos), 1) if tempos else 0}
+
+
+# ---------- Pedir ----------
+def texto(v, n):
+    return re.sub(r"[\x00-\x08\x0b-\x1f]", " ", str(v or "")).strip()[:n]
+
+
+def pedir(d):
+    with P.trava:
+        base, lista = P.refs_dir(), d.get("pedidos")
+        if not isinstance(lista, list) or not lista:
+            raise P.Falha("Escreva pelo menos um assunto.")
+        if len(lista) > MAX:
+            raise P.Falha(f"Peça até {MAX} vídeos por vez.")
+        fichas, prontos_ = {f["id"] for f in P.conferir(base).values()}, []
+        for n, p in enumerate(lista):
+            if not isinstance(p, dict) or not texto(p.get("assunto"), 600):
+                raise P.Falha("Um dos vídeos está sem assunto.")
+            if p.get("jeito") not in JEITOS:
+                raise P.Falha("Escolha com o que o vídeo vai parecer.")
+            if p.get("ref") and p["ref"] not in fichas:
+                raise P.Falha("Essa referência não está mais no Drive.", 404)
+            if p.get("gravacao"):
+                achar_bruto(p["gravacao"])
+            prontos_.append(novo(n=n, titulo=texto(p.get("titulo"), 80) or texto(p["assunto"], 64), roteiro=bool(p.get("roteiro")) and not p.get("gravacao"), pedido={
+                "assunto": texto(p["assunto"], 600), "jeito": p["jeito"], "ref": p.get("ref") or "", "copiar": [texto(c, 30) for c in (p.get("copiar") or [])[:10]],
+                "nota": texto(p.get("nota"), 300), "gravacao": p.get("gravacao") or "", "musica": p.get("musica") is not False, "voz": bool(p.get("voz"))}))
+        for x in prontos_:
+            gravar(x)
+        return {}
+
+
+def sugerir(d):
+    with P.trava:
+        P.raiz()
+        x = novo(tipo="assuntos", pedido={"n": max(1, min(20, int(d.get("n") or 10))), "sobre": texto(d.get("sobre"), 300), "ref": texto(d.get("ref"), 12), "jeito": texto(d.get("jeito"), 10), "menos": [texto(m, 200) for m in (d.get("menos") or [])[:60]]})
+        gravar(x)
+        return {"id": x["id"]}
+
+
+def sugestoes(pid):
+    x = ler(pid)
+    return {"temas": x.get("temas"), "erro": x["erro"]}
+
+
+def cancelar_sugestao(d):
+    x = ler(d.get("id"))
+    if x["tipo"] == "assuntos":
+        (pasta_pedidos() / f"{x['id']}.json").unlink(missing_ok=True)
+    return {}
+
+
+# ---------- Decidir. Toda mudança guarda como estava, para dar para desfazer ----------
+def guardar(antes, espera=None):
+    chave = uuid.uuid4().hex
+    P.desfaziveis[chave] = {"movidos": [], "antes": {}, "pedidos": antes, "espera": espera, "ate": time.time() + P.SEGUNDOS_PARA_DESFAZER}
+    return chave
+
+
+def desfazer(d):
+    with P.trava:
+        r = prontos()
+        v = P.desfaziveis.get(d.get("chave"))
+        if not v or "pedidos" not in v:
+            raise P.Falha("Passou do tempo de desfazer.", 410)
+        P.desfaziveis.pop(d["chave"])
+        for antes in v["pedidos"]:
+            agora = P.ler_json(pasta_pedidos() / f"{antes['id']}.json", antes)
+            if antes["arquivo"] and agora["arquivo"] != antes["arquivo"]:
+                de = Path(agora["arquivo"]) if agora["estado"] == "descartado" else r / agora["arquivo"]
+                if de.exists():
+                    para = r / antes["arquivo"]
+                    para = P.livre(para.parent, para.name)
+                    renomear(de, para)
+                    antes["arquivo"] = para.relative_to(r).as_posix()
+            gravar(antes)
+        if v["espera"]:
+            P.limpar_temporaria(v["espera"])
+        return {}
+
+
+def exige(x, *estados):
+    if x["estado"] not in estados:
+        raise P.Falha("Esse vídeo mudou de etapa. Olhe de novo.", 409)
+    return x
+
+
+def aprovar(d):
+    with P.trava:
+        itens, escolhidos = d.get("itens") or [], []
+        pedidos = {x["id"]: x for x in acertar(todos())}
+        saem = {i.get("id") for i in itens if isinstance(i, dict)}
+        cheios = {(x.get("dia"), x.get("hora")) for x in pedidos.values() if x["estado"] in ("agendado", "publicado") and x["id"] not in saem}
+        for i in itens:
+            x, dia, hora = pedidos.get(i.get("id")), str(i.get("dia")), str(i.get("hora"))
+            if not x:
+                raise P.Falha("Esse vídeo não está mais no Drive.", 404)
+            exige(x, "aprovar", "agendado")
+            try:
+                datetime.strptime(f"{dia} {hora}", "%Y-%m-%d %H:%M")
+            except ValueError:
+                raise P.Falha("Escolha o dia e a hora.") from None
+            if (dia, hora) in cheios:
+                raise P.Falha("Já tem um vídeo nesse horário. Escolha outro.", 409)
+            cheios.add((dia, hora))
+            escolhidos.append((x, dia, hora))
+        antes = []
+        for x, dia, hora in escolhidos:
+            antes.append(json.loads(json.dumps(x)))
+            mudar_de_pasta(x, APROVADOS, f"{dia} {hora.replace(':', 'h')} - {P.nome_de_arquivo(x['titulo'])}")
+            x.update(estado="agendado", dia=dia, hora=hora)
+            gravar(x)
+        return {"desfazer": guardar(antes)}
+
+
+def desagendar(d):
+    with P.trava:
+        x = exige(ler(d.get("id")), "agendado")
+        antes = dict(x)
+        mudar_de_pasta(x, APROVAR, P.nome_de_arquivo(x["titulo"]))
+        x["estado"] = "aprovar"
+        x.pop("dia", None), x.pop("hora", None)
+        gravar(x)
+        return {"desfazer": guardar([antes])}
+
+
+def postado(d):
+    with P.trava:
+        x = exige(ler(d.get("id")), "agendado")
+        antes = dict(x)
+        mudar_de_pasta(x, POSTADOS, Path(x["arquivo"]).stem)
+        x["estado"] = "publicado"
+        gravar(x)
+        return {"desfazer": guardar([antes])}
+
+
+def ajustar(d):
+    with P.trava:
+        x = exige(ler(d.get("id")), "aprovar", "agendado", "gravar", "produzindo")
+        pedido = texto(d.get("texto"), 600)
+        if not pedido:
+            raise P.Falha("Diga o que mudar.")
+        antes = json.loads(json.dumps(x))
+        x["ajustes"].append(pedido)
+        if x["estado"] == "agendado":  # sai de Aprovados: a versão antiga não pode ser postada por engano
+            mudar_de_pasta(x, APROVAR, P.nome_de_arquivo(x["titulo"]))
+        m = re.search(r"\bfazer em (2d|3d)\b", pedido, re.I)
+        if m:
+            x["pedido"] = {**(x.get("pedido") or {}), "jeito": m[1].lower()}
+            x["formato"] = m[1].lower()
+        x.update(estado="produzindo", pct=0, etapa="", erro="", pego=0, quando=time.time())
+        x.pop("dia", None), x.pop("hora", None)
+        gravar(x)
+        return {"desfazer": guardar([antes])}
+
+
+def descartar(d):
+    with P.trava:
+        x = exige(ler(d.get("id")), "aprovar", "agendado", "gravar", "produzindo")
+        antes, espera = json.loads(json.dumps(x)), None
+        arq = prontos() / x["arquivo"] if x["arquivo"] else None
+        if arq and arq.is_file():
+            espera = P.temporaria(P.raiz(), "apagar")
+            renomear(arq, espera / arq.name)
+            x["arquivo"] = str(espera / arq.name)
+        x["estado"] = "descartado"
+        gravar(x)
+        return {"desfazer": guardar([antes], espera)}
+
+
+def de_novo(d):
+    with P.trava:
+        x = exige(ler(d.get("id")), "produzindo")
+        x.update(erro="", pct=0, etapa="", pego=0)
+        gravar(x)
+        return {}
+
+
+def gravei(d):
+    with P.trava:
+        x = exige(ler(d.get("id")), "gravar")
+        achar_bruto(d.get("gravacao"))
+        antes = json.loads(json.dumps(x))
+        x["pedido"] = {**x["pedido"], "gravacao": d["gravacao"]}
+        x.update(estado="produzindo", roteiro=False, pct=0, etapa="", pego=0, quando=time.time())
+        gravar(x)
+        return {"desfazer": guardar([antes])}
+
+
+def guardar_bruto(origem, nome):
+    base = brutos_dir()
+    entrada = P.temporaria(P.raiz(), "entrando")
+    try:
+        shutil.copyfile(origem, entrada / nome)
+        with P.trava:
+            final = P.livre(base, nome)
+            (entrada / nome).rename(final)
+        return final.name
+    finally:
+        P.limpar_temporaria(entrada)
+
+
+# ---------- Voz: a chave fica só neste computador ----------
+VOZES = {"eleven": ("https://api.elevenlabs.io/v1/voices", "ElevenLabs"), "vibi": ("https://api.vibi.pro/v1/auth/me", "Vibi.pro")}
+
+
+def chaves():
+    try:
+        return P.ler_json(P.CASA / "chaves.json", {})
+    except ValueError:
+        return {}
+
+
+def testar_voz(d):
+    qual, chave = d.get("qual"), str(d.get("chave") or "").strip()
+    if qual not in VOZES or not re.fullmatch(r"[\x21-\x7e]{8,300}", chave):
+        raise P.Falha("Essa chave não parece completa. Copie de novo e cole aqui.")
+    url, nome = VOZES[qual]
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"xi-api-key": chave, "User-Agent": "painel/1.0"}), timeout=20) as r:
+            r.read()
+    except urllib.error.HTTPError as e:
+        corpo = e.read(2000).decode("utf-8", "replace")
+        if "missing_permissions" in corpo:
+            raise P.Falha("A chave existe, mas falta permissão. Ao criar a chave, libere Texto para fala e Vozes.") from None
+        if e.code in (401, 403):
+            raise P.Falha("Essa chave não funcionou. Confira se copiou inteira, ou crie outra.") from None
+        raise P.Falha(f"O {nome} não respondeu direito agora. Tente de novo em alguns minutos.", 502) from None
+    except OSError:
+        raise P.Falha("Sem resposta. Veja se a internet está funcionando e tente de novo.", 502) from None
+    with P.trava:
+        P.gravar_json(P.CASA / "chaves.json", {**chaves(), qual: chave})
+    return {}
+
+
+def tirar_voz(d):
+    with P.trava:
+        P.gravar_json(P.CASA / "chaves.json", {k: v for k, v in chaves().items() if k != d.get("qual")})
+    return {}
+
+
+# ---------- Rotas do motor: quem chama é motor/painel.py, usado pelo Claude ----------
+def pacote(x):
+    """Tudo que o Claude precisa para fazer, já com os caminhos dos arquivos."""
+    marca, _ = ler_ajustes()
+    p = dict(x.get("pedido") or {})
+    fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "marca": marca, "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
+    if x["tipo"] == "video":
+        fora["fazer"] = "roteiro" if x.get("roteiro") else "video"
+        fora["pasta_de_trabalho"] = str(P.CASA / "trabalho" / x["id"])
+        if x["ajustes"]:
+            fora["mudar"] = x["ajustes"]
+        if x["arquivo"]:
+            fora["versao_anterior"] = str(prontos() / x["arquivo"])
+        if x.get("fala"):
+            fora["fala_atual"] = x["fala"]
+        if p.get("gravacao"):
+            fora["gravacao"] = str(brutos_dir() / p["gravacao"])
+    if p.get("ref"):
+        base = P.refs_dir()
+        achado = next(((k, f) for k, f in P.conferir(base).items() if f["id"] == p["ref"]), None)
+        if achado:
+            k, f = achado
+            fora["referencia"] = {"id": f["id"], "arquivo": str(base / k), "titulo": Path(k).stem, "formato": f.get("formato"), "analise": f.get("analise"), "pasta_fala_de": P.sobre_pasta(base, k.rpartition("/")[0])}
+        else:
+            fora["aviso"] = "A referência foi apagada do Drive. Siga pelo jeito pedido e pelo assunto."
+    return fora
+
+
+def m_proximo(d):
+    sinal["esperando" if d.get("esperando") else "vivo"] = time.time()
+    with P.trava:
+        agora = time.time()
+        fila = [x for x in todos() if x["estado"] == "produzindo" and not x["erro"] and not x.get("temas") and agora - (x.get("pego") or 0) > VOLTA_PARA_FILA]
+        fila.sort(key=lambda x: (x["tipo"] != "assuntos", not x["ajustes"], x.get("quando", 0), x.get("n", 0)))  # quem está olhando para a tela vem primeiro
+        if not fila or d.get("olhar"):
+            return {"pedido": None, "fila": len(fila)}
+        x = fila[0]
+        dados = pacote(x)  # antes de marcar: se o Drive estiver fechado, o pedido continua na fila
+        x.update(pego=agora, comecou=agora, etapa="Começando", pct=2)
+        gravar(x)
+        return {"pedido": dados, "fila": len(fila) - 1}
+
+
+def m_retomar(_):
+    """Conversa nova: o que uma conversa antiga deixou pela metade volta para a fila."""
+    sinal["vivo"] = time.time()
+    with P.trava:
+        n = 0
+        for x in todos():
+            if x["estado"] == "produzindo" and x.get("pego"):
+                x.update(pego=0, pct=0, etapa="")
+                gravar(x)
+                n += 1
+        return {"voltaram": n}
+
+
+def meu(d, *estados):
+    sinal["vivo"] = time.time()
+    x = ler(d.get("id"))
+    if x["estado"] not in (estados or ("produzindo",)):
+        raise P.Falha("A pessoa cancelou ou já resolveu esse pedido. Pare e pegue o próximo.", 409, "cancelado")
+    return x
+
+
+def m_andamento(d):
+    with P.trava:
+        x = meu(d)
+        x.update(pego=time.time(), etapa=texto(d.get("etapa"), 40), pct=max(1, min(99, float(d.get("pct") or x["pct"] or 1))))
+        gravar(x)
+        return {}
+
+
+def m_roteiro(d):
+    with P.trava:
+        x = meu(d)
+        fala = texto(d.get("fala"), 4000)
+        if not fala:
+            raise P.Falha("Faltou o texto.")
+        x.update(estado="gravar", fala=fala, titulo=texto(d.get("titulo"), 80) or x["titulo"], pct=0, etapa="", pego=0)
+        if d.get("formato") in JEITOS - {"auto"}:
+            x["formato"] = d["formato"]
+        gravar(x)
+        return {}
+
+
+def m_assuntos(d):
+    with P.trava:
+        x = meu(d)
+        temas = [texto(t, 200).replace("\n", " ") for t in d.get("temas") or [] if texto(t, 200)]
+        if not temas:
+            raise P.Falha("Faltaram os assuntos.")
+        x.update(temas=temas[:20], estado="descartado")
+        gravar(x)
+        return {}
+
+
+def medir(arquivo):
+    """Largura, altura e segundos. Sem ffprobe, confia no arquivo."""
+    if not shutil.which("ffprobe"):
+        return None
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:format=duration", "-of", "json", str(arquivo)],
+                       capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        j = json.loads(r.stdout)
+        return j["streams"][0]["width"], j["streams"][0]["height"], float(j["format"]["duration"])
+    except (ValueError, KeyError, IndexError):
+        raise P.Falha("Esse arquivo não abre como vídeo. Gere de novo.") from None
+
+
+def m_entregar(d):
+    arq = Path(str(d.get("arquivo") or ""))
+    if not arq.is_file() or arq.suffix.lower() != ".mp4":
+        raise P.Falha("Não achei o MP4 para entregar.", 404)
+    m = medir(arq)
+    if m and (m[0] >= m[1] or not 3 <= m[2] <= 180):
+        raise P.Falha(f"O vídeo tem {m[0]}x{m[1]} e {m[2]:.0f} s. Precisa ser vertical e ter de 3 a 180 segundos.")
+    with P.trava:
+        x = meu(d)
+        titulo = texto(d.get("titulo"), 80) or x["titulo"]
+    entrada = P.temporaria(P.raiz(), "entrando")
+    try:
+        parcial = entrada / "video.mp4"
+        shutil.copyfile(arq, parcial)  # fora da trava: pode demorar
+        with P.trava:
+            x = meu(d)
+            r = prontos()
+            if x["arquivo"] and (r / x["arquivo"]).is_file():
+                (r / x["arquivo"]).unlink()  # a versão que a pessoa pediu para refazer; fica na Lixeira do Drive
+            final = P.livre(r / APROVAR, P.nome_de_arquivo(titulo) + ".mp4")
+            tam = parcial.stat().st_size
+            renomear(parcial, final)
+            (P.CASA / "capas" / f"{x['id']}.jpg").unlink(missing_ok=True)
+            x.update(estado="aprovar", titulo=titulo, arquivo=final.relative_to(r).as_posix(), tam=tam, versao=x["versao"] + 1, pct=0, etapa="", erro="", pego=0,
+                     fala=texto(d.get("fala"), 4000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
+            if d.get("formato") in JEITOS - {"auto"}:
+                x["formato"] = d["formato"]
+            gravar(x)
+            return {"arquivo": str(final)}
+    finally:
+        with P.trava:
+            P.limpar_temporaria(entrada)
+
+
+def m_falhar(d):
+    with P.trava:
+        x = meu(d)
+        x.update(erro=texto(d.get("erro"), 200) or "Não deu certo desta vez.", pct=0, etapa="", pego=0)
+        gravar(x)
+        return {}
+
+
+def m_ficha(d):
+    """O que o Claude entendeu de uma referência. Fica guardado: a próxima vez não precisa olhar o vídeo de novo."""
+    with P.trava:
+        base = P.refs_dir()
+        fichas, _, f = P.achar_ref(base, d.get("ref"))
+        a = d.get("analise")
+        if not isinstance(a, dict) or len(json.dumps(a)) > 20000:
+            raise P.Falha("A análise precisa ser um objeto de até 20 mil letras.")
+        f["analise"] = a
+        if a.get("formato") in JEITOS - {"auto"}:
+            f["formato"] = a["formato"]
+        if a.get("fala"):
+            f["fala"] = texto(a["fala"], 1500)
+        P.gravar_fichas(base, fichas)
+        return {}
+
+
+def m_estado(_):
+    sinal["vivo"] = time.time()
+    e = P.estado()
+    fora = {"drive": e["drive"], "ligado": e["ligado"], "baixador": e["baixador"], "vozes": [k for k in VOZES if k in chaves()]}
+    if e["ligado"]:
+        v = visao()
+        fora.update(marca=v["marca"], ritmo=v["ritmo"], brutos=len(v["brutos"]), refs=len(P.lista()["refs"]), previsao_min=v["previsao"], videos={s: sum(1 for x in v["videos"] if x["estado"] == s) for s in ("produzindo", "gravar", "aprovar", "agendado", "publicado")})
+    return fora
+
+
+
+
+# rota: (o que faz, o que devolve junto)
+ACOES = {
+    "producao/pedir": (pedir, visao), "producao/aprovar": (aprovar, visao), "producao/desagendar": (desagendar, visao), "producao/postado": (postado, visao),
+    "producao/ajustar": (ajustar, visao), "producao/descartar": (descartar, visao), "producao/de-novo": (de_novo, visao), "producao/gravei": (gravei, visao), "producao/desfazer": (desfazer, visao),
+    "producao/sugerir": (sugerir, None), "producao/sugerir/cancelar": (cancelar_sugestao, None), "ajustes": (ajustes, None), "voz/testar": (testar_voz, None), "voz/tirar": (tirar_voz, None),
+    "motor/estado": (m_estado, None), "motor/proximo": (m_proximo, None), "motor/retomar": (m_retomar, None), "motor/andamento": (m_andamento, None), "motor/roteiro": (m_roteiro, None),
+    "motor/assuntos": (m_assuntos, None), "motor/entregar": (m_entregar, None), "motor/falhar": (m_falhar, None), "motor/ficha": (m_ficha, None),
+}

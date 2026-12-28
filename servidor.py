@@ -1,12 +1,12 @@
-"""Abre o painel neste computador e usa a pasta do Google Drive como banco de dados das referências.
+"""Abre o painel neste computador e usa a pasta do Google Drive como banco de dados.
 
     Meu Drive/Painel de Reels/
         Referências/            vídeos sem pasta
             Animação/           uma pasta de verdade para cada pasta do painel
             Gancho/
             _painel.json        de onde veio cada vídeo e o que a pessoa gostou nele
-        Vídeos brutos/
-        Vídeos prontos/
+        Vídeos brutos/          gravações da pessoa
+        Vídeos prontos/         o que o Claude entregou (producao.py cuida desta parte)
 
 O Drive manda: o que está na pasta é o que aparece no painel. Se o Drive sumir (programa fechado),
 nada é apagado: o painel espera ele voltar. Só usa a biblioteca padrão; baixar links pede o yt-dlp.
@@ -26,6 +26,8 @@ import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
+
+import producao
 
 AQUI = Path(__file__).resolve().parent
 PORTA = int(os.environ.get("PAINEL_PORTA", 8770))
@@ -175,8 +177,20 @@ def ler_fichas(base):
         return {}
 
 
-def gravar_fichas(base, fichas):
-    gravar_json(base / "_painel.json", {"versao": 1, "refs": fichas})
+def ler_sobre(base):
+    """Do que cada pasta fala: {"Obra": "erros que encarecem a obra"}"""
+    try:
+        return dict(ler_json(base / "_painel.json", {}).get("sobre", {}))
+    except (ValueError, AttributeError):
+        return {}
+
+
+def sobre_pasta(base, nome):
+    return ler_sobre(base).get(nome, "")
+
+
+def gravar_fichas(base, fichas, sobre=None):
+    gravar_json(base / "_painel.json", {"versao": 1, "refs": fichas, "sobre": ler_sobre(base) if sobre is None else sobre})
 
 
 def videos_de(base):
@@ -221,11 +235,11 @@ def lista():
             pasta, _, nome = k.rpartition("/")
             refs.append({"dur": 0, "formato": None, "fala": "", "link": "", **f, "titulo": Path(nome).stem, "pasta": pasta, "capa": (CASA / "capas" / f"{f['id']}.jpg").exists()})
         refs.sort(key=lambda x: -x.get("quando", 0))
-        pastas = []
+        pastas, sobre = [], ler_sobre(base)
         for p in pastas_de(base):
             itens = [x for x in p.iterdir() if visivel(x)]
             n = sum(1 for x in refs if x["pasta"] == p.name)
-            pastas.append({"nome": p.name, "outros": max(0, len(itens) - n)})
+            pastas.append({"nome": p.name, "outros": max(0, len(itens) - n), "sobre": sobre.get(p.name, "")})
         return {"pastas": pastas, "refs": refs, "baixando": fila_visivel()}
 
 
@@ -291,12 +305,23 @@ def renomear_pasta(d):
         if velho != novo:
             fichas = conferir(base)
             p.rename(base / novo)
-            gravar_fichas(base, {(novo + k[len(velho):] if k.startswith(velho + "/") else k): f for k, f in fichas.items()})
+            sobre = ler_sobre(base)
+            if velho in sobre:
+                sobre[novo] = sobre.pop(velho)
+            gravar_fichas(base, {(novo + k[len(velho):] if k.startswith(velho + "/") else k): f for k, f in fichas.items()}, sobre)
             for t in fila:
                 if t["pasta"] == velho:
                     t["pasta"] = novo
             gravar_fila()
         return {"nome": novo}
+
+
+def falar_de(d):
+    with trava:
+        base = refs_dir()
+        nome, texto = achar_pasta(base, d.get("nome") or "?").name, re.sub(r"\s+", " ", str(d.get("texto") or "")).strip()[:120]
+        gravar_fichas(base, conferir(base), {**ler_sobre(base), nome: texto})
+        return {}
 
 
 def apagar_pasta(d):
@@ -364,9 +389,10 @@ def apagar_ref(d):
 def desfazer(d):
     with trava:
         base = refs_dir()
-        v = desfaziveis.pop(d.get("chave"), None)
-        if not v:
+        v = desfaziveis.get(d.get("chave"))
+        if not v or "pedidos" in v:
             raise Falha("Passou do tempo de desfazer. O arquivo ainda está na Lixeira do Google Drive.", 410)
+        desfaziveis.pop(d["chave"])
         fichas = conferir(base)
         for de, para in reversed(v["movidos"]):
             if not para.exists():
@@ -416,7 +442,7 @@ def desligar(_):
 
 def estado():
     d = achar_drive()
-    return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador()}
+    return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador(), "pasta": str(AQUI)}
 
 
 # ---------- Guardar um vídeo que chegou (link ou arquivo) ----------
@@ -582,7 +608,7 @@ def trabalhar():
 
 # ---------- HTTP, só para este computador ----------
 ACOES = {"ligar": ligar, "desligar": desligar, "pasta/criar": criar_pasta, "pasta/renomear": renomear_pasta, "pasta/apagar": apagar_pasta,
-         "ref/mover": mover_ref, "ref/apagar": apagar_ref, "ref/dados": editar_ref, "desfazer": desfazer, "links": por_links, "links/tirar": tirar_da_fila}
+         "ref/mover": mover_ref, "ref/apagar": apagar_ref, "ref/dados": editar_ref, "desfazer": desfazer, "links": por_links, "links/tirar": tirar_da_fila, "pasta/sobre": falar_de}
 
 
 class Painel(SimpleHTTPRequestHandler):
@@ -646,7 +672,11 @@ class Painel(SimpleHTTPRequestHandler):
         if rota == "refs":
             return self.tentar(lambda: self.responder(lista()))
         if rota == "video":
-            return self.tentar(lambda: self.mandar_video(q.get("id")))
+            return self.tentar(lambda: self.mandar_pronto(q["v"]) if "v" in q else self.mandar_bruto(q["b"]) if "b" in q else self.mandar_video(q.get("id")))
+        if rota == "producao":
+            return self.tentar(lambda: self.responder(producao.visao()))
+        if rota == "producao/sugestoes":
+            return self.tentar(lambda: self.responder(producao.sugestoes(q.get("id"))))
         if rota == "capa" and re.fullmatch(r"[0-9a-f]{12}", q.get("id", "")):
             return self.tentar(lambda: self.mandar_arquivo(CASA / "capas" / f"{q['id']}.jpg", "image/jpeg"))
         self.send_error(404)
@@ -656,6 +686,14 @@ class Painel(SimpleHTTPRequestHandler):
             base = refs_dir()
             _, k, _ = achar_ref(base, rid)
         self.mandar_arquivo(base / k, VIDEO[Path(k).suffix.lower()])
+
+    def mandar_pronto(self, pid):
+        x = producao.ler(pid)
+        self.mandar_arquivo(producao.prontos() / (x["arquivo"] or "?"), "video/mp4")
+
+    def mandar_bruto(self, bid):
+        p = producao.achar_bruto(bid)
+        self.mandar_arquivo(p, VIDEO[p.suffix.lower()])
 
     def mandar_arquivo(self, p, tipo):
         if not p.is_file():
@@ -704,7 +742,8 @@ class Painel(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         def fazer():
-            acao = ACOES.get(urlparse(self.path).path[5:])
+            rota = urlparse(self.path).path[5:]
+            acao, junto = producao.ACOES.get(rota) or (ACOES.get(rota), lista)
             if not acao:
                 raise Falha("Não existe.", 404)
             try:
@@ -712,7 +751,7 @@ class Painel(SimpleHTTPRequestHandler):
             except ValueError:
                 raise Falha("Pedido incompleto.") from None
             r = acao(d if isinstance(d, dict) else {})
-            self.responder(r if acao in (ligar, desligar) else {**lista(), **r})
+            self.responder(r if acao in (ligar, desligar) or not junto else {**junto(), **r})
         self.tentar(fazer, muda=True)
 
     def do_PUT(self):
@@ -727,9 +766,12 @@ class Painel(SimpleHTTPRequestHandler):
                 raise Falha("A capa precisa ser JPEG.")
             (CASA / "capas").mkdir(parents=True, exist_ok=True)
             (CASA / "capas" / f"{q['id']}.jpg").write_bytes(corpo)
+            if re.fullmatch(r"\d{1,5}", q.get("dur", "")):
+                with trava:
+                    gravar_json(CASA / "duracoes.json", {**ler_json(CASA / "duracoes.json", {}), q["id"]: int(q["dur"])})
             self.responder({})
 
-        def arquivo():
+        def receber(guardar):
             nome = Path(q.get("nome", "").replace("\\", "/")).name
             if Path(nome).suffix.lower() not in VIDEO:
                 raise Falha("Esse arquivo não é um vídeo. Use MP4, MOV ou WEBM.")
@@ -745,12 +787,20 @@ class Painel(SimpleHTTPRequestHandler):
                             raise Falha("O envio parou no meio. Tente de novo.")
                         f.write(pedaco)
                         falta -= len(pedaco)
-                guardar_video(lugar / "video", nome_de_arquivo(Path(nome).stem) + Path(nome).suffix.lower(), q.get("pasta", ""), {"origem": "Seu computador"})
+                r = guardar(lugar / "video", nome_de_arquivo(Path(nome).stem) + Path(nome).suffix.lower())
             finally:
                 shutil.rmtree(lugar, ignore_errors=True)
+            return r
+
+        def arquivo():
+            receber(lambda de, nome: guardar_video(de, nome, q.get("pasta", ""), {"origem": "Seu computador"}))
             self.responder(lista())
 
-        self.tentar({"/api/capa": capa, "/api/arquivo": arquivo}.get(u.path, lambda: self.send_error(404)), muda=True)
+        def bruto():
+            novo = receber(producao.guardar_bruto)
+            self.responder({**producao.visao(), "novo": novo})
+
+        self.tentar({"/api/capa": capa, "/api/arquivo": arquivo, "/api/bruto": bruto}.get(u.path, lambda: self.send_error(404)), muda=True)
 
 
 class Servidor(ThreadingHTTPServer):
@@ -786,6 +836,8 @@ def main():
     except KeyboardInterrupt:
         pass
 
+
+producao.usar(sys.modules[__name__])
 
 if __name__ == "__main__":
     main()

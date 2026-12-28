@@ -43,9 +43,9 @@
     try {
       for (let x; A().real && (x = [...S().videos, ...S().brutos].find((v) => v.clipe && !v.capa && !semCapa.has(v.clipe)));) {
         semCapa.add(x.clipe);
-        const { capa } = await PR.lerVideo(PR.locais[x.clipe].mp4);
+        const { capa, dur } = await PR.lerVideo(PR.locais[x.clipe].mp4);
         if (!capa) continue;
-        await PR.api('capa?id=' + (x.chave || x.id), null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: await (await fetch(capa)).blob() });
+        await PR.api(`capa?id=${x.chave || x.id}${x.chave && dur ? '&dur=' + Math.max(1, Math.round(dur)) : ''}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: await (await fetch(capa)).blob() });
         PR.locais[x.clipe].webp = capa; x.capa = true; avisarTela();
       }
     } catch (e) { /* sem capa, o cartão mostra o ícone */ } finally { fazendo = false; }
