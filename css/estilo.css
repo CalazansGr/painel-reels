@@ -80,3 +80,4 @@ button.cx-hub:hover { background: var(--sup3); }
   .gd-liga li { grid-template-columns: 40px minmax(0, 1fr); }
   .gd-liga .estado { grid-column: 2; justify-self: start; }
 }
+.cx-hub .estado svg { width: 1em; height: 1em; margin: 0; }
