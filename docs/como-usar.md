@@ -17,6 +17,8 @@ Depois disso, para abrir só o painel, dê dois cliques em `Abrir painel.bat`.
 
 Cole links do Instagram, TikTok ou YouTube, um ou vários de uma vez, e separe em pastas com o nome que quiser. Em cada vídeo, marque **o que copiar dele**: o texto, a abertura, o ritmo, o visual, a transição. O assunto pode ser outro: dá para gostar de um vídeo de avião e pedir um de obra.
 
+As referências ficam em duas abas: **Instagram e TikTok** e **YouTube**. O vídeo deitado vai sozinho para a aba do YouTube. Caiu na errada? Abra a referência e mude em **Serve para**.
+
 Com o Claude ligado, cada vídeo guardado é **analisado sozinho**: o gancho, o caminho, o ritmo e o que vale copiar. Abra o vídeo para ler. Os vídeos que você pediu passam sempre na frente das análises.
 
 **Gostou de um carrossel?** Clique em **Mandar um carrossel** e escolha todas as imagens de uma vez (print de cada slide serve). O painel coloca em ordem e você confere. O link do Instagram só traz vídeo, por isso no carrossel vão as imagens.
@@ -39,9 +41,15 @@ O que ficar em **Tanto faz**, o Claude copia da referência ou decide. O que voc
 
 Em cima, escolha **Vídeo** ou **Carrossel**.
 
-1. **Parecido com qual?** Uma referência, uma pasta inteira ou um jeito pronto.
-2. **Sobre o quê?** Cada linha vira um post. Sem ideia, use **Me dá 10 assuntos**.
-3. Se você aparece no vídeo, mande a gravação ou marque que ainda não gravou: o Claude escreve o que falar.
+Depois, escolha o caminho: **De uma referência** ou **Do zero** (um estilo pronto).
+
+Em seguida, diga para onde vai: **Instagram e TikTok** (vídeo em pé) ou **YouTube** (vídeo deitado, até 10 minutos). Só aparecem as referências desse grupo. Carrossel é só para Instagram e TikTok. O vídeo do YouTube não é postado sozinho: depois de aprovar, baixe, suba no seu canal e marque **Já postei**.
+
+1. **Qual é a referência?** Arraste o vídeo, cole o link ou escolha uma já salva. Dá para usar uma pasta inteira. A análise do Claude aparece ali mesmo.
+2. **O que você quer copiar?** Gancho, ritmo, animação, legenda e o que mais quiser. Marcou **Assunto**? Os vídeos falam do mesmo tema, com fala nova.
+3. **Você aparece no vídeo?** Se sim, solte o vídeo bruto. Ainda não gravou? O Claude escreve o que falar.
+4. **Quantos?** De 1 a 60.
+5. **Sobre o que é cada um?** Uma caixinha para cada. Sem ideia, peça ao Claude para preencher as vazias.
 
 Os formatos de vídeo são animação 2D, animação 3D, tela dividida e notícia. O carrossel tem de 2 a 10 slides, e um ou outro pode ter movimento. Em **Fazer em**, dá para transformar o vídeo de que você gostou em carrossel, e o contrário. Com o Claude desligado, os pedidos ficam guardados e saem quando ele voltar.
 

@@ -13,6 +13,9 @@ PR.telas.referencias = {
     const destino = () => (T.pasta !== TODAS ? T.pasta : S.pastas.includes(T.em) ? T.em : '');
     const quantos = (n) => `${n} ${n === 1 ? 'vídeo' : 'vídeos'}`, tipo = (x) => PR.palavra([x])[0];
     if (!T.ver) T.ver = 'tudo'; /* tudo, videos ou carrosseis */
+    /* Dois grupos: Instagram e TikTok, e YouTube. Cada referência está em um só */
+    if (!T.para) T.para = !S.refs.length || S.refs.some((x) => !PR.eYoutube(x)) ? 'reels' : 'youtube';
+    const deste = (x) => PR.destinoDe(x) === T.para, onde = new Map(S.refs.map((x) => [x.id, PR.destinoDe(x)]));
     const vale = (x) => T.ver === 'tudo' || PR.eCarrossel(x) === (T.ver === 'carrosseis');
 
     /* Toda mudança passa por aqui: erro vira aviso, e o que dá para desfazer mostra o botão */
@@ -33,13 +36,13 @@ PR.telas.referencias = {
 
     /* ---------- Desenho ---------- */
     const detalhe = (x) => [T.pasta === TODAS && S.pastas.length ? nomeP(x.pasta) : PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : x.origem, PR.slides(x.clipe) ? `${PR.slides(x.clipe).length} slides` : x.dur ? `${x.dur} s` : ''].filter(Boolean).join(', ');
-    const cartao = (x) => `<li class="rf-v ${PR.eCarrossel(x) ? 'rf-carro' : ''}" data-anima data-v="${x.id}"><button type="button" class="rf-abre" data-abre="${x.id}" aria-label="Abrir ${esc(x.titulo)}"><span data-mini="${x.id}"></span></button><div class="rf-t"><strong>${esc(x.titulo)}</strong><small>${esc(detalhe(x))}</small></div><a class="bt bt-mini" href="#/criar?ref=${x.id}">Quero parecido</a></li>`;
+    const cartao = (x) => `<li class="rf-v ${PR.eCarrossel(x) ? 'rf-carro' : PR.eYoutube(x) ? 'rf-deit' : ''}" data-anima data-v="${x.id}"><button type="button" class="rf-abre" data-abre="${x.id}" aria-label="Abrir ${esc(x.titulo)}"><span data-mini="${x.id}"></span></button><div class="rf-t"><strong>${esc(x.titulo)}</strong><small>${esc(detalhe(x))}</small></div><a class="bt bt-mini" href="#/criar?ref=${x.id}">Quero parecido</a></li>`;
     const chegando = (t) => `<li class="rf-v rf-chega ${t.estado === 'erro' ? 'rf-falhou' : ''}" data-t="${t.id}"><div class="rf-abre"><span class="mini mini-vazia"><span class="rf-chega-c">${t.estado === 'erro' ? icone('alerta') : '<span class="giro" aria-hidden="true"></span>'}<b class="nums"></b></span></span></div><div class="rf-t"><strong>${t.estado === 'erro' ? 'Não deu para baixar' : esc(t.origem || 'Vídeo')}</strong><small>${t.estado === 'erro' ? esc(t.erro) : 'Vai para ' + esc(nomeP(t.pasta))}</small></div>${t.estado === 'erro' ? `<div class="rf-b"><button type="button" class="bt bt-mini" data-denovo="${t.id}">${icone('girar')}De novo</button><button type="button" class="bt bt-mini bt-nu" data-fora="${t.id}">Tirar</button></div>` : ''}</li>`;
 
     function barra() {
-      const n = (p) => S.refs.filter((x) => x.pasta === p).length, soltos = n('');
+      const n = (p) => S.refs.filter((x) => x.pasta === p && deste(x)).length, soltos = n('');
       const f = (id, nome, c, solta) => `<button type="button" class="ficha rf-p" data-f="${esc(id)}" ${solta ? `data-solta="${esc(id)}"` : ''} aria-pressed="${T.pasta === id}">${id === TODAS ? '' : icone('pasta')}<span>${esc(nome)}</span><b class="nums">${c}</b></button>`;
-      return `<div class="rf-pastas" role="group" aria-label="Pastas">${f(TODAS, 'Todas', S.refs.length)}${S.pastas.map((p) => f(p, p, n(p), true)).join('')}${S.pastas.length && (soltos || T.pasta === '') ? f('', 'Sem pasta', soltos, true) : ''}<button type="button" class="ficha rf-p rf-nova" data-nova>${icone('adicionar')}Nova pasta</button></div>`;
+      return `<div class="rf-pastas" role="group" aria-label="Pastas">${f(TODAS, 'Todas', S.refs.filter(deste).length)}${S.pastas.map((p) => f(p, p, n(p), true)).join('')}${S.pastas.length && (soltos || T.pasta === '') ? f('', 'Sem pasta', soltos, true) : ''}<button type="button" class="ficha rf-p rf-nova" data-nova>${icone('adicionar')}Nova pasta</button></div>`;
     }
     const estadoDrive = () => (A.fora ? `<span class="estado estado-erro">${icone('alerta')}Sem acesso ao Drive</span>`
       : A.real ? `<span class="estado estado-ok" title="${esc(A.servidor.drive || '')}">${icone('check')}Salvo no seu Drive</span>`
@@ -47,17 +50,18 @@ PR.telas.referencias = {
 
     function pintar() {
       if (T.pasta !== TODAS && T.pasta && !S.pastas.includes(T.pasta)) T.pasta = TODAS;
-      const daqui = T.pasta === TODAS ? S.refs : S.refs.filter((x) => x.pasta === T.pasta), carros = S.refs.filter(PR.eCarrossel).length, misto = carros && carros < S.refs.length;
+      const grupo = S.refs.filter(deste), daqui = T.pasta === TODAS ? grupo : grupo.filter((x) => x.pasta === T.pasta), carros = grupo.filter(PR.eCarrossel).length, misto = carros && carros < grupo.length;
       if (!misto) T.ver = 'tudo';
       const l = daqui.filter(vale), fila = T.pasta === TODAS ? A.baixando : A.baixando.filter((t) => t.pasta === T.pasta);
       const foco = corpo.contains(document.activeElement) && document.activeElement.dataset.f, rolo = $('.rf-pastas', corpo), rolou = rolo ? rolo.scrollLeft : 0;
       const pastaAberta = T.pasta !== TODAS && T.pasta;
       corpo.innerHTML = `<section aria-labelledby="t-refs"><div class="linha-t"><h2 id="t-refs">Suas referências</h2>${estadoDrive()}</div>
         ${A.fora ? `<p class="msg-erro rf-sem">${icone('alerta')}<span>${esc(A.fora)} Nada foi apagado. <button type="button" class="elo" data-olhar>Tentar de novo</button></span></p>` : ''}
+        <div class="rf-para" role="group" aria-label="Para onde servem">${PR.DESTINOS.map(([v, t, , ic]) => `<button type="button" data-para="${v}" aria-pressed="${T.para === v}">${icone(ic)}<span>${t}</span><b class="nums">${S.refs.filter((x) => PR.destinoDe(x) === v).length}</b></button>`).join('')}</div>
         ${misto ? `<div class="rf-ver">${PR.segmentos('ver', [['tudo', 'Tudo'], ['videos', 'Vídeos'], ['carrosseis', 'Carrosséis']], T.ver, 'O que mostrar')}</div>` : ''}${barra()}
-        ${pastaAberta ? `<div class="rf-aberta"><div class="rf-sobre"><h3>${esc(T.pasta)}</h3><label>Os posts desta pasta falam de <input class="entrada" id="rf-sobre" maxlength="120" autocomplete="off" placeholder="Ex.: obra" value="${esc(S.sobre[T.pasta] || '')}"></label></div><div class="bts">${l.length ? `<a class="bt bt-vai" href="#/criar?pasta=${encodeURIComponent(T.pasta)}">${icone('criar')}Fazer posts desta pasta</a>` : ''}<button type="button" class="bt bt-mini bt-nu" data-renomear>Mudar nome</button><button type="button" class="bt bt-mini bt-nu bt-perigo" data-apagar>${icone('lixo')}Apagar</button></div></div>` : ''}
-        ${l.length || fila.length ? `<ul class="rf-grade">${fila.map(chegando).join('')}${l.map(cartao).join('')}</ul>${l.length && S.pastas.length ? '<p class="dica rf-dica">Arraste até uma pasta para mudar de lugar, ou abra e escolha a pasta.</p>' : ''}`
-          : `<p class="vazio">${daqui.length ? `Nenhum ${T.ver === 'videos' ? 'vídeo' : 'carrossel'} aqui.` : T.pasta === TODAS ? 'Nenhuma referência ainda. Cole os links aí em cima, ou solte vídeos e imagens nesta tela.' : `Nada em “${esc(nomeP(T.pasta))}” ainda. Cole os links aí em cima que eles caem aqui.`}</p>`}</section>`;
+        ${pastaAberta ? `<div class="rf-aberta"><div class="rf-sobre"><h3>${esc(T.pasta)}</h3><label>Os posts desta pasta falam de <input class="entrada" id="rf-sobre" maxlength="120" autocomplete="off" placeholder="Ex.: obra" value="${esc(S.sobre[T.pasta] || '')}"></label></div><div class="bts">${l.length ? `<a class="bt bt-vai" href="#/criar?pasta=${encodeURIComponent(T.pasta)}&para=${T.para}">${icone('criar')}Fazer posts desta pasta</a>` : ''}<button type="button" class="bt bt-mini bt-nu" data-renomear>Mudar nome</button><button type="button" class="bt bt-mini bt-nu bt-perigo" data-apagar>${icone('lixo')}Apagar</button></div></div>` : ''}
+        ${l.length || fila.length ? `<ul class="rf-grade ${T.para === 'youtube' ? 'rf-deitadas' : ''}">${fila.map(chegando).join('')}${l.map(cartao).join('')}</ul>${l.length && S.pastas.length ? '<p class="dica rf-dica">Arraste até uma pasta para mudar de lugar, ou abra e escolha a pasta.</p>' : ''}`
+          : `<p class="vazio">${daqui.length ? `Nenhum ${T.ver === 'videos' ? 'vídeo' : 'carrossel'} aqui.` : T.pasta === TODAS && S.refs.length ? (T.para === 'youtube' ? 'Nenhuma referência do YouTube ainda. Cole o link de um vídeo do YouTube aí em cima. Os deitados caem aqui sozinhos.' : 'Nenhuma referência do Instagram ou do TikTok ainda. Cole os links aí em cima.') : T.pasta === TODAS ? 'Nenhuma referência ainda. Cole os links aí em cima, ou solte vídeos e imagens nesta tela.' : `Nada em “${esc(nomeP(T.pasta))}” ainda. Cole os links aí em cima que eles caem aqui.`}</p>`}</section>`;
       PR.miniaturas(corpo, achar);
       $('.rf-pastas', corpo).scrollLeft = rolou;
       if (typeof foco === 'string') { const f = $$('[data-f]', corpo).find((b) => b.dataset.f === foco); f && f.focus({ preventScroll: true }); }
@@ -66,9 +70,13 @@ PR.telas.referencias = {
     }
     const andamento = () => A.baixando.forEach((t) => { const b = $(`[data-t="${t.id}"] b`, corpo); if (b) b.textContent = t.estado === 'fila' ? 'Na fila' : t.estado === 'baixando' ? `${Math.round(t.pct)}%` : ''; });
     /* Só redesenha se algo mudou, e nunca debaixo do dedo de quem está arrastando ou com uma janela aberta */
-    const ver = () => JSON.stringify([S.pastas, A.fora, S.refs.map((x) => [x.id, x.titulo, x.pasta, x.dur, PR.capa(x.clipe).length, x.gostei]), A.baixando.map((t) => [t.id, t.estado, t.pasta])]);
+    const ver = () => JSON.stringify([S.pastas, A.fora, S.refs.map((x) => [x.id, x.titulo, x.pasta, x.dur, PR.capa(x.clipe).length, x.gostei, PR.destinoDe(x)]), A.baixando.map((t) => [t.id, t.estado, t.pasta])]);
     function mudou() {
       if (!vivo) return;
+      /* Chegou uma do outro grupo: diz para onde foi, senão parece que sumiu */
+      const foram = S.refs.filter((x) => x.capa !== false && onde.get(x.id) !== PR.destinoDe(x) && !deste(x)), outro = foram.length && PR.destinoDe(foram[0]);
+      S.refs.forEach((x) => { if (x.capa !== false) onde.set(x.id, PR.destinoDe(x)); });
+      if (foram.length) PR.avisar(`${foram.length === 1 ? `“${foram[0].titulo}” foi` : `${foram.length} vídeos foram`} para a aba ${PR.nomeDestino(outro)}, porque ${foram.length === 1 ? 'é' : 'são'} ${outro === 'youtube' ? 'deitado' : 'em pé'}${foram.length === 1 ? '' : outro === 'youtube' ? 's' : ''}.`, { acao: 'Ver', ms: 7000, aoAgir: () => { T.para = outro; T.pasta = TODAS; if (vivo) pintar(); } });
       const novo = ver();
       if (novo === retrato) return andamento();
       if ($('dialog[open]') || document.documentElement.classList.contains('arrastando')) { atrasado = true; return; }
@@ -118,6 +126,7 @@ PR.telas.referencias = {
     corpo.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const d = b.dataset;
+      if (d.para) { T.para = d.para; pintar(); $(`[data-para=${T.para}]`, corpo).focus({ preventScroll: true }); }
       if ('f' in d) { T.pasta = d.f; pintar(); }
       if ('nova' in d) novaPasta();
       if ('renomear' in d) { const de = T.pasta; pedirNome({ titulo: 'Mudar o nome', valor: de, botao: 'Salvar nome', fazer: async (n) => { const nome = await A.renomearPasta(de, n); T.pasta = nome; atrasado = true; } }); }
@@ -152,25 +161,9 @@ PR.telas.referencias = {
       $('form', d).addEventListener('submit', async (e) => {
         e.preventDefault(); if (bt.disabled) return;
         const nome = $('#mc-n', d).value.trim() || 'Carrossel';
-        try { await PR.ocupar(bt, 'Guardando…', () => A.guardarCarrossel(l.map((x) => x.f), nome, pasta)); T.ver = 'tudo'; atrasado = true; d.fechar(); PR.avisar(`“${nome}” guardado em “${nomeP(pasta)}”.${A.real && P.claude() !== 'desligado' ? ' O Claude já vai olhar.' : ''}`); } catch (x) { PR.avisar(x.message, { tipo: 'erro' }); }
+        try { await PR.ocupar(bt, 'Guardando…', () => A.guardarCarrossel(l.map((x) => x.f), nome, pasta)); T.ver = 'tudo'; T.para = 'reels'; atrasado = true; d.fechar(); PR.avisar(`“${nome}” guardado em “${nomeP(pasta)}”.${A.real && P.claude() !== 'desligado' ? ' O Claude já vai olhar.' : ''}`); } catch (x) { PR.avisar(x.message, { tipo: 'erro' }); }
       });
       pintarL();
-    }
-
-    /* ---------- O que o Claude entendeu do vídeo (skill analisar-referencia). Aceita também a análise antiga, com a abertura em texto ---------- */
-    function analise(x) {
-      const a = x.analise, t = (v) => esc(typeof v === 'string' || typeof v === 'number' ? v : ''), caixa = (h) => `<section class="an">${h}</section>`;
-      const pedir = (n) => `<div class="bts"><button type="button" class="bt bt-mini" data-analisa>${icone('varinha')}${n}</button></div>`;
-      if (x.analisar) return caixa(PR.producao.claude() === 'desligado' ? `<p class="cx-espera">${icone('relogio')}<span>O Claude vai analisar este ${tipo(x)} quando você ligar ele.</span></p>` : `<p class="cx-espera"><span class="giro" aria-hidden="true"></span><span>${x.analisando ? 'O Claude está analisando este ${tipo(x)}…' : 'Na fila para o Claude analisar…'}</span></p>`);
-      if (x.analise_erro) return caixa(`<p>${esc(x.analise_erro)}</p>${pedir('Tentar de novo')}`);
-      if (!a) return A.real ? caixa(`<p>O Claude pode ver por que este ${tipo(x)} funciona: ${PR.eCarrossel(x) ? 'a capa, o caminho e o visual' : 'o gancho, o caminho e o ritmo'}.</p>${pedir(`Analisar este ${tipo(x)}`)}`) : '';
-      const g = a.gancho && typeof a.gancho === 'object' ? a.gancho : { tipo: a.gancho || a.abertura }, l = (v) => (Array.isArray(v) ? v : v ? [v] : []);
-      const fala = g.fala || String(x.fala || '').split(/(?<=[.?!])\s/)[0];
-      const passos = l(a.estrutura).map((p) => (p && typeof p === 'object' ? `<li><b class="nums">${p.slide != null ? Math.round(+p.slide || 0) : p.de != null ? Math.round(+p.de || 0) + ' s' : ''}</b><span>${t(p.funcao)}<small>${t(p.como)}</small></span></li>` : `<li><b></b><span>${t(p)}</span></li>`)).join('');
-      const resto = [['Na tela', g.tela], ['Encenação', a.encenacao], ['Visual', a.visual], ['Legenda', a.legenda], ['Som', a.som], ['Transição', a.transicao], ['Melhor não copiar', a.evitar]].filter(([, v]) => typeof v === 'string' && v);
-      const copia = l(a.copiar || a.o_que_copiar).filter((v) => typeof v === 'string');
-      return caixa(`<h3>Por que este ${tipo(x)} prende</h3><div>${fala ? `<p class="an-g">“${esc(String(fala).slice(0, 200))}”</p>` : ''}<p>${[g.tipo, g.por_que].filter((v) => typeof v === 'string' && v).map((v) => t(v.replace(/[.\s]+$/, '')) + '.').join(' ')}</p></div>${copia.length ? `<ul>${copia.map((v) => `<li style="display:list-item">${t(v)}</li>`).join('')}</ul>` : ''}
-        ${passos || resto.length ? `<details><summary>Ver o passo a passo</summary>${passos ? `<ol>${passos}</ol>` : ''}${resto.length ? `<dl>${resto.map(([n, v]) => `<div><dt>${n}</dt><dd>${t(v)}</dd></div>`).join('')}</dl>` : ''}${A.real ? pedir('Analisar de novo') : ''}</details>` : ''}`);
     }
 
     /* ---------- Janela do vídeo: dizer O QUE copiar é o que vira direção para o Claude ---------- */
@@ -180,14 +173,15 @@ PR.telas.referencias = {
       const fichasPasta = () => ['', ...S.pastas].map((p) => `<button type="button" class="ficha" data-p="${esc(p)}" aria-pressed="${x.pasta === p}">${esc(nomeP(p))}</button>`).join('') + `<button type="button" class="ficha rf-nova" data-pnova>${icone('adicionar')}Nova</button>`;
       const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(x.titulo)}</h2><p class="apoio">${[PR.jeito(x.formato) ? PR.nomeJeito(x.formato) : '', x.origem, PR.slides(x.clipe) ? `${PR.slides(x.clipe).length} slides` : x.dur ? `${x.dur} segundos` : ''].filter(Boolean).map(esc).join(', ')}</p>
         <div class="rf-an" aria-live="polite"></div>
-        <fieldset class="campo"><legend class="rotulo">O que copiar dele?</legend><div class="fichas">${PR.copiarDe(x).map((g) => `<button type="button" class="ficha" data-g="${g}" aria-pressed="${x.gostei.includes(g)}">${g}</button>`).join('')}</div><small>O assunto é sempre o seu. Nada marcado: o Claude copia ${PR.eCarrossel(x) ? 'o jeito de explicar, o visual, as letras e a quantidade de slides' : 'o jeito de explicar, o ritmo, o visual e a legenda'}, menos no que você preencheu em Meu jeito.</small></fieldset>
+        ${PR.eCarrossel(x) ? '' : `<fieldset class="campo"><legend class="rotulo">Serve para</legend><div class="fichas">${PR.DESTINOS.map(([v, t]) => `<button type="button" class="ficha" data-para="${v}" aria-pressed="${PR.destinoDe(x) === v}">${t}</button>`).join('')}</div></fieldset>`}
+        <fieldset class="campo"><legend class="rotulo">O que copiar dele?</legend><div class="fichas">${PR.copiarDe(x).map((g) => `<button type="button" class="ficha" data-g="${g}" aria-pressed="${x.gostei.includes(g)}">${PR.nomeCopiar(g)}</button>`).join('')}</div><small>O assunto é sempre o seu. Nada marcado: o Claude copia ${PR.eCarrossel(x) ? 'o jeito de explicar, o visual, as letras e a quantidade de slides' : 'o jeito de explicar, o ritmo, o visual e a legenda'}, menos no que você preencheu em Meu jeito.</small></fieldset>
         <div class="campo"><label for="rf-nota">Algum detalhe? <small>(opcional)</small></label><input class="entrada" id="rf-nota" maxlength="300" placeholder="Ex.: ${PR.eCarrossel(x) ? 'o número gigante em cada slide' : 'a divisão da tela esfumaçada'}" value="${esc(x.nota)}"></div>
         <fieldset class="campo"><legend class="rotulo">Pasta</legend><div class="fichas rf-escolhe">${fichasPasta()}</div></fieldset>
         <div class="bts jv-acoes"><a class="bt bt-vai" href="#/criar?ref=${x.id}">Quero parecido</a><button type="button" class="bt bt-nu bt-perigo jv-exc" data-tira>${icone('lixo')}Apagar</button></div></div></div>`,
       { rotulo: x.titulo, classe: 'janela-larga', aoFechar: () => { clearInterval(olha); if (PR.rota().q.has('ref')) history.replaceState(null, '', '#/referencias'); if (vivo) mudou(); } });
       $('.jv-cel', d).append(PR.celular({ video: x, largura: 252 }).el);
       /* A análise chega sozinha enquanto a janela está aberta */
-      const pintarAn = () => { const h = analise(S.refs.find((y) => y.id === x.id) || x), c = $('.rf-an', d); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } };
+      const pintarAn = () => { const h = PR.analise(S.refs.find((y) => y.id === x.id) || x), c = $('.rf-an', d); if (c.dataset.h !== h) { c.dataset.h = h; c.innerHTML = h; } };
       pintarAn();
       if (A.real) olha = setInterval(async () => { const y = S.refs.find((z) => z.id === x.id); if (!document.hidden && y && y.analisar) { await A.atualizar(); pintarAn(); } }, 5000);
       /* o Drive devolve a lista nova a cada mudança: grava sempre no vídeo atual */
@@ -199,6 +193,10 @@ PR.telas.referencias = {
         if ('analisa' in b.dataset) { if (await agir(() => A.analisar(x.id))) pintarAn(); }
         if ('p' in b.dataset) trocar(b.dataset.p);
         if ('pnova' in b.dataset) novaPasta(trocar);
+        if (b.dataset.para && b.getAttribute('aria-pressed') !== 'true') {
+          const v = b.dataset.para; onde.set(x.id, v);
+          if (await agir(() => A.paraOnde(x.id, v), `Agora está na aba ${PR.nomeDestino(v)}.`)) { x.destino = v; atrasado = true; $$('[data-para]', d).forEach((y) => y.setAttribute('aria-pressed', y.dataset.para === v)); }
+        }
         if (b.dataset.g) { const i = x.gostei.indexOf(b.dataset.g); i >= 0 ? x.gostei.splice(i, 1) : x.gostei.push(b.dataset.g); b.setAttribute('aria-pressed', i < 0); anotar(); }
         if ('tira' in b.dataset) { $$('video', d).forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); d.fechar(); setTimeout(() => agir(() => A.tirar(x.id), A.real ? 'Apagado aqui e no Drive.' : 'Referência apagada.'), 180); }
       });
@@ -207,13 +205,8 @@ PR.telas.referencias = {
 
     /* ---------- Colar links: um, vários, com ou sem https, grudados ou em linhas ---------- */
     const campo = $('#link', form), erro = $('#link-erro', form), bt = $('[type=submit]', form);
-    const SITES = { 'instagram.com': 'Instagram', 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube Shorts', 'youtu.be': 'YouTube Shorts' };
-    /* Perfil e stories não servem: tem de ser o link de um vídeo só (a mesma regra está em servidor.py) */
-    const VIDEO = { 'instagram.com': /\/(reels?|p|tv|share)\/[^/]+/, 'tiktok.com': /\/(video|photo|v|t)\/[^/]+|^\/[A-Za-z0-9]{6,}\/?$/, 'youtube.com': /^\/watch$|^\/(shorts|live|embed)\/[^/]+/, 'youtu.be': /^\/[\w-]{11}\/?$/ };
-    const origem = (u) => { try { const h = new URL(u).hostname; const s = Object.keys(SITES).find((k) => h === k || h.endsWith('.' + k)); return s && VIDEO[s].test(new URL(u).pathname) ? SITES[s] : null; } catch (e) { return null; } };
-    const separar = (t) => [...new Set(t.replace(/(https?:\/\/)/gi, ' $1').split(/[\s,;]+/).filter((x) => /\.\w+\//.test(x)).map((x) => (/^https?:/i.test(x) ? x : 'https://' + x)))].map((link) => ({ link, origem: origem(link) }));
     const falhar = (t) => { erro.innerHTML = t ? icone('alerta') + `<span>${esc(t)}</span>` : ''; campo.setAttribute('aria-invalid', !!t); if (t) campo.focus(); };
-    const crescer = () => { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 220) + 'px'; const n = separar(campo.value).filter((l) => l.origem).length; bt.textContent = n > 1 ? `Salvar ${n} vídeos` : 'Salvar'; };
+    const crescer = () => { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 220) + 'px'; const n = PR.separarLinks(campo.value).filter((l) => l.origem).length; bt.textContent = n > 1 ? `Salvar ${n} vídeos` : 'Salvar'; };
     campo.addEventListener('input', () => { falhar(''); crescer(); });
     campo.addEventListener('paste', () => setTimeout(() => { if (campo.value && !/\s$/.test(campo.value)) { campo.value += '\n'; crescer(); } }));
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
@@ -227,7 +220,7 @@ PR.telas.referencias = {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (bt.disabled) return;
-      const todos = separar(campo.value), bons = todos.filter((l) => l.origem), ruins = todos.length - bons.length, pasta = paraOnde();
+      const todos = PR.separarLinks(campo.value), bons = todos.filter((l) => l.origem), ruins = todos.length - bons.length, pasta = paraOnde();
       if (!campo.value.trim()) return falhar('Cole o link de um vídeo para salvar.');
       if (!bons.length) return falhar('Não achei link de vídeo aí. Abra o vídeo no Instagram, TikTok ou YouTube, toque em Compartilhar e em Copiar link. Link de perfil ou de stories não serve.');
       bt.disabled = true;

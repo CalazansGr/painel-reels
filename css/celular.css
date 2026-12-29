@@ -73,3 +73,15 @@
   .jv:has(.cel-carro), .ap:has(.cel-carro) { grid-template-columns: minmax(0, 1fr); }
   .jv-cel .cel-carro, .ap-cel .cel-carro { width: min(330px, 100%); }
 }
+
+/* Vídeo deitado: sem o celular, numa tela larga */
+.cel-deit { width: min(calc(var(--w) * 2), 100%); aspect-ratio: 16 / 9; }
+.cel-deit .cel-corpo { padding: 0; border-radius: var(--r3); background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
+.cel-deit .cel-tela, .cel-deit .cel-toque:focus-visible { border-radius: var(--r3); }
+.cel-deit .cel-bt, .cel-deit .cel-ilha, .cel-deit .cel-app { display: none; }
+.cel-deit .cel-play { width: 64px; height: 64px; font-size: 28px; }
+.jv:has(.cel-deit), .ap:has(.cel-deit) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 34px; }
+@media (max-width: 900px) {
+  .jv:has(.cel-deit), .ap:has(.cel-deit) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .jv-cel .cel-deit, .ap-cel .cel-deit, .in-cel .cel-deit { width: 100%; }
+}

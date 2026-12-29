@@ -26,7 +26,7 @@ FILME({
 
 - `de`: onde a cena começa (palavras da fala ou segundos). `troca`: empurra, sobe, zoom, some, corte.
 - `s.t` = segundos desde o começo da cena; `s.k` = 0 a 1 dentro dela; `s.T` ou `F.T` = tempo do vídeo.
-- `P` neste arquivo é o conjunto de peças; a tela tem 1080 x 1920; o que importa fica entre x 70 e 970, y 230 e 1440.
+- `P` neste arquivo é o conjunto de peças; a tela tem 1080 x 1920; o que importa fica entre x 70 e 970, y 230 e 1440. Para o YouTube (`destino: youtube`) a tela tem 1920 x 1080 e quase tudo pode ser usado: a linha verde do `testar` mostra o limite. Use `F.W`, `F.H` e o painel atual, não números fixos.
 
 ## O modelo de cartões
 

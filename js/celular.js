@@ -29,6 +29,8 @@
       </div>`);
 
     const tela = PR.$('video', raiz), toque = PR.$('.cel-toque', raiz), ilha = PR.$('.cel-ilha', raiz), barra = PR.$('.cel-barra i', raiz);
+    /* quem manda é o próprio vídeo: ela pode ter guardado um em pé para o YouTube */
+    tela.addEventListener('loadedmetadata', () => { if (tela.videoWidth) raiz.classList.toggle('cel-deit', tela.videoWidth > tela.videoHeight); });
     let rep = null, tempoIlha, carro = null, atual = null;
 
     const estadoToque = () => {
@@ -50,6 +52,7 @@
         const tem = !!(v && v.clipe);
         raiz.classList.toggle('com-video', tem);
         toque.hidden = !tem;
+        raiz.classList.toggle('cel-deit', PR.eYoutube(v)); /* deitado não cabe num celular em pé: vira uma tela larga */
         if (!tem) { rep && rep.pausar(); return api; }
         if (!rep) {
           rep = PR.reprodutor(tela, v, { tocar });

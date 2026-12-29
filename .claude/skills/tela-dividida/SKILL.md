@@ -25,7 +25,7 @@ FILME({
 
 ## A emenda é o que a pessoa nota
 
-`corte`: `fumaca` (névoa que se mexe), `reto`, `redondo`, `diagonal`, `rasgado`. Use a da referência (`analise.divisao.emenda`). `topo` é a altura da divisão em pixels: 1920 vezes `divisao.altura`.
+`corte`: `fumaca` (névoa que se mexe), `reto`, `redondo`, `diagonal`, `rasgado`. Use a da referência (`analise.divisao.emenda`). `topo` é a altura da divisão em pixels: 1920 vezes `divisao.altura`. **No YouTube** a divisão fica de pé: a animação à esquerda, a pessoa à direita, e `topo` é a largura da animação (o comum é 1160).
 
 - `fy` (0 a 1): que parte da gravação aparece. Rosto cortado em cima, diminua; muito fundo acima da cabeça, aumente. `fx` move para os lados, `zoom` aproxima.
 - **A legenda fica na emenda, nunca no rosto.** Se o rosto ocupa quase todo o quadro, use `corte: 'reto'` e `topo: 860` a 900: a legenda vai para o painel de cima.

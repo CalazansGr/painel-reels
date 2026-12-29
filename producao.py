@@ -487,8 +487,9 @@ def pedir(d):
                 raise P.Falha("Essa referência não está mais no Drive.", 404)
             if p.get("gravacao"):
                 achar_bruto(p["gravacao"])
+            para = "youtube" if p.get("destino") == "youtube" and not e_carrossel(p) else "reels"
             prontos_.append(novo(n=n, titulo=texto(p.get("titulo"), 80) or texto(p["assunto"], 64), roteiro=bool(p.get("roteiro")) and not p.get("gravacao"), pedido={
-                "assunto": texto(p["assunto"], 600), "jeito": p["jeito"], "ref": p.get("ref") or "", "copiar": [texto(c, 30) for c in (p.get("copiar") or [])[:10]], "escolhi": bool(p.get("escolhi")),
+                "assunto": texto(p["assunto"], 600), "destino": para, "jeito": p["jeito"], "ref": p.get("ref") or "", "copiar": [texto(c, 30) for c in (p.get("copiar") or [])[:10]], "escolhi": bool(p.get("escolhi")),
                 "nota": texto(p.get("nota"), 300), "gravacao": p.get("gravacao") or "", "musica": p.get("musica") is not False, "voz": bool(p.get("voz"))}))
         for x in prontos_:
             gravar(x)
@@ -716,7 +717,7 @@ def pacote(x):
     """Tudo que o Claude precisa para fazer, já com os caminhos dos arquivos."""
     marca, _, estilo = ler_ajustes()
     p = dict(x.get("pedido") or {})
-    fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "marca": marca, "estilo": estilo_do_video(estilo, p), "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
+    fora = {"id": x["id"], "tipo": x["tipo"], "titulo": x["titulo"], "destino": p.get("destino") or "reels", "marca": marca, "estilo": estilo_do_video(estilo, p), "pedido": p, "versao": x["versao"], "tem_voz": [k for k in VOZES if k in chaves()]}
     if x["tipo"] == "video":
         minha = fontes().get(fora["estilo"].get("fonte"))
         if minha:
@@ -820,7 +821,7 @@ def m_andamento(d):
 def m_roteiro(d):
     with P.trava:
         x = meu(d)
-        fala = texto(d.get("fala"), 4000)
+        fala = texto(d.get("fala"), 12000)
         if not fala:
             raise P.Falha("Faltou o texto.")
         x.update(estado="gravar", fala=fala, titulo=texto(d.get("titulo"), 80) or x["titulo"], pct=0, etapa="", pego=0)
@@ -874,10 +875,15 @@ def m_entregar(d):
     elif not arq.is_file() or arq.suffix.lower() != ".mp4":
         raise P.Falha("Não achei o MP4 para entregar.", 404)
     m = None if varios else medir(arq)
-    if m and (m[0] >= m[1] or not 3 <= m[2] <= 180):
-        raise P.Falha(f"O vídeo tem {m[0]}x{m[1]} e {m[2]:.0f} s. Precisa ser vertical e ter de 3 a 180 segundos.")
     with P.trava:
         x = meu(d)
+        yt = (x.get("pedido") or {}).get("destino") == "youtube"
+        if yt and varios:
+            raise P.Falha("Este pedido é um vídeo para o YouTube. Carrossel só existe no Instagram e no TikTok.")
+        if m and (m[0] <= m[1] if yt else m[0] >= m[1]):
+            raise P.Falha(f"O vídeo tem {m[0]}x{m[1]}. " + ("É para o YouTube: precisa ser deitado, 1920x1080." if yt else "É para Instagram e TikTok: precisa ser em pé, 1080x1920."))
+        if m and not 3 <= m[2] <= (600 if yt else 180):
+            raise P.Falha(f"O vídeo tem {m[2]:.0f} s. Precisa ter de 3 a {600 if yt else 180} segundos.")
         titulo = texto(d.get("titulo"), 80) or x["titulo"]
     entrada = P.temporaria(P.raiz(), "entrando")
     try:
@@ -894,7 +900,7 @@ def m_entregar(d):
             renomear(parcial, final)
             P.apagar(P.CASA / "capas" / f"{x['id']}.jpg")
             x.update(estado="aprovar", titulo=titulo, arquivo=final.relative_to(r).as_posix(), tam=tam, versao=x["versao"] + 1, pct=0, etapa="", erro="", pego=0,
-                     fala=texto(d.get("fala"), 4000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), legenda=str(d.get("legenda") or "").strip()[:2200] or x.get("legenda", ""), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
+                     fala=texto(d.get("fala"), 12000) or x.get("fala", ""), obs=texto(d.get("obs"), 300), legenda=str(d.get("legenda") or "").strip()[:2200] or x.get("legenda", ""), minutos=round((time.time() - x.get("comecou", time.time())) / 60, 1))
             if varios or d.get("formato") in JEITOS - {"auto"}:
                 x["formato"] = "carrossel" if varios else d["formato"]
             gravar(x)

@@ -47,6 +47,7 @@
   async function fazerCapas() {
     if (fazendo) return;
     fazendo = true;
+    let fez = false;
     try {
       for (let x; A.real && (x = S().refs.find((r) => !r.capa && !semCapa.has(r.id)));) {
         semCapa.add(x.id);
@@ -54,11 +55,13 @@
         if (!capa) continue;
         const blob = await (await fetch(capa)).blob();
         await api('capa?id=' + x.id, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: blob });
+        fez = true;
         if (!x.dur && dur) await api('ref/dados', { id: x.id, dados: { dur: Math.round(dur) } });
         const agora = S().refs.find((r) => r.id === x.id);
         if (agora) { agora.capa = true; agora.dur = agora.dur || Math.round(dur); PR.locais[agora.clipe].webp = `/api/capa?id=${x.id}`; avisarTela(); }
       }
     } catch (e) { /* sem capa, o cartão mostra o ícone de filme */ } finally { fazendo = false; }
+    if (fez) A.atualizar(); /* com a capa, o servidor sabe se o vídeo é em pé ou deitado */
   }
 
   /* Painel instalado e ainda sem o Drive: guardar de mentira faria a pessoa perder tudo. Simular, só na Demonstração escolhida por ela */
@@ -120,7 +123,7 @@
       if (!A.baixando.includes(t)) continue; /* trocaram a situação da demonstração no meio */
       A.baixando = A.baixando.filter((x) => x !== t);
       const est = S(), m = PR.CHEGADAS[est.refs.length % PR.CHEGADAS.length];
-      est.refs.unshift({ ...m, id: 'r' + t.id, origem: t.origem, link: t.link, gostei: [], pasta: est.pastas.includes(t.pasta) ? t.pasta : '' });
+      est.refs.unshift({ ...m, destino: t.origem === 'YouTube' && !/\/shorts\//.test(t.link) ? 'youtube' : 'reels', id: 'r' + t.id, origem: t.origem, link: t.link, gostei: [], pasta: est.pastas.includes(t.pasta) ? t.pasta : '' });
       mudei();
     }
   }
@@ -177,6 +180,13 @@
     clearTimeout(esperando[x.id]);
     esperando[x.id] = setTimeout(() => api('ref/dados', { id: x.id, dados: { gostei: x.gostei, nota: x.nota, formato: x.formato } }).catch((e) => PR.avisar(e.message, { tipo: 'erro' })), 400);
   };
+  /* Ela disse para onde este serve: vale mais que o formato do vídeo */
+  A.paraOnde = async (id, destino) => {
+    if (A.real) return agir('ref/dados', { id, dados: { destino } });
+    const volta = foto();
+    S().refs.find((x) => x.id === id).destino = destino;
+    return mudei(volta);
+  };
   A.analisar = async (id) => { if (A.real) return agir('ref/analisar', { id }); };
   A.links = async (links, pasta) => {
     A.exigir();
@@ -202,7 +212,7 @@
     if (A.real) return aplicar(await api(`arquivo?nome=${encodeURIComponent(f.name)}&pasta=${encodeURIComponent(pasta)}`, null, { method: 'PUT', headers: { 'X-Painel': '1' }, body: f }));
     const url = URL.createObjectURL(f), lido = await PR.lerVideo(url), clipe = 'meu-' + Date.now() + f.size;
     PR.locais[clipe] = { mp4: url, webp: lido.capa };
-    S().refs.unshift({ id: 'r' + clipe, titulo: f.name.replace(/\.[^.]+$/, '').slice(0, 60), formato: null, clipe, dur: Math.round(lido.dur), fala: '', gostei: [], nota: '', origem: 'Seu computador', pasta });
+    S().refs.unshift({ id: 'r' + clipe, titulo: f.name.replace(/\.[^.]+$/, '').slice(0, 60), formato: null, destino: lido.deitado ? 'youtube' : 'reels', clipe, dur: Math.round(lido.dur), fala: '', gostei: [], nota: '', origem: 'Seu computador', pasta });
     mudei();
   };
 })();

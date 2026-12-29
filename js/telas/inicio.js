@@ -5,8 +5,8 @@ PR.telas.inicio = {
     'use strict';
     const { $$, el, esc, icone } = PR, S = PR.estado, P = PR.producao;
     const da = (e) => S.videos.filter((v) => v.estado === e), n = (q, a, b) => `${q} ${q === 1 ? a : b}`;
-    const ver = da('aprovar'), gravar = da('gravar'), fazendo = da('produzindo').filter((v) => !v.erro && !v.nuvem), nada = !PR.postaSozinho();
-    const postar = nada ? da('agendado').filter(PR.passou).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora)) : [];
+    const ver = da('aprovar'), gravar = da('gravar'), fazendo = da('produzindo').filter((v) => !v.erro && !v.nuvem);
+    const postar = da('agendado').filter((v) => !PR.postaSozinho(v) && PR.passou(v)).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
     const passos = PR.passos(), falta = passos.filter((p) => !p.feito), ligar = PR.soVer() ? null : (!PR.nuvem.ativo && falta.find((p) => p.id === 'drive')) || (S.videos.length ? null : falta[0]);
 
     const vem = da('agendado').filter((v) => !PR.passou(v)).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora))[0];
@@ -19,7 +19,7 @@ PR.telas.inicio = {
     };
     const p = ligar ? { t: POR[ligar.id][0], s: POR[ligar.id][1], b: [ligar.id === 'claude' ? '#/docs?g=guia' : ligar.rota, POR[ligar.id][2]], fita: true, pular: ligar.id === 'voz' ? ['#/criar', 'Seguir sem voz'] : null }
       : ver.length ? { t: `${PR.contar(ver, 'espera', 'esperam')} seu ok`, s: ver.length === 1 ? `“${ver[0].titulo}”` : 'Veja um por um. Aprovou, ele já entra no próximo horário livre.', b: ['#/videos?aprovar=1', 'Ver e aprovar'], v: ver[0] }
-      : postar.length ? { t: `${PR.contar(postar, 'está', 'estão')} na hora de postar`, s: `“${postar[0].titulo}”. Baixe, poste pelo celular e marque aqui.`, b: [`#/videos?abrir=${postar[0].id}`, 'Abrir'], v: postar[0] }
+      : postar.length ? { t: `${PR.contar(postar, 'está', 'estão')} na hora de postar`, s: `“${postar[0].titulo}”. ${PR.eYoutube(postar[0]) ? 'Baixe, suba no seu canal do YouTube' : 'Baixe, poste pelo celular'} e marque aqui.`, b: [`#/videos?abrir=${postar[0].id}`, 'Abrir'], v: postar[0] }
       : gravar.length ? { t: `Falta você gravar ${n(gravar.length, 'vídeo', 'vídeos')}`, s: `O texto de “${gravar[0].titulo}” está pronto.`, b: [`#/videos?abrir=${gravar[0].id}`, 'Ver o texto'] }
       : PR.soVer() ? (vem ? { t: 'Tudo em dia', s: `O próximo sai ${PR.quando(vem)}: “${vem.titulo}”.`, b: ['#/videos', 'Ver a agenda'], pular: ['#/instagram', 'Ver os resultados'], v: vem } : { t: 'Nada agendado', s: 'Quando um post ficar pronto, ele aparece aqui para você aprovar.', b: ['#/instagram', 'Ver os resultados'], pular: ['#/videos', 'Ver a agenda'] })
       : !S.refs.length ? { t: 'Guarde o primeiro post que você gostou', s: 'O link de um vídeo ou as imagens de um carrossel. O Claude faz um parecido, com o seu assunto.', b: ['#/referencias', 'Guardar referência'], pular: ['#/criar', 'Começar sem referência'] }

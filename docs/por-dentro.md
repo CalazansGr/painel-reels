@@ -34,6 +34,7 @@ Fora da demonstração nada é inventado: o que não existe não aparece.
 | `instagram.py` | Responde comentário e direct sem a nuvem, com as travas de ritmo |
 | `js/nucleo.js`, `js/app.js` | Base das telas, menu e rotas |
 | `js/acervo.js` | Referências, nos modos real e demonstração |
+| `js/referencia.js` | O que Referências e Criar dividem: ler links colados e mostrar a análise |
 | `js/producao.js` | Pedidos e agenda, nos modos real, nuvem e demonstração |
 | `js/nuvem.js` | Fala direto com o Supabase, com o login da pessoa |
 | `js/dados.js` | Exemplos da demonstração |

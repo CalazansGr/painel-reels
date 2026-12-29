@@ -69,7 +69,7 @@
   }
 
   /* ---------- Legenda do post: só existe quando a nuvem publica ---------- */
-  const LEGENDA = (v) => (PR.nuvem.ativo ? `<div class="campo jv-leg"><label for="lg-t">Legenda do post</label><textarea class="entrada" id="lg-t" rows="5" maxlength="2200" placeholder="O texto que sai embaixo do post">${esc(v.legenda || '')}</textarea></div>` : '');
+  const LEGENDA = (v) => (PR.nuvem.ativo && !PR.eYoutube(v) ? `<div class="campo jv-leg"><label for="lg-t">Legenda do post</label><textarea class="entrada" id="lg-t" rows="5" maxlength="2200" placeholder="O texto que sai embaixo do post">${esc(v.legenda || '')}</textarea></div>` : '');
   const lerLegenda = (d) => { const t = $('#lg-t', d); return t ? { legenda: t.value.trim() } : {}; };
 
   /* ---------- Dia e hora ---------- */
@@ -106,8 +106,8 @@
       }
       cel.definir(x);
       vaga = vaga && !S().videos.some((y) => y.id !== x.id && y.dia === vaga.dia && y.hora === vaga.hora) ? vaga : PR.vagasLivres(1)[0];
-      lado.innerHTML = `${total > 1 ? `<p class="ap-n nums">${i + 1} de ${total}</p>` : ''}<h2>${esc(x.titulo)}</h2><p class="apoio">${esc(PR.nomeJeito(x.formato))}</p>${x.obs ? `<p class="ap-obs">${esc(x.obs)}</p>` : ''}
-        <p class="ap-hora">${icone('calendario')}<span>Sai <b class="nums">${PR.dataCurta(vaga.dia)}, ${vaga.hora}</b></span><button type="button" class="elo" data-a="hora">Outro horário</button></p><div class="ap-troca" hidden></div>${LEGENDA(x)}
+      lado.innerHTML = `${total > 1 ? `<p class="ap-n nums">${i + 1} de ${total}</p>` : ''}<h2>${esc(x.titulo)}</h2><p class="apoio">${esc(PR.nomeJeito(x.formato))}${PR.eYoutube(x) ? ', para o YouTube' : ''}</p>${x.obs ? `<p class="ap-obs">${esc(x.obs)}</p>` : ''}
+        <p class="ap-hora">${icone('calendario')}<span>${PR.eYoutube(x) ? 'Você posta' : 'Sai'} <b class="nums">${PR.dataCurta(vaga.dia)}, ${vaga.hora}</b></span><button type="button" class="elo" data-a="hora">Outro horário</button></p><div class="ap-troca" hidden></div>${LEGENDA(x)}
         <div class="ap-bts"><button type="button" class="bt bt-vai" data-a="ok">${icone('check')}Aprovar</button><button type="button" class="bt" data-a="mudar">Mudanças</button><button type="button" class="bt bt-nu bt-perigo" data-a="fora">Descartar</button></div>
         ${matchMedia('(pointer: fine)').matches ? `<p class="dica ap-t">No teclado: <kbd>Enter</kbd> aprova, <kbd>M</kbd> mudanças, <kbd>→</kbd> pula</p>` : ''}`;
       $('[data-a=ok]', lado).focus({ preventScroll: true });
@@ -129,7 +129,7 @@
       ligarMudar(lado, { volta: pintar, feito: (t) => decidir((x) => pedirMudanca(x, t), mudancaFeita) });
     }
     const ACAO = {
-      ok: () => { const h = $('.ap-troca', lado); if (h && !h.hidden) { const q = lerHora(d, v()); if (!q) return; vaga = q; } const { dia, hora } = vaga, leg = lerLegenda(lado); if (leg.legenda === '') { PR.avisar('Escreva a legenda antes de aprovar.', { tipo: 'erro' }); return $('#lg-t', lado).focus(); } decidir((x) => P.aprovar([{ id: x.id, dia, hora, ...leg }]), (x) => `“${x.titulo}” sai ${PR.dataCurta(dia)}, ${hora}.`, true); },
+      ok: () => { const h = $('.ap-troca', lado); if (h && !h.hidden) { const q = lerHora(d, v()); if (!q) return; vaga = q; } const { dia, hora } = vaga, leg = lerLegenda(lado); if (leg.legenda === '') { PR.avisar('Escreva a legenda antes de aprovar.', { tipo: 'erro' }); return $('#lg-t', lado).focus(); } decidir((x) => P.aprovar([{ id: x.id, dia, hora, ...leg }]), (x) => `“${x.titulo}” ${PR.eYoutube(x) ? 'está na agenda:' : 'sai'} ${PR.dataCurta(dia)}, ${hora}.`, true); },
       mudar, fora: () => decidir((x) => P.descartar(x.id), (x) => `“${x.titulo}” descartado.`),
       hora: () => { const h = $('.ap-troca', lado); h.innerHTML = HORA(v(), vaga.dia, vaga.hora); h.hidden = false; $('.ap-hora', lado).hidden = true; $('#sh-h', h).focus(); },
       fechar: () => d.fechar()
@@ -149,7 +149,7 @@
   function abrir(v) {
     if (!v) return;
     if (v.estado === 'aprovar') return aprovarUmPorUm(v.id);
-    const nada = !PR.postaSozinho(), passou = v.dia && PR.passou(v);
+    const yt = PR.eYoutube(v), nada = !PR.postaSozinho(v), passou = v.dia && PR.passou(v);
     let meio = '', acoes = '';
     if (v.estado === 'produzindo') {
       meio = v.erro ? `<p class="msg-erro">${icone('alerta')}<span>${esc(v.erro)}</span></p>` : `<div class="jv-prod"><strong>${!v.pct ? 'Na fila' : 'O Claude está fazendo'}</strong>${PR.barraPct(v)}</div>`;
@@ -157,12 +157,12 @@
       acoes = `${v.erro ? `<button class="bt bt-vai" data-a="denovo">${icone('girar')}Tentar de novo</button><button class="bt" data-a="mudar">Mudar o pedido</button>` : ''}<button class="bt bt-nu bt-perigo" data-a="fora">Cancelar pedido</button>`;
     }
     if (v.estado === 'gravar') {
-      meio = `<div class="jv-fala"><p>${esc(v.fala)}</p><button class="bt bt-mini" data-a="copiar">${icone('copiar')}Copiar o texto</button></div><p class="dica">Leia do seu jeito, na vertical e com o rosto na metade de baixo.</p>${S().brutos.length ? `<div class="campo"><label for="jv-b">Já está no painel?</label><select class="entrada" id="jv-b"><option value="">Escolher gravação</option>${S().brutos.map((b) => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join('')}</select></div>` : ''}`;
+      meio = `<div class="jv-fala"><p>${esc(v.fala)}</p><button class="bt bt-mini" data-a="copiar">${icone('copiar')}Copiar o texto</button></div><p class="dica">Leia do seu jeito, ${yt ? 'com o celular deitado e o rosto no meio' : 'na vertical e com o rosto na metade de baixo'}.</p>${S().brutos.length ? `<div class="campo"><label for="jv-b">Já está no painel?</label><select class="entrada" id="jv-b"><option value="">Escolher gravação</option>${S().brutos.map((b) => `<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join('')}</select></div>` : ''}`;
       acoes = `<label class="bt bt-vai rf-arq"><input type="file" accept="video/*,.mkv" class="so-leitor" id="jv-arq">${icone('adicionar')}Mandar gravação</label><button class="bt" data-a="mudar">Mudar o texto</button><button class="bt bt-nu bt-perigo jv-exc" data-a="fora">Descartar</button>`;
     }
     if (v.estado === 'agendado') {
-      meio = `${passou && nada ? '<p class="ap-obs">Está na hora de postar. Baixe, poste pelo celular e marque aqui.</p>' : ''}${HORA(v, v.dia, v.hora)}`;
-      acoes = `${passou && nada ? `<button class="bt bt-vai" data-a="postei">${icone('check')}Já postei</button>` : '<button class="bt bt-vai" data-a="hora">Salvar horário</button>'}<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudanças</button>${passou && nada ? '<button class="bt" data-a="hora">Salvar horário</button>' : nada ? '<button class="bt bt-nu" data-a="postei">Já postei</button>' : ''}<button class="bt bt-nu" data-a="tirar">Tirar da agenda</button>`;
+      meio = `${passou && nada ? '<p class="ap-obs">Está na hora de postar. ' + (yt ? 'Baixe, suba no seu canal do YouTube' : 'Baixe, poste pelo celular') + ' e marque aqui.</p>' : ''}${HORA(v, v.dia, v.hora)}`;
+      acoes = `${passou && nada ? `<button class="bt bt-vai" data-a="postei">${icone('check')}Já postei</button>` : '<button class="bt bt-vai" data-a="hora">Salvar horário</button>'}<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>${yt && v.legenda ? `<button class="bt" data-a="descricao">${icone('copiar')}Copiar título e descrição</button>` : ''}<button class="bt" data-a="mudar">Mudanças</button>${passou && nada ? '<button class="bt" data-a="hora">Salvar horário</button>' : nada ? '<button class="bt bt-nu" data-a="postei">Já postei</button>' : ''}<button class="bt bt-nu" data-a="tirar">Tirar da agenda</button>`;
       if (v.nuvem) {
         meio = v.saindo ? '<p class="apoio">Está sendo publicado agora.</p>' : HORA(v, v.dia, v.hora) + LEGENDA(v);
         acoes = v.saindo ? '' : `<button class="bt bt-vai" data-a="hora">Salvar</button><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudanças</button><button class="bt" data-a="tirar">Tirar da agenda</button><button class="bt bt-nu bt-perigo" data-a="fora">Descartar</button>`;
@@ -173,7 +173,7 @@
       acoes = `${PR.soVer() ? '' : `<a class="bt bt-vai" href="#/criar?de=${v.id}">${icone('criar')}Fazer outro parecido</a>`}${v.nuvem ? `${v.link ? `<a class="bt" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">${icone('instagram')}Ver no Instagram</a>` : ''}${['pending', 'publishing', 'draft_sent'].includes(v.tiktok) ? `<button class="bt" data-a="tiktok">${icone('copiar')}Copiar legenda do TikTok</button>` : ''}` : `<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`}`;
       if (v.tiktok) meio += `<p class="dica">TikTok: ${{ pending: 'na fila', publishing: 'enviando', published: 'publicado', draft_sent: 'rascunho no aplicativo, falta você publicar', failed: 'falhou' }[v.tiktok]}${v.tiktokErro ? `. ${esc(v.tiktokErro)}` : ''}</p>`;
     }
-    const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(v.titulo)}</h2><p class="apoio">${[PR.nomeEstado(v.estado), v.dia ? PR.quando(v) : PR.nomeJeito(v.formato)].map(esc).join(', ')}</p><div class="jv-meio">${meio}<div class="bts jv-acoes">${acoes}</div></div></div></div>`,
+    const d = PR.janela(`<div class="jv"><div class="jv-cel"></div><div class="jv-info"><h2>${esc(v.titulo)}</h2><p class="apoio">${[PR.nomeEstado(v.estado), v.dia ? PR.quando(v) : PR.nomeJeito(v.formato), yt ? 'YouTube' : ''].filter(Boolean).map(esc).join(', ')}</p><div class="jv-meio">${meio}<div class="bts jv-acoes">${acoes}</div></div></div></div>`,
       { rotulo: v.titulo, classe: 'janela-larga', aoFechar: () => { if (vivo && atrasado) { atrasado = false; redesenhar(); } } });
     $('.jv-cel', d).append(PR.celular({ video: v.estado === 'produzindo' || v.estado === 'gravar' ? null : v, vazio: v.nuvem && v.estado === 'publicado' ? 'Este já está no Instagram' : v.estado === 'gravar' ? 'Falta a sua gravação' : 'Aparece aqui quando ficar pronto', largura: 252 }).el);
     const soltarArquivo = () => $$('video', d).forEach((x) => { x.pause(); x.removeAttribute('src'); x.load(); });
@@ -183,6 +183,7 @@
       const a = b.dataset.a;
       if (a === 'baixar') return PR.baixarVideo(b, v);
       if (a === 'copiar') { try { await navigator.clipboard.writeText(v.fala); PR.avisar('Texto copiado.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
+      if (a === 'descricao') { try { await navigator.clipboard.writeText(`${v.titulo}\n\n${v.legenda}`); PR.avisar('Título e descrição copiados.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
       if (a === 'tiktok') { try { await navigator.clipboard.writeText(v.legendaTikTok); PR.avisar('Legenda copiada.'); } catch (x) { PR.avisar('O navegador não deixou copiar.', { tipo: 'erro' }); } return; }
       if (a === 'hora') { const q = lerHora(d, v), leg = lerLegenda(d); if (q) { soltarArquivo(); d.fechar(); setTimeout(() => agendar(v, q.dia, q.hora, leg), 180); } return; }
       if (a === 'mudar') { const m = $('.jv-meio', d), antes = m.innerHTML; m.innerHTML = htmlMudar(v); return ligarMudar(m, { volta: () => { m.innerHTML = antes; }, feito: (t) => sair(() => pedirMudanca(v, t), mudancaFeita(v)) }); }
@@ -218,9 +219,9 @@
   /* ---------- Agenda: cada coluna é um dia. Acima de 6 por dia os cartões afinam; acima de 16, agrupam por hora ---------- */
   function agenda(raiz) {
     const hoje = PR.dia(), hs = PR.horarios(), n = S().ritmo.n, junto = n > 16, dias = Array.from({ length: 7 }, (_, i) => PR.dia(semana * 7 + i));
-    const f = (x, o) => PR.data(x).toLocaleDateString('pt-BR', o).replace('.', ''), nada = !PR.postaSozinho();
-    const tarde = (v) => nada && v.estado === 'agendado' && PR.passou(v);
-    const card = (v) => `<li><button type="button" class="ag-c ${tarde(v) ? 'na-hora' : v.estado === 'publicado' ? 'foi' : ''}" data-v="${v.id}" ${v.estado === 'publicado' || v.saindo ? '' : 'data-leva'} data-anima><span data-mini="${v.id}"></span><span><b class="nums">${v.hora}</b><strong>${esc(v.titulo)}</strong>${v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : tarde(v) ? '<small>Hora de postar</small>' : ''}</span></button></li>`;
+    const f = (x, o) => PR.data(x).toLocaleDateString('pt-BR', o).replace('.', '');
+    const tarde = (v) => !PR.postaSozinho(v) && v.estado === 'agendado' && PR.passou(v);
+    const card = (v) => `<li><button type="button" class="ag-c ${tarde(v) ? 'na-hora' : v.estado === 'publicado' ? 'foi' : ''}" data-v="${v.id}" ${v.estado === 'publicado' || v.saindo ? '' : 'data-leva'} data-anima><span data-mini="${v.id}"></span><span><b class="nums">${v.hora}</b><strong>${esc(v.titulo)}</strong>${v.estado === 'publicado' ? `<small>${icone('check')}Postado</small>` : tarde(v) ? '<small>Hora de postar</small>' : PR.eYoutube(v) ? '<small>YouTube</small>' : ''}</span></button></li>`;
     const livre = (d, h) => `<li><button type="button" class="ag-livre nums" data-livre="${d}|${h}" aria-label="Horário livre: ${PR.dataCurta(d)}, ${h}"><span>${h}</span>${icone('adicionar')}</button></li>`;
     const doDia = (d) => { const vs = S().videos.filter((v) => v.dia === d); return { vs, horas: [...new Set([...hs, ...vs.map((v) => v.hora)])].sort() }; };
     const bloco = (d, h2, vs, vagas) => { const postados = vs.filter((v) => v.estado === 'publicado').length, t = vs.filter(tarde).length; return `<li><button type="button" class="ag-h ${vs.length ? '' : 'vaga'} ${t ? 'na-hora' : ''}" data-hora="${d}|${h2}" data-anima><b class="nums">${+h2}h</b><span class="ag-pilha">${vs.slice(0, 3).map((v) => `<span data-mini="${v.id}"></span>`).join('')}</span><small class="nums">${t ? um(t, 'para postar', 'para postar') : postados && postados === vs.length ? `${postados}${icone('check')}` : vs.length ? `${vs.length} de ${vs.length + vagas}` : um(vagas, 'livre', 'livres')}</small></button></li>`; };

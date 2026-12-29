@@ -81,7 +81,7 @@
 
   function semConta(r) {
     const S = PR.estado, caiu = S.conexoes.instagram === 'erro';
-    const l = S.videos.filter((v) => v.estado === 'agendado').sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
+    const l = S.videos.filter((v) => v.estado === 'agendado' && !PR.eYoutube(v)).sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
     r.append(el(`<div class="cartao ig-ligar"><div><h2>${caiu ? 'O Instagram desconectou' : 'Dá para usar tudo sem conectar'}</h2><p class="apoio">${caiu ? 'Entre de novo para voltar a postar sozinho. Enquanto isso, baixe e poste por aqui.' : 'Você aprova, o vídeo vai para a pasta Vídeos prontos, e você posta pelo celular. Se um dia conectar, o painel posta sozinho e mostra métricas e comentários.'}</p></div><a class="bt ${caiu ? 'bt-vai' : ''}" href="#/conexoes?abrir=instagram">${icone('instagram')}${caiu ? 'Reconectar' : 'Conectar o Instagram'}</a></div>`));
     r.append(el(`<ol class="ig-passos">${[['check', 'Você aprova', 'Em Meus vídeos'], ['pasta', 'Vai para o Drive', 'Pasta Vídeos prontos'], ['celular', 'Baixe no celular', 'Pelo app do Drive'], ['instagram', 'Poste', 'Na hora que quiser']].map(([i, a, b]) => `<li>${icone(i)}<strong>${a}</strong><small>${b}</small></li>`).join('')}</ol>`));
     r.append(el(`<div class="linha-t"><h2>Prontos para postar</h2><span class="dica">${l.length} ${l.length === 1 ? 'vídeo' : 'vídeos'}</span></div>`));

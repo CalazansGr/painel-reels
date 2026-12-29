@@ -44,7 +44,7 @@
 
   /* Duração e uma capa tirada do próprio arquivo. Se o navegador não souber abrir, volta vazio. */
   PR.lerVideo = (url) => new Promise((ok) => {
-    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', ...(/^https?:/.test(url) ? { crossOrigin: 'anonymous' } : {}) }), fim = (x) => { clearTimeout(limite); v.removeAttribute('src'); v.load(); ok(x); };
+    const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', ...(/^https?:/.test(url) ? { crossOrigin: 'anonymous' } : {}) }), fim = (x) => { x.deitado = v.videoWidth > v.videoHeight; clearTimeout(limite); v.removeAttribute('src'); v.load(); ok(x); };
     const limite = setTimeout(() => fim({ dur: 0, capa: '' }), 8000);
     v.addEventListener('error', () => v.src && fim({ dur: 0, capa: '' }));
     v.addEventListener('loadeddata', () => { v.currentTime = Math.min(1, (v.duration || 2) / 2); }, { once: true });

@@ -23,8 +23,9 @@ O que importa em cada campo:
 
 - `tipo`: `video`, `assuntos`, `mensagens` (respostas automáticas do Instagram: skill `mensagens`) ou `referencia` (ela guardou um vídeo e quer que você entenda: skill `analisar-referencia`).
 - `fazer`: `video`, `carrossel` (skill `carrossel`, que tem a rotina própria), ou `roteiro` (a pessoa vai gravar: ela só quer o texto).
+- `destino`: para onde vai o vídeo. `reels` (Instagram e TikTok): em pé, 1080x1920, até 3 minutos. `youtube`: **deitado, 1920x1080**, até 10 minutos. O motor já lê isso do pedido e muda o tamanho sozinho; o painel recusa o vídeo no formato errado. Veja "Para o YouTube".
 - `pedido.assunto`: o que ela quer dizer. Pode ser um tema, uma ideia solta ou uma notícia colada.
-- `pedido.jeito`: o formato. `pedido.copiar` e `pedido.nota`: o que ela gostou na referência. **É isso que tem de aparecer no resultado.**
+- `pedido.jeito`: o formato. `pedido.copiar` e `pedido.nota`: o que ela gostou na referência. **É isso que tem de aparecer no resultado.** `Abertura` é o gancho; `Visual` inclui a animação. `Assunto` quer dizer o mesmo tema da referência: conte de novo com fala, exemplo e imagens suas, sem repetir frase dela, e confira os fatos. Se vier "Versão 2 de 3", mude o gancho e o exemplo de uma para outra.
 - `referencia`: o vídeo ou o carrossel que ela quer parecido (`formato: carrossel` é uma pasta de imagens). Pediram vídeo e a referência é um carrossel? Cada slide vira uma cena. Se `analise` estiver vazia, faça antes a skill `analisar-referencia`. `pasta_fala_de` diz de que assunto aquela pasta trata.
 - `gravacao`: o vídeo da pessoa falando.
 - `mudar`: ela já viu e pediu mudança. A última da lista é a que vale agora; as antigas continuam valendo.
@@ -49,6 +50,14 @@ Trabalhe em `pasta_de_trabalho` (chamada de `P` aqui). Avise o andamento em cada
 Título: até 60 letras, como a pessoa falaria do vídeo ("Por que a laje não cai"). `--obs` só quando ela precisa saber algo em uma frase ("Troquei o valor porque não achei a fonte").
 
 Se aparecer **CANCELADO**, pare na hora e pegue o próximo.
+
+### Para o YouTube
+
+- **Duração:** a da referência. Sem referência, de 1 a 3 minutos. A duração de `estilo` vale para os vídeos em pé.
+- **Tela larga:** use os lados. Texto de um lado e imagem do outro, em vez de tudo empilhado no meio.
+- **Gravação dela:** o melhor é com o celular deitado. Se veio em pé, use tela dividida, que mostra a pessoa de um lado. Não use a gravação em pé na tela cheia.
+- **Referência em pé e pedido deitado** (ou o contrário): copie o ritmo, a abertura e o visual, e arrume tudo de novo para o outro formato. Nunca estique nem corte a referência.
+- **`legenda.txt` vira a descrição:** a primeira linha diz o que a pessoa ganha vendo, depois um resumo. Ela mesma sobe o vídeo no canal.
 
 ### Igual à referência
 

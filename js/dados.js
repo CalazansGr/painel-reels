@@ -15,6 +15,13 @@
     ['carrossel', 'Carrossel', 'De 2 a 10 slides para passar com o dedo', 'camada', 'carrossel', false]
   ];
   PR.jeito = (id) => PR.JEITOS.find((j) => j[0] === id);
+  /* Para onde vai o vídeo. O do YouTube é deitado; o do Instagram e do TikTok é em pé, e carrossel só existe lá */
+  PR.DESTINOS = [['reels', 'Instagram e TikTok', 'Vídeo em pé', 'celular'], ['youtube', 'YouTube', 'Vídeo deitado', 'tela']];
+  PR.eYoutube = (x) => !!x && !PR.eCarrossel(x) && (x.destino || (x.pedido || {}).destino) === 'youtube';
+  PR.destinoDe = (x) => (PR.eYoutube(x) ? 'youtube' : 'reels');
+  PR.nomeDestino = (d) => PR.DESTINOS.find((y) => y[0] === d)[1];
+  /* O exemplo de cada estilo, no formato de onde ele vai sair */
+  PR.exemplo = (j, d) => (d === 'youtube' && j !== 'carrossel' ? 'yt-' + j : PR.jeito(j)[4]);
   PR.nomeJeito = (id) => ({ reel: 'Reel', carousel: 'Carrossel', news: 'Notícia' })[id] || (PR.jeito(id) || [0, 'Vídeo'])[1];
   PR.eCarrossel = (x) => !!x && ['carrossel', 'carousel'].includes(x.formato);
   /* A palavra certa para uma lista: vídeo, carrossel ou, misturado, post */
@@ -27,6 +34,8 @@
   PR.COPIAR = ['Texto', 'Jeito de explicar', 'Abertura', 'Ritmo', 'Visual', 'Transição', 'Legenda', 'Música'];
   PR.COPIAR_PADRAO = ['Jeito de explicar', 'Abertura', 'Ritmo', 'Visual', 'Transição', 'Legenda']; /* a pessoa quer igual à referência */
   PR.COPIAR_CARROSSEL = ['Capa', 'Jeito de explicar', 'Visual', 'Letras', 'Cores', 'Quantidade de slides'];
+  /* Nome na tela. O valor guardado não muda: as fichas antigas e o producao.py usam ele */
+  PR.nomeCopiar = (c) => ({ Abertura: 'Gancho', Visual: 'Animação e visual' })[c] || c;
   PR.copiarDe = (x) => (PR.eCarrossel(x) ? PR.COPIAR_CARROSSEL : PR.COPIAR);
   PR.padraoDe = (x) => (PR.eCarrossel(x) ? ['Jeito de explicar', 'Visual', 'Letras', 'Quantidade de slides'] : PR.COPIAR_PADRAO);
   PR.MUDANCAS_CARROSSEL = ['Outra capa', 'Menos texto', 'Menos slides', 'Mais slides', 'Mais igual à referência', 'Outro visual', 'Tudo parado'];
@@ -46,7 +55,8 @@
   };
   PR.ROTULO_CONEXAO = { ok: 'Conectado', falta: 'Falta conectar', erro: 'Deu erro' };
   /* Quem posta sozinho é a nuvem. Sem ela, o painel instalado organiza os horários e a pessoa posta */
-  PR.postaSozinho = () => PR.nuvem.ativo || (!PR.acervo.real && PR.estado.conexoes.instagram === 'ok');
+  /* O do YouTube nunca sai sozinho: a pessoa baixa e sobe no canal dela */
+  PR.postaSozinho = (v) => !PR.eYoutube(v) && (PR.nuvem.ativo || (!PR.acervo.real && PR.estado.conexoes.instagram === 'ok'));
   PR.temVoz = () => ['eleven', 'vibi'].some((k) => PR.estado.conexoes[k] === 'ok');
 
   /* ---------- Datas ---------- */
@@ -131,7 +141,9 @@
         ref('r2', 'Concreto não seca, endurece', '2d', 'obra-laje', 19, 'Obra', ['Ritmo', 'Legenda']),
         ref('r3', 'Chefe, a laje vai cair!', '3d', 'obra-ferragem', 15, 'Obra', ['Abertura', 'Visual']),
         ref('r4', 'Desenho simples, cor forte', '2d', 'bombar', 29, 'Obra', ['Visual']),
-        ref('r5', 'Três erros antes do primeiro tijolo', 'carrossel', 'carrossel', 0, 'Obra', ['Capa', 'Visual'])
+        ref('r5', 'Três erros antes do primeiro tijolo', 'carrossel', 'carrossel', 0, 'Obra', ['Capa', 'Visual']),
+        { ...ref('y1', 'Quanto a assinatura custa por ano', '2d', 'yt-2d', 11, 'Obra', ['Ritmo', 'Visual']), destino: 'youtube', origem: 'YouTube' },
+        { ...ref('y2', 'Tênis branco amarelou?', 'dividida', 'yt-dividida', 9, 'Eu falando', ['Transição']), destino: 'youtube', origem: 'YouTube' }
       ],
       brutos: [['Falando na obra', 'obra-bruto1', 9], ['Explicando a parede', 'obra-bruto2', 10]],
       feitos: [['Por que a laje não cai', 'dividida', 'obra-dividida'], ['O erro que racha a casa', '2d', 'obra-fundacao'], ['Sua obra ficou cara antes do primeiro tijolo', 'carrossel', 'carrossel'], ['Chefe, a laje vai cair!', '3d', 'obra-ferragem'], ['Quanto tempo o concreto precisa', '2d', 'obra-laje']],
@@ -154,7 +166,8 @@
       refs: [
         ref('r1', 'O laser visto de perto', 'dividida', 'pele-laser', 12, 'Tratamentos', ['Visual', 'Ritmo'], 'A pele em corte, com a luz descendo'),
         ref('r2', 'Rotina em três passos', '2d', 'pele-pincel', 17, 'Dúvidas', ['Jeito de explicar', 'Legenda']),
-        ref('r3', 'Claro e direto', '2d', 'fone', 11, 'Dúvidas', ['Visual', 'Abertura'])
+        ref('r3', 'Claro e direto', '2d', 'fone', 11, 'Dúvidas', ['Visual', 'Abertura']),
+        { ...ref('y1', 'Tênis branco amarelou?', 'dividida', 'yt-dividida', 9, 'Dúvidas', ['Jeito de explicar']), destino: 'youtube', origem: 'YouTube' }
       ],
       brutos: [['Falando da rotina', 'pele-bruto', 9]],
       feitos: [['Laser dói? A verdade em 20 segundos', '2d', 'pele-anim'], ['O laser visto de perto', 'dividida', 'pele-laser'], ['Rotina de noite em três passos', '2d', 'pele-pincel']],
@@ -176,7 +189,8 @@
       pastas: ['Notícias', 'Explicação'], sobre: { 'Notícias': 'notícias que mexem com o direito do consumidor', 'Explicação': 'direitos que pouca gente conhece' },
       refs: [
         ref('r1', 'Comentando a manchete do dia', 'noticia', 'adv-noticia', 10, 'Notícias', ['Abertura', 'Visual', 'Ritmo'], 'A manchete parada em cima, com o trecho marcado'),
-        ref('r2', 'Balança e uma frase forte', '2d', 'adv-balanca', 20, 'Explicação', ['Abertura', 'Texto'])
+        ref('r2', 'Balança e uma frase forte', '2d', 'adv-balanca', 20, 'Explicação', ['Abertura', 'Texto']),
+        { ...ref('y1', 'Os três primeiros segundos', 'noticia', 'yt-noticia', 9, 'Notícias', ['Visual']), destino: 'youtube', origem: 'YouTube' }
       ],
       brutos: [['Comentário gravado no escritório', 'adv-bruto', 9]],
       feitos: [['Comprou pela internet e se arrependeu?', 'noticia', 'adv-noticia'], ['Produto com defeito: qual é o prazo', '2d', 'adv-balanca']],
@@ -203,7 +217,9 @@
         ref('r3', 'Três mapas, um apresentador', '3d', 'mapas', 45, '3D', ['Abertura', 'Ritmo'], '', 'Três mapas para programar: um muito bom e um surreal.'),
         ref('r4', 'Reunião que vira equipe', '3d', 'equipe', 54, '3D', ['Texto', 'Visual'], '', 'Eu preciso de mil reais até sexta.'),
         ref('r5', 'Neon no escuro', '2d', 'wifi', 42, 'Ganchos', ['Abertura'], '', 'O Claude deixou o meu Wi-Fi mais rápido.'),
-        ref('r6', 'Lista rápida com números na tela', '2d', 'youtube', 60, 'Ganchos', ['Ritmo', 'Legenda'], '', 'Está todo mundo usando IA para automatizar o canal.')
+        ref('r6', 'Lista rápida com números na tela', '2d', 'youtube', 60, 'Ganchos', ['Ritmo', 'Legenda'], '', 'Está todo mundo usando IA para automatizar o canal.'),
+        { ...ref('y1', 'Quanto a assinatura custa por ano', '2d', 'yt-2d', 11, 'Ganchos', ['Ritmo', 'Visual']), destino: 'youtube', origem: 'YouTube' },
+        { ...ref('y2', 'O primeiro vídeo parece difícil', '3d', 'yt-3d', 9, '3D', ['Visual']), destino: 'youtube', origem: 'YouTube' }
       ],
       brutos: [],
       feitos: [['O fim da ligação fria', '2d', 'fone'], ['Gênia por acaso', '3d', 'genia'], ['O aluguel vence amanhã', '3d', 'aluguel'], ['O GitHub virou mapa', '2d', 'mapa'], ['PDF deixa a IA mais lenta', '2d', 'pdf'], ['18 leis para o seu site', '3d', 'leis'], ['Wi-Fi mais rápido com IA', '2d', 'wifi'], ['Esquece o Jarvis', '2d', 'ultron'], ['O que vai bombar neste mês', '2d', 'bombar'], ['A IA que olha o concorrente', '2d', 'concorrente'], ['Três mapas para o projeto', '3d', 'mapas'], ['IA no seu canal', '2d', 'youtube']],

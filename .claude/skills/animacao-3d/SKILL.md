@@ -33,7 +33,7 @@ const predio = m.por(m.predio(5), [0, 0, -5], 0.5);
 
 Falta um objeto? Monte com formas simples: `const { mat, caixa, bola, cilindro, em } = PALCO, g = new m.T3.Group(); g.add(em(caixa(1, 1, 1, 0.1, mat('#F28C1E')), 0, 0.5, 0)); const cx = m.por(g, [0, 0, 0]);`. Mova com `cx.raiz.position`, `.rotation`, `.scale`. Escala zero não existe: use no mínimo 0.001.
 
-Medidas: a pessoa tem 3 de altura, o rosto fica em y 2,4. Câmera: `colado` (3,1, um rosto), `medio` (5,6), `inteiro` (9), `aberto` (14), ou um número. Duas pessoas lado a lado pedem 8 ou mais. A tela é em pé: ponha as coisas perto do centro e empilhe para cima, não para os lados.
+Medidas: a pessoa tem 3 de altura, o rosto fica em y 2,4. Câmera: `colado` (3,1, um rosto), `medio` (5,6), `inteiro` (9), `aberto` (14), ou um número. Duas pessoas lado a lado pedem 8 ou mais. Com a tela em pé, ponha as coisas perto do centro e empilhe para cima, não para os lados. Deitada (YouTube), faça o contrário: espalhe para os lados, com a pessoa fora do centro e o cenário no resto.
 
 ## O que funciona em 3D
 

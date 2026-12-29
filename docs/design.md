@@ -6,8 +6,8 @@ O painel é para quem nunca usou editor de vídeo. Cada tela tem uma ação prin
 
 | Lei | Onde |
 |---|---|
-| Jakob | Miniatura vertical, celular com a interface de Reels, linha do tempo como a dos editores de vídeo (`js/edicao.js`, `js/celular.js`) |
-| Hick | Um botão laranja por tela; Criar vídeo tem um caminho só: parecido com qual, sobre o quê, pronto (`js/telas/criar.js`) |
+| Jakob | Miniatura no formato do vídeo (em pé ou deitada), celular com a interface de Reels, tela larga para o YouTube, linha do tempo como a dos editores de vídeo (`js/edicao.js`, `js/celular.js`) |
+| Hick | Um botão laranja por tela; Criar começa com duas escolhas (de uma referência ou do zero) e para onde vai o vídeo, e cada parte só aparece quando a anterior tem resposta (`js/telas/criar.js`) |
 | Fitts | Botões de 40 a 50 px, barra de baixo no celular, lista inteira do dia aceita o vídeo arrastado (`css/base.css`, `js/arrastar.js`) |
 | Miller | Quatro itens no menu; acima de 8 vídeos por dia a agenda agrupa por hora (`js/app.js`, `js/telas/videos.js`) |
 | Von Restorff | Laranja só na próxima ação, na palavra-chave e na agulha; vermelho só em corte e erro (`css/base.css`) |
@@ -21,7 +21,7 @@ O painel é para quem nunca usou editor de vídeo. Cada tela tem uma ação prin
 | Similaridade | Selecionado é sempre pílula branca, em qualquer tela (`css/base.css`) |
 | Posição serial | Início primeiro; Conexões e Ajuda por último e menores (`js/app.js`) |
 | Estética e usabilidade | Fundo preto, uma família de letra, um acento (`css/base.css`) |
-| Parkinson | Cada linha escrita vira um vídeo e o botão conta quantos são (`js/telas/criar.js`) |
+| Parkinson | A pessoa diz quantos quer, cada um tem a sua caixinha de assunto e o botão conta quantos são (`js/telas/criar.js`) |
 
 Erros podem ser desfeitos: aprovar, mudar de dia, tirar referência e responder comentário mostram "Desfazer".
 

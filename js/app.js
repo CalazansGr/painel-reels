@@ -87,7 +87,7 @@
       const { movimento } = PR.estado;
       PR.estado = Object.assign(PR.cenario(b.dataset.c), { movimento, real: false });
       PR.acervo.baixando = [];
-      Object.values(PR.telas).forEach((t) => { delete t.pasta; });
+      Object.values(PR.telas).forEach((t) => { delete t.pasta; delete t.para; });
       PR.salvar(); PR.fecharJanelas(); atual = null; PR.ir('#/inicio');
     }));
   }

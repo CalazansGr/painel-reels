@@ -107,7 +107,7 @@ Se a Meta travar (verificação, análise, conta nova), use o caminho simples en
 ## Depois de tudo ligado: a rotina
 
 1. **Ela guarda referências.** Você analisa cada uma: gancho, estrutura, ritmo e o que copiar (skill `analisar-referencia`).
-2. **Ela pede.** Um assunto por linha, ou "me dá 10 assuntos".
+2. **Ela pede.** Em Criar: a referência, o que copiar, quantos, e o assunto de cada um na caixinha dele (ou pede ideias a você).
 3. **Você produz**, confere e entrega em Para aprovar (skill `produzir`).
 4. **Ela aprova** ou clica em **Mudanças** e escreve o que quer: cortar, acelerar, trocar cores. Você nunca aprova por ela.
 5. **Sai no horário**, ou ela posta.

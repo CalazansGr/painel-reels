@@ -39,8 +39,9 @@ PASTAS = ["Referências", "Vídeos brutos", "Vídeos prontos"]
 TEMP = "_temporario"
 VIDEO = {".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mkv": "video/x-matroska"}
 IMAGEM = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-SITES = {"instagram.com": "Instagram", "tiktok.com": "TikTok", "youtube.com": "YouTube Shorts", "youtu.be": "YouTube Shorts"}
-EDITAVEL = {"gostei", "nota", "formato", "dur"}
+SITES = {"instagram.com": "Instagram", "tiktok.com": "TikTok", "youtube.com": "YouTube", "youtu.be": "YouTube"}
+EDITAVEL = {"gostei", "nota", "formato", "dur", "destino"}
+DESTINOS = {"reels", "youtube"}  # reels = Instagram e TikTok, em pé; youtube = deitado
 SEGUNDOS_PARA_DESFAZER = float(os.environ.get("PAINEL_DESFAZER", 30))
 MAIOR_ARQUIVO = 4 * 1024 ** 3
 
@@ -298,6 +299,28 @@ def conferir(base):
     return fichas
 
 
+def deitada(capa):
+    """A capa tem o formato do vídeo. Lê só o tamanho, no começo do JPEG. None se ainda não há capa."""
+    try:
+        d = capa.read_bytes()
+    except OSError:
+        return None
+    i = 2
+    while i + 9 < len(d) and d[i] == 0xFF:
+        if 0xC0 <= d[i + 1] <= 0xCF and d[i + 1] not in (0xC4, 0xC8, 0xCC):
+            return int.from_bytes(d[i + 7:i + 9], "big") > int.from_bytes(d[i + 5:i + 7], "big")
+        i += 2 + int.from_bytes(d[i + 2:i + 4], "big")
+    return None
+
+
+def destino_de(f):
+    """Para onde esta referência serve: o que a pessoa disse; senão, deitada é do YouTube e em pé é do Instagram e TikTok."""
+    if f.get("destino") in DESTINOS:
+        return f["destino"]
+    d = deitada(CASA / "capas" / f"{f['id']}.jpg")
+    return "youtube" if (f.get("deitado") if d is None else d) else "reels"
+
+
 def lista():
     with trava:
         base = refs_dir()
@@ -306,7 +329,7 @@ def lista():
         for k, f in fichas.items():
             pasta, _, nome = k.rpartition("/")
             n = len(carrossel(base / k)) if not fim_de(k) else 0
-            refs.append({"dur": 0, "formato": None, "fala": "", "link": "", **f, **({"slides": n, "formato": "carrossel"} if n else {}), "titulo": sem_fim(nome), "pasta": pasta, "capa": bool(n) or (CASA / "capas" / f"{f['id']}.jpg").exists()})
+            refs.append({"dur": 0, "formato": None, "fala": "", "link": "", **f, **({"slides": n, "formato": "carrossel"} if n else {}), "titulo": sem_fim(nome), "pasta": pasta, "destino": "reels" if n else destino_de(f), "capa": bool(n) or (CASA / "capas" / f"{f['id']}.jpg").exists()})
         refs.sort(key=lambda x: -x.get("quando", 0))
         pastas, sobre = [], ler_sobre(base)
         for p in pastas_de(base):
@@ -492,7 +515,10 @@ def editar_ref(d):
     with trava:
         base = refs_dir()
         fichas, _, f = achar_ref(base, d.get("id"))
-        f.update({k: v for k, v in (d.get("dados") or {}).items() if k in EDITAVEL})
+        dados = {k: v for k, v in (d.get("dados") or {}).items() if k in EDITAVEL}
+        if dados.get("destino", "reels") not in DESTINOS:
+            raise Falha("Escolha Instagram e TikTok, ou YouTube.")
+        f.update(dados)
         gravar_fichas(base, fichas)
         return {}
 
@@ -621,7 +647,7 @@ def site(link):
 
 
 # Perfil, stories e página inicial não são um vídeo. O baixador tentaria o perfil inteiro
-UM_VIDEO = {"Instagram": r"/(reels?|p|tv|share)/[^/]+", "TikTok": r"/(video|photo|v|t)/[^/]+|^/[A-Za-z0-9]{6,}/?$", "YouTube Shorts": r"^/watch$|^/(shorts|live|embed)/[^/]+|^/[\w-]{11}/?$"}
+UM_VIDEO = {"Instagram": r"/(reels?|p|tv|share)/[^/]+", "TikTok": r"/(video|photo|v|t)/[^/]+|^/[A-Za-z0-9]{6,}/?$", "YouTube": r"^/watch$|^/(shorts|live|embed)/[^/]+|^/[\w-]{11}/?$"}
 
 
 def um_video(link):
@@ -701,7 +727,7 @@ def baixar(t):
         cmd = [sys.executable, "-m", "yt_dlp", "--ignore-config", "--no-playlist", "--no-warnings", "--newline", "--progress", "--socket-timeout", "30",
                "-f", "bv*[vcodec^=avc1][height<=1920]+ba[ext=m4a]/b[vcodec^=avc1]/b[vcodec^=h264]/b[ext=mp4]/bv*+ba/b", "--merge-output-format", "mp4",
                "--max-filesize", "500M", "--progress-template", "download:PCT %(progress._percent_str)s",
-               "--no-simulate", "--print", "after_move:INFO %(.{title,description,duration,uploader,filepath})j",
+               "--no-simulate", "--print", "after_move:INFO %(.{title,description,duration,uploader,filepath,width,height})j",
                "-o", str(lugar / "video.%(ext)s"), "--", t["link"]]
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                              env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -726,7 +752,7 @@ def baixar(t):
         nome = nome_de_arquivo(titulo)
         if nome == "Referência" and info.get("uploader"):
             nome = nome_de_arquivo("Vídeo de " + info["uploader"])
-        guardar_video(arquivo, nome + arquivo.suffix.lower(), t["pasta"], {"origem": t["origem"], "link": t["link"], "dur": round(info.get("duration") or 0)})
+        guardar_video(arquivo, nome + arquivo.suffix.lower(), t["pasta"], {"origem": t["origem"], "link": t["link"], "dur": round(info.get("duration") or 0), "deitado": (info.get("width") or 0) > (info.get("height") or 0)})
         with trava:
             fila[:] = [x for x in fila if x["id"] != t["id"]]
     except Exception as e:  # um link ruim não pode parar a fila

@@ -20,7 +20,7 @@ python motor/painel.py estilo '{"fonte":"Georgia","tamanho":"84","cor_letra":"#F
 | `fonte` | o nome da fonte: `Inter`, `Montserrat` e `Playfair` vêm no painel; vale também qualquer uma instalada no computador ou guardada na pasta **Fontes** |
 | `peso` | `fina`, `normal`, `negrito`, `preta` |
 | `italico` | `sim`, `nao` |
-| `tamanho` | número de 30 a 140, num vídeo de 1080 de largura. O comum é 60 a 90 |
+| `tamanho` | número de 30 a 140, num vídeo em pé, de 1080 de largura. O comum é 60 a 90 |
 | `cor_letra`, `cor_forte` | `#RRGGBB`: a letra da legenda e a palavra forte |
 | `cor_fundo` | `#RRGGBB`: o contorno ou a caixa da legenda |
 | `cor_tela` | `#RRGGBB`: o fundo das animações |

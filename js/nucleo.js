@@ -78,6 +78,7 @@ window.PR = { telas: {} };
     camada: '<path d="m12 4 8.500 4.500L12 13 3.500 8.500z"/><path d="m3.500 13 8.500 4.500 8.500-4.500"/>',
     jornal: '<path d="M4 5h13v14H5.500A1.500 1.500 0 0 1 4 17.500z"/><path d="M17 9h3v8.500a1.500 1.500 0 0 1-3 0M7 8.500h7M7 12h7M7 15.500h4"/>',
     tesoura: '<circle cx="6.500" cy="7" r="2.500"/><circle cx="6.500" cy="17" r="2.500"/><path d="M8.700 8.300 20 16M8.700 15.700 20 8"/>',
+    tela: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
     celular: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>',
     salvar: '<path d="M6.500 4h11v16.500L12 16l-5.500 4.500z"/>',
     varinha: '<path d="m4 20 11-11M13 7l4 4"/><path d="M18.500 3v4M16.500 5h4M7 4v3M5.500 5.500h3M19 14v3M17.500 15.500h3"/>'

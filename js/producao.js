@@ -17,7 +17,7 @@
   const N = () => PR.nuvem;
   P.montar = () => {
     if (!A().real) return;
-    S().videos = N().ativo ? [...feitos.filter((v) => ['produzindo', 'gravar', 'aprovar'].includes(v.estado)), ...N().posts] : feitos;
+    S().videos = N().ativo ? [...feitos.filter((v) => ['produzindo', 'gravar', 'aprovar'].includes(v.estado) || (PR.eYoutube(v) && v.estado !== 'descartado')), ...N().posts] : feitos;
     PR.salvar(); PR.desenharProblemas && PR.desenharProblemas(); avisarTela();
   };
   function aplicar(d) {
@@ -86,8 +86,8 @@
     A().exigir();
     if (A().real) return agir('producao/pedir', { pedidos: lista });
     const p = PR.pessoa(), agora = Date.now();
-    const sai = (j) => (p.feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4];
-    S().videos.push(...lista.map((x, i) => ({ id: 'n' + agora + i, titulo: x.titulo, fala: '', formato: x.jeito === 'auto' ? '2d' : x.jeito, clipe: sai(x.jeito === 'auto' ? '2d' : x.jeito), estado: 'produzindo', pct: 0, roteiro: x.roteiro, pedido: x })));
+    const sai = (j) => (p.feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4], qual = (x) => { const j = x.jeito === 'auto' ? '2d' : x.jeito; return PR.eYoutube(x) ? PR.exemplo(j, 'youtube') : sai(j); };
+    S().videos.push(...lista.map((x, i) => ({ id: 'n' + agora + i, titulo: x.titulo, fala: '', formato: x.jeito === 'auto' ? '2d' : x.jeito, clipe: qual(x), estado: 'produzindo', pct: 0, roteiro: x.roteiro, pedido: x })));
     return mudei();
   };
   /* Dez assuntos novos. No real, quem pensa é o Claude; a tela espera e a pessoa pode cancelar. */
@@ -107,13 +107,14 @@
 
   /* ---------- Decidir ---------- */
   async function aprovarNaNuvem(itens) {
-    const daqui = itens.filter((x) => !N().eMeu(x.id)).map((x) => ({ ...x, v: achar(x.id) })), voltas = [];
-    daqui.forEach((x) => { x.legenda = (x.legenda ?? x.v.legenda ?? '').trim(); if (!x.legenda) throw new Error(`“${x.v.titulo}” está sem legenda. Abra e escreva antes de aprovar.`); });
-    if (daqui.length) PR.avisar(daqui.length === 1 ? `Enviando o ${PR.palavra([daqui[0].v])[0]} para a nuvem…` : `Enviando ${PR.contar(daqui.map((x) => x.v))} para a nuvem…`, { ms: 9000 });
+    const daqui = itens.filter((x) => !N().eMeu(x.id)).map((x) => ({ ...x, v: achar(x.id) })), sobe = daqui.filter((x) => !PR.eYoutube(x.v)), voltas = [];
+    sobe.forEach((x) => { x.legenda = (x.legenda ?? x.v.legenda ?? '').trim(); if (!x.legenda) throw new Error(`“${x.v.titulo}” está sem legenda. Abra e escreva antes de aprovar.`); });
+    if (sobe.length) PR.avisar(sobe.length === 1 ? `Enviando o ${PR.palavra([sobe[0].v])[0]} para a nuvem…` : `Enviando ${PR.contar(sobe.map((x) => x.v))} para a nuvem…`, { ms: 9000 });
     let erro = null;
     for (const x of itens) try {
       const d = daqui.find((y) => y.id === x.id);
       if (!d) { voltas.push(await N().agendar(x)); continue; }
+      if (PR.eYoutube(d.v)) { const y = await agir('producao/aprovar', { itens: [{ id: x.id, dia: x.dia, hora: x.hora }] }); voltas.push(async () => { if (y.volta) await y.volta(); }); continue; } /* fica na agenda daqui: a nuvem só posta no Instagram e no TikTok */
       const nuvem = await N().enviar(d.v, d);
       let local;
       try { local = await agir('producao/aprovar', { itens: [{ id: x.id, dia: x.dia, hora: x.hora }] }); } catch (e) { await nuvem(); throw e; }
@@ -140,7 +141,7 @@
   P.mudar = async (id, texto) => {
     if (A().real) return agir('producao/ajustar', { id, texto });
     const volta = foto(), v = achar(id), j = /\b3d\b/i.test(texto) ? '3d' : /\b2d\b/i.test(texto) ? '2d' : null;
-    if (j) { v.formato = j; v.clipe = (PR.pessoa().feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4]; }
+    if (j) { v.formato = j; v.clipe = PR.eYoutube(v) ? PR.exemplo(j, 'youtube') : (PR.pessoa().feitos.find((f) => f[1] === j) || [])[2] || PR.jeito(j)[4]; }
     Object.assign(v, { estado: 'produzindo', pct: 0, ajuste: texto }); delete v.dia; delete v.hora; delete v.erro;
     return mudei(volta);
   };
@@ -165,7 +166,7 @@
   P.gravei = async (id, bruto) => {
     if (A().real) return agir('producao/gravei', { id, gravacao: bruto });
     const volta = foto(), v = achar(id);
-    Object.assign(v, { estado: 'produzindo', pct: 0, roteiro: false, clipe: (PR.pessoa().feitos.find((f) => f[1] === v.formato) || [])[2] || PR.jeito(v.formato)[4] });
+    Object.assign(v, { estado: 'produzindo', pct: 0, roteiro: false, clipe: PR.eYoutube(v) ? PR.exemplo(v.formato, 'youtube') : (PR.pessoa().feitos.find((f) => f[1] === v.formato) || [])[2] || PR.jeito(v.formato)[4] });
     return mudei(volta);
   };
 

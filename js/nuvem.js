@@ -195,6 +195,7 @@
 
   /* Post feito aqui (vídeo ou carrossel): sobe para a nuvem e entra na agenda. Se cair no meio, o post fica descartado e nada sai pela metade */
   N.enviar = async (v, { dia, hora, legenda }) => {
+    if (PR.eYoutube(v)) throw erroDe('Este é do YouTube. Baixe e suba no seu canal.');
     const h = horario(dia, hora), slides = PR.slides(v.clipe), partes = [];
     for (const s of slides || [{ src: PR.locais[v.clipe].mp4, video: true }]) { const r = await fetch(s.src); if (!r.ok) throw erroDe('O arquivo não abriu. Tente de novo.'); partes.push({ ...s, arquivo: await r.blob() }); }
     if (partes.some((x) => x.arquivo.size > 50 * 1048576)) throw erroDe('Esse vídeo passa de 50 MB, o limite da nuvem.');
