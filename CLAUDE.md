@@ -16,6 +16,7 @@ O caminho dela é sempre o mesmo: **guarda referência → pede → aprova → e
 | "quero responder as DMs sozinho", "mensagem automática" | skill `mensagens`; o botão fica em **Instagram**, no painel |
 | "postar sozinho", "Supabase", "conectar a nuvem" | skill `conectar-nuvem` |
 | "conectar Instagram", "o Instagram desconectou" | com nuvem ligada (o diagnóstico diz), skill `conectar-nuvem`; sem ela, `conectar-instagram` |
+| "planeja minha semana", "arruma minha bio", "o que está bombando?", "responde esses comentários", "monta meus stories" | a skill `ig-…` certa, se ela já colocou a equipe; se não, mostre a tela **Equipe** do painel, onde se coloca com um clique, e diga para abrir uma conversa nova |
 | "aprende o meu jeito", "minha legenda é assim", "sempre faça", "nunca faça" | skill `meu-jeito` |
 | "o que deu certo?", "por que esse foi mal?", "como melhorar?" | skill `aprender` |
 | "o que esse vídeo tem de bom?", "analisa minhas referências" | skill `analisar-referencia` |

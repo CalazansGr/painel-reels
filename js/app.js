@@ -9,7 +9,7 @@
   PR.soVer = () => !!(PR.acervo.servidor && PR.acervo.servidor.acompanhar && PR.nuvem.ativo);
   const FORA = ['referencias', 'criar', 'estilo'];
   const menu = () => (PR.soVer() ? [MENU[0], MENU[3], ['instagram', 'Instagram', 'instagram']] : MENU);
-  const RESTO = () => (PR.soVer() ? [['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']] : [['estilo', 'Meu jeito', 'legenda'], ['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']]);
+  const RESTO = () => (PR.soVer() ? [['equipe', 'Equipe', 'equipe'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']] : [['equipe', 'Equipe', 'equipe'], ['estilo', 'Meu jeito', 'legenda'], ['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']]);
   const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Aprovar', instagram: 'Instagram' };
   let atual = null, limpar = null;
 

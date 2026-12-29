@@ -1,0 +1,1096 @@
+{
+  "version": "1.0",
+  "note": "Lista usada por humanize.py e detect.py, em português do Brasil. Tem uma palavra que você sempre usa? Tire daqui.",
+  "invisible": [
+    {
+      "cp": "U+200B",
+      "name": "ZERO WIDTH SPACE",
+      "action": "delete"
+    },
+    {
+      "cp": "U+200C",
+      "name": "ZERO WIDTH NON-JOINER",
+      "action": "delete"
+    },
+    {
+      "cp": "U+200D",
+      "name": "ZERO WIDTH JOINER",
+      "action": "delete"
+    },
+    {
+      "cp": "U+2060",
+      "name": "WORD JOINER",
+      "action": "delete"
+    },
+    {
+      "cp": "U+FEFF",
+      "name": "ZERO WIDTH NO-BREAK SPACE / BOM",
+      "action": "delete"
+    },
+    {
+      "cp": "U+00AD",
+      "name": "SOFT HYPHEN",
+      "action": "delete"
+    },
+    {
+      "cp": "U+180E",
+      "name": "MONGOLIAN VOWEL SEPARATOR",
+      "action": "delete"
+    },
+    {
+      "cp": "U+061C",
+      "name": "ARABIC LETTER MARK",
+      "action": "delete"
+    },
+    {
+      "cp": "U+200E",
+      "name": "LEFT-TO-RIGHT MARK",
+      "action": "delete"
+    },
+    {
+      "cp": "U+200F",
+      "name": "RIGHT-TO-LEFT MARK",
+      "action": "delete"
+    },
+    {
+      "cp": "U+E0000-U+E007F",
+      "name": "TAG CHARACTERS (invisible ASCII smuggling)",
+      "action": "delete"
+    },
+    {
+      "cp": "U+00A0",
+      "name": "NO-BREAK SPACE",
+      "action": "space"
+    },
+    {
+      "cp": "U+202F",
+      "name": "NARROW NO-BREAK SPACE",
+      "action": "space"
+    },
+    {
+      "cp": "U+2009",
+      "name": "THIN SPACE",
+      "action": "space"
+    },
+    {
+      "cp": "U+2007",
+      "name": "FIGURE SPACE",
+      "action": "space"
+    },
+    {
+      "cp": "U+2003",
+      "name": "EM SPACE",
+      "action": "space"
+    },
+    {
+      "cp": "U+2002",
+      "name": "EN SPACE",
+      "action": "space"
+    },
+    {
+      "cp": "U+2063",
+      "name": "INVISIBLE SEPARATOR",
+      "action": "delete"
+    }
+  ],
+  "typographic": [
+    {
+      "from": "—",
+      "name": "EM DASH",
+      "to": ", "
+    },
+    {
+      "from": "–",
+      "name": "EN DASH",
+      "to": "-"
+    },
+    {
+      "from": "‘",
+      "name": "LEFT SINGLE QUOTE",
+      "to": "'"
+    },
+    {
+      "from": "’",
+      "name": "RIGHT SINGLE QUOTE",
+      "to": "'"
+    },
+    {
+      "from": "“",
+      "name": "LEFT DOUBLE QUOTE",
+      "to": "\""
+    },
+    {
+      "from": "”",
+      "name": "RIGHT DOUBLE QUOTE",
+      "to": "\""
+    },
+    {
+      "from": "…",
+      "name": "HORIZONTAL ELLIPSIS",
+      "to": "..."
+    },
+    {
+      "from": "′",
+      "name": "PRIME",
+      "to": "'"
+    },
+    {
+      "from": "·",
+      "name": "MIDDLE DOT",
+      "to": "-"
+    },
+    {
+      "from": "•",
+      "name": "BULLET",
+      "to": "-"
+    },
+    {
+      "from": "→",
+      "name": "RIGHTWARDS ARROW",
+      "to": "->"
+    }
+  ],
+  "words": [
+    {
+      "find": "potencializar",
+      "replace": "melhorar",
+      "family": "verbos"
+    },
+    {
+      "find": "potencializa",
+      "replace": "melhora",
+      "family": "verbos"
+    },
+    {
+      "find": "potencialize",
+      "replace": "melhore",
+      "family": "verbos"
+    },
+    {
+      "find": "potencializando",
+      "replace": "melhorando",
+      "family": "verbos"
+    },
+    {
+      "find": "alavancar",
+      "replace": "aumentar",
+      "family": "verbos"
+    },
+    {
+      "find": "alavanca",
+      "replace": "aumenta",
+      "family": "verbos"
+    },
+    {
+      "find": "alavanque",
+      "replace": "aumente",
+      "family": "verbos"
+    },
+    {
+      "find": "alavancando",
+      "replace": "aumentando",
+      "family": "verbos"
+    },
+    {
+      "find": "impulsionar",
+      "replace": "aumentar",
+      "family": "verbos"
+    },
+    {
+      "find": "impulsiona",
+      "replace": "aumenta",
+      "family": "verbos"
+    },
+    {
+      "find": "impulsione",
+      "replace": "aumente",
+      "family": "verbos"
+    },
+    {
+      "find": "impulsionando",
+      "replace": "aumentando",
+      "family": "verbos"
+    },
+    {
+      "find": "otimizar",
+      "replace": "melhorar",
+      "family": "verbos"
+    },
+    {
+      "find": "otimiza",
+      "replace": "melhora",
+      "family": "verbos"
+    },
+    {
+      "find": "otimize",
+      "replace": "melhore",
+      "family": "verbos"
+    },
+    {
+      "find": "otimizando",
+      "replace": "melhorando",
+      "family": "verbos"
+    },
+    {
+      "find": "utilizar",
+      "replace": "usar",
+      "family": "verbos"
+    },
+    {
+      "find": "utiliza",
+      "replace": "usa",
+      "family": "verbos"
+    },
+    {
+      "find": "utilize",
+      "replace": "use",
+      "family": "verbos"
+    },
+    {
+      "find": "utilizando",
+      "replace": "usando",
+      "family": "verbos"
+    },
+    {
+      "find": "utilizado",
+      "replace": "usado",
+      "family": "verbos"
+    },
+    {
+      "find": "utilizada",
+      "replace": "usada",
+      "family": "verbos"
+    },
+    {
+      "find": "utilizamos",
+      "replace": "usamos",
+      "family": "verbos"
+    },
+    {
+      "find": "utilizei",
+      "replace": "usei",
+      "family": "verbos"
+    },
+    {
+      "find": "proporcionar",
+      "replace": "dar",
+      "family": "verbos"
+    },
+    {
+      "find": "proporciona",
+      "replace": "dá",
+      "family": "verbos"
+    },
+    {
+      "find": "proporcionando",
+      "replace": "dando",
+      "family": "verbos"
+    },
+    {
+      "find": "desmistificar",
+      "replace": "explicar",
+      "family": "verbos"
+    },
+    {
+      "find": "desmistificando",
+      "replace": "explicando",
+      "family": "verbos"
+    },
+    {
+      "find": "desvendar",
+      "replace": "mostrar",
+      "family": "verbos"
+    },
+    {
+      "find": "desvende",
+      "replace": "veja",
+      "family": "verbos"
+    },
+    {
+      "find": "desvendando",
+      "replace": "mostrando",
+      "family": "verbos"
+    },
+    {
+      "find": "maximizar",
+      "replace": "aumentar",
+      "family": "verbos"
+    },
+    {
+      "find": "maximize",
+      "replace": "aumente",
+      "family": "verbos"
+    },
+    {
+      "find": "maximizando",
+      "replace": "aumentando",
+      "family": "verbos"
+    },
+    {
+      "find": "agregar valor",
+      "replace": "ajudar",
+      "family": "verbos"
+    },
+    {
+      "find": "agrega valor",
+      "replace": "ajuda",
+      "family": "verbos"
+    },
+    {
+      "find": "agregando valor",
+      "replace": "ajudando",
+      "family": "verbos"
+    },
+    {
+      "find": "elucidar",
+      "replace": "explicar",
+      "family": "verbos"
+    },
+    {
+      "find": "fomentar",
+      "replace": "ajudar",
+      "family": "verbos"
+    },
+    {
+      "find": "fomenta",
+      "replace": "ajuda",
+      "family": "verbos"
+    },
+    {
+      "find": "empoderar",
+      "replace": "ajudar",
+      "family": "verbos"
+    },
+    {
+      "find": "empodera",
+      "replace": "ajuda",
+      "family": "verbos"
+    },
+    {
+      "find": "corroborar",
+      "replace": "confirmar",
+      "family": "verbos"
+    },
+    {
+      "find": "corrobora",
+      "replace": "confirma",
+      "family": "verbos"
+    },
+    {
+      "find": "desbloqueie",
+      "replace": "libere",
+      "family": "verbos"
+    },
+    {
+      "find": "desbloquear o potencial",
+      "replace": "melhorar",
+      "family": "verbos"
+    },
+    {
+      "find": "crucial",
+      "replace": "importante",
+      "family": "adjetivos"
+    },
+    {
+      "find": "cruciais",
+      "replace": "importantes",
+      "family": "adjetivos"
+    },
+    {
+      "find": "imprescindível",
+      "replace": "necessário",
+      "family": "adjetivos"
+    },
+    {
+      "find": "imprescindíveis",
+      "replace": "necessários",
+      "family": "adjetivos"
+    },
+    {
+      "find": "robusto",
+      "replace": "forte",
+      "family": "adjetivos"
+    },
+    {
+      "find": "robusta",
+      "replace": "forte",
+      "family": "adjetivos"
+    },
+    {
+      "find": "robustos",
+      "replace": "fortes",
+      "family": "adjetivos"
+    },
+    {
+      "find": "robustas",
+      "replace": "fortes",
+      "family": "adjetivos"
+    },
+    {
+      "find": "inovador",
+      "replace": "novo",
+      "family": "adjetivos"
+    },
+    {
+      "find": "inovadora",
+      "replace": "nova",
+      "family": "adjetivos"
+    },
+    {
+      "find": "inovadores",
+      "replace": "novos",
+      "family": "adjetivos"
+    },
+    {
+      "find": "inovadoras",
+      "replace": "novas",
+      "family": "adjetivos"
+    },
+    {
+      "find": "revolucionário",
+      "replace": "novo",
+      "family": "adjetivos"
+    },
+    {
+      "find": "revolucionária",
+      "replace": "nova",
+      "family": "adjetivos"
+    },
+    {
+      "find": "disruptivo",
+      "replace": "novo",
+      "family": "adjetivos"
+    },
+    {
+      "find": "disruptiva",
+      "replace": "nova",
+      "family": "adjetivos"
+    },
+    {
+      "find": "holístico",
+      "replace": "completo",
+      "family": "adjetivos"
+    },
+    {
+      "find": "holística",
+      "replace": "completa",
+      "family": "adjetivos"
+    },
+    {
+      "find": "imperdível",
+      "replace": "bom",
+      "family": "adjetivos"
+    },
+    {
+      "find": "imperdíveis",
+      "replace": "bons",
+      "family": "adjetivos"
+    },
+    {
+      "find": "excepcional",
+      "replace": "muito bom",
+      "family": "adjetivos"
+    },
+    {
+      "find": "inigualável",
+      "replace": "muito bom",
+      "family": "adjetivos"
+    },
+    {
+      "find": "transformador",
+      "replace": "forte",
+      "family": "adjetivos"
+    },
+    {
+      "find": "transformadora",
+      "replace": "forte",
+      "family": "adjetivos"
+    },
+    {
+      "find": "multifacetado",
+      "replace": "variado",
+      "family": "adjetivos"
+    },
+    {
+      "find": "multifacetada",
+      "replace": "variada",
+      "family": "adjetivos"
+    },
+    {
+      "find": "primordial",
+      "replace": "importante",
+      "family": "adjetivos"
+    },
+    {
+      "find": "ademais",
+      "replace": "também",
+      "family": "ligações"
+    },
+    {
+      "find": "outrossim",
+      "replace": "também",
+      "family": "ligações"
+    },
+    {
+      "find": "além disso",
+      "replace": "também",
+      "family": "ligações"
+    },
+    {
+      "find": "todavia",
+      "replace": "mas",
+      "family": "ligações"
+    },
+    {
+      "find": "contudo",
+      "replace": "mas",
+      "family": "ligações"
+    },
+    {
+      "find": "entretanto",
+      "replace": "mas",
+      "family": "ligações"
+    },
+    {
+      "find": "no entanto",
+      "replace": "mas",
+      "family": "ligações"
+    },
+    {
+      "find": "portanto",
+      "replace": "então",
+      "family": "ligações"
+    },
+    {
+      "find": "consequentemente",
+      "replace": "então",
+      "family": "ligações"
+    },
+    {
+      "find": "por conseguinte",
+      "replace": "então",
+      "family": "ligações"
+    },
+    {
+      "find": "dessa forma",
+      "replace": "assim",
+      "family": "ligações"
+    },
+    {
+      "find": "desta forma",
+      "replace": "assim",
+      "family": "ligações"
+    },
+    {
+      "find": "sendo assim",
+      "replace": "então",
+      "family": "ligações"
+    },
+    {
+      "find": "diante disso",
+      "replace": "então",
+      "family": "ligações"
+    },
+    {
+      "find": "nesse sentido",
+      "replace": "então",
+      "family": "ligações"
+    },
+    {
+      "find": "neste sentido",
+      "replace": "então",
+      "family": "ligações"
+    }
+  ],
+  "phrases": [
+    {
+      "find": "no mundo acelerado de hoje,",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "no mundo acelerado de hoje",
+      "replace": "hoje",
+      "family": "aberturas"
+    },
+    {
+      "find": "no mundo de hoje,",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "nos dias de hoje,",
+      "replace": "hoje",
+      "family": "aberturas"
+    },
+    {
+      "find": "nos dias atuais,",
+      "replace": "hoje",
+      "family": "aberturas"
+    },
+    {
+      "find": "na era digital,",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "na era digital",
+      "replace": "hoje",
+      "family": "aberturas"
+    },
+    {
+      "find": "em um mundo onde",
+      "replace": "quando",
+      "family": "aberturas"
+    },
+    {
+      "find": "em um mundo cada vez mais digital,",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "no cenário atual,",
+      "replace": "hoje",
+      "family": "aberturas"
+    },
+    {
+      "find": "no cenário atual",
+      "replace": "hoje",
+      "family": "aberturas"
+    },
+    {
+      "find": "no universo do marketing",
+      "replace": "no marketing",
+      "family": "aberturas"
+    },
+    {
+      "find": "quando se trata de",
+      "replace": "em",
+      "family": "aberturas"
+    },
+    {
+      "find": "vale ressaltar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "vale lembrar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "vale destacar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "vale a pena ressaltar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "é importante ressaltar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "é importante destacar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "é importante lembrar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "é importante notar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "cabe destacar que",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "é fundamental",
+      "replace": "é importante",
+      "family": "aberturas"
+    },
+    {
+      "find": "é essencial",
+      "replace": "é importante",
+      "family": "aberturas"
+    },
+    {
+      "find": "é imprescindível",
+      "replace": "é preciso",
+      "family": "aberturas"
+    },
+    {
+      "find": "descubra como",
+      "replace": "veja como",
+      "family": "aberturas"
+    },
+    {
+      "find": "descubra o segredo",
+      "replace": "veja",
+      "family": "aberturas"
+    },
+    {
+      "find": "mergulhe neste universo",
+      "replace": "veja",
+      "family": "aberturas"
+    },
+    {
+      "find": "mergulhe nesse universo",
+      "replace": "veja",
+      "family": "aberturas"
+    },
+    {
+      "find": "mergulhe no universo",
+      "replace": "veja o mundo",
+      "family": "aberturas"
+    },
+    {
+      "find": "mergulhe de cabeça em",
+      "replace": "comece",
+      "family": "aberturas"
+    },
+    {
+      "find": "mergulhar de cabeça em",
+      "replace": "começar",
+      "family": "aberturas"
+    },
+    {
+      "find": "vamos mergulhar em",
+      "replace": "vamos ver",
+      "family": "aberturas"
+    },
+    {
+      "find": "prepare-se para",
+      "replace": "",
+      "family": "aberturas"
+    },
+    {
+      "find": "no que diz respeito ao",
+      "replace": "sobre o",
+      "family": "expressões"
+    },
+    {
+      "find": "no que diz respeito à",
+      "replace": "sobre a",
+      "family": "expressões"
+    },
+    {
+      "find": "no que diz respeito a",
+      "replace": "sobre",
+      "family": "expressões"
+    },
+    {
+      "find": "no que tange ao",
+      "replace": "sobre o",
+      "family": "expressões"
+    },
+    {
+      "find": "no que tange à",
+      "replace": "sobre a",
+      "family": "expressões"
+    },
+    {
+      "find": "a fim de",
+      "replace": "para",
+      "family": "expressões"
+    },
+    {
+      "find": "com o intuito de",
+      "replace": "para",
+      "family": "expressões"
+    },
+    {
+      "find": "com o objetivo de",
+      "replace": "para",
+      "family": "expressões"
+    },
+    {
+      "find": "por meio de",
+      "replace": "com",
+      "family": "expressões"
+    },
+    {
+      "find": "através de",
+      "replace": "com",
+      "family": "expressões"
+    },
+    {
+      "find": "devido ao fato de que",
+      "replace": "porque",
+      "family": "expressões"
+    },
+    {
+      "find": "um verdadeiro divisor de águas",
+      "replace": "uma mudança grande",
+      "family": "expressões"
+    },
+    {
+      "find": "um divisor de águas",
+      "replace": "uma mudança grande",
+      "family": "expressões"
+    },
+    {
+      "find": "um game changer",
+      "replace": "uma mudança grande",
+      "family": "expressões"
+    },
+    {
+      "find": "uma ampla gama de",
+      "replace": "vários tipos de",
+      "family": "expressões"
+    },
+    {
+      "find": "uma vasta gama de",
+      "replace": "vários tipos de",
+      "family": "expressões"
+    },
+    {
+      "find": "uma infinidade de",
+      "replace": "muitos tipos de",
+      "family": "expressões"
+    },
+    {
+      "find": "de forma eficaz",
+      "replace": "bem",
+      "family": "expressões"
+    },
+    {
+      "find": "de forma eficiente",
+      "replace": "bem",
+      "family": "expressões"
+    },
+    {
+      "find": "de maneira eficaz",
+      "replace": "bem",
+      "family": "expressões"
+    },
+    {
+      "find": "de maneira eficiente",
+      "replace": "bem",
+      "family": "expressões"
+    },
+    {
+      "find": "de forma significativa",
+      "replace": "muito",
+      "family": "expressões"
+    },
+    {
+      "find": "de maneira significativa",
+      "replace": "muito",
+      "family": "expressões"
+    },
+    {
+      "find": "na palma da mão",
+      "replace": "no celular",
+      "family": "expressões"
+    },
+    {
+      "find": "desempenha um papel fundamental",
+      "replace": "ajuda muito",
+      "family": "expressões"
+    },
+    {
+      "find": "desempenha um papel importante",
+      "replace": "ajuda muito",
+      "family": "expressões"
+    },
+    {
+      "find": "desempenha um papel crucial",
+      "replace": "ajuda muito",
+      "family": "expressões"
+    },
+    {
+      "find": "verdadeira transformação",
+      "replace": "mudança",
+      "family": "expressões"
+    },
+    {
+      "find": "soluções personalizadas",
+      "replace": "ajuda sob medida",
+      "family": "expressões"
+    },
+    {
+      "find": "resultados extraordinários",
+      "replace": "resultados bons",
+      "family": "expressões"
+    },
+    {
+      "find": "experiência única",
+      "replace": "experiência boa",
+      "family": "expressões"
+    },
+    {
+      "find": "em suma,",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "em resumo,",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "em conclusão,",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "concluindo,",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "para concluir,",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "por fim, mas não menos importante,",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "e muito mais",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "o céu é o limite",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "não perca tempo",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "não perca essa oportunidade",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "espero que este conteúdo ajude",
+      "replace": "",
+      "family": "fechos"
+    },
+    {
+      "find": "gostou do conteúdo?",
+      "replace": "",
+      "family": "fechos"
+    }
+  ],
+  "structures": [
+    {
+      "id": "nao-e-so",
+      "regex": "(?i)\\bn[aã]o (?:é|se trata) (?:s[oó]|apenas|somente|mais s[oó])? ?(?:sobre |de )?(?:[^.!?\\n]{2,60})[,.;:]\\s*(?:é|se trata|mas)\\b",
+      "name": "\"Não é só X, é Y\"",
+      "fix": "Diga só o Y."
+    },
+    {
+      "id": "nao-so-mas",
+      "regex": "(?i)\\bn[aã]o (?:s[oó]|apenas|somente)\\b[^.!?\\n]{2,80}\\bmas tamb[eé]m\\b",
+      "name": "\"Não só X, mas também Y\"",
+      "fix": "Separe em duas frases ou corte a mais fraca."
+    },
+    {
+      "id": "o-resultado",
+      "regex": "(?im)^\\s*(?:e )?(?:o resultado|a melhor parte|o segredo|o detalhe|o problema|a verdade)\\s*\\?",
+      "name": "Pergunta de uma palavra só para criar suspense",
+      "fix": "Responda na mesma frase."
+    },
+    {
+      "id": "aprendi",
+      "regex": "(?i)\\b(?:o que (?:eu )?aprendi|aqui est[aá] o que)\\b",
+      "name": "\"O que eu aprendi\"",
+      "fix": "Conte logo o que aprendeu."
+    },
+    {
+      "id": "trio",
+      "regex": "(?i)\\b\\w+, \\w+ e \\w+[.!]",
+      "name": "Lista de três",
+      "fix": "Dois ou quatro. Três é o ritmo da máquina."
+    },
+    {
+      "id": "voce-sabia",
+      "regex": "(?im)^\\s*voc[eê] (?:j[aá] )?(?:sabia|imaginou|parou para pensar)\\b",
+      "name": "\"Você sabia\"",
+      "fix": "Comece pelo fato."
+    },
+    {
+      "id": "proximo-nivel",
+      "regex": "(?i)\\b(?:pr[oó]ximo n[ií]vel|outro patamar|outro n[ií]vel)\\b",
+      "name": "\"Próximo nível\"",
+      "fix": "Diga o que muda, com número."
+    },
+    {
+      "id": "rocket",
+      "regex": "[\\U0001F680\\U0001F525\\U0001F4A1\\u2728\\U0001F3AF]",
+      "name": "Foguete, fogo, lâmpada, brilho ou alvo",
+      "fix": "No máximo um emoji, e não um destes."
+    },
+    {
+      "id": "hashtag-wall",
+      "regex": "(?:#\\w+[ \\t]*){5,}",
+      "name": "Muro de hashtags (5 ou mais)",
+      "fix": "Até cinco, e só as que descrevem o assunto."
+    },
+    {
+      "id": "sou-ia",
+      "regex": "(?i)\\bcomo (?:uma ia|uma intelig[eê]ncia artificial|um modelo de linguagem)\\b",
+      "name": "O robô falando dele mesmo",
+      "fix": "Apague a frase."
+    },
+    {
+      "id": "conclusao",
+      "regex": "(?im)^\\s*(?:em (?:suma|resumo|conclus[aã]o)|concluindo|para concluir)\\b",
+      "name": "Fecho de redação",
+      "fix": "Post não precisa de conclusão."
+    },
+    {
+      "id": "isca",
+      "regex": "(?im)\\b(?:concorda\\?|e voc[eê]\\?|o que (?:voc[eê] )?acha\\?|faz sentido\\?|quem mais\\b[^.!?\\n]{0,30}\\?)\\s*$",
+      "name": "Pergunta automática no fim",
+      "fix": "Faça uma pergunta que só cabe neste post."
+    },
+    {
+      "id": "pare-de-rolar",
+      "regex": "(?im)^\\s*(?:pare de rolar|para de rolar|n[aã]o role|para tudo|pare tudo|espera[,.]? n[aã]o)\\b",
+      "name": "\"Pare de rolar\"",
+      "fix": "Quem segura é a frase, não o pedido."
+    },
+    {
+      "id": "neste-video",
+      "regex": "(?i)\\b(?:(?:neste|nesse|no) v[ií]deo de hoje|(?:neste|nesse) (?:v[ií]deo|reel|post)|hoje (?:eu )?vou te (?:mostrar|ensinar)|hoje vamos (?:falar|ver))\\b",
+      "name": "Preâmbulo de vídeo",
+      "fix": "Apague e comece pelo que interessa."
+    },
+    {
+      "id": "emoji-bullets",
+      "regex": "(?m)^\\s*[\\U0001F300-\\U0001FAFF✅➡⬅✔✨]\\s*\\S",
+      "name": "Lista com emoji",
+      "fix": "Use hífen ou quebra de linha."
+    },
+    {
+      "id": "caps-shout",
+      "regex": "\\b[A-ZÀ-Ý]{3,}\\b(?:\\s+\\b[A-ZÀ-Ý]{3,}\\b){2,}",
+      "name": "Três ou mais palavras gritadas",
+      "fix": "Maiúscula em uma palavra, no máximo."
+    },
+    {
+      "id": "pede-tudo",
+      "regex": "(?i)\\b(?:me segue para mais|siga para mais|segue para mais|marque? (?:algu[eé]m|um amigo|aquele)|curt[ae] se\\b|compartilh[ae] com quem|coment[ae] aqui embaixo)\\b",
+      "name": "Pedido automático",
+      "fix": "Peça a única ação que este post merece."
+    }
+  ]
+}

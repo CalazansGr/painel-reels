@@ -81,6 +81,7 @@ window.PR = { telas: {} };
     tela: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
     celular: '<rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 18h2"/>',
     salvar: '<path d="M6.500 4h11v16.500L12 16l-5.500 4.500z"/>',
+    equipe: '<circle cx="9" cy="8.500" r="3.500"/><path d="M2.500 19.500c.500-3.500 3-5.500 6.500-5.500s6 2 6.500 5.500"/><path d="M15.500 5.300a3.500 3.500 0 0 1 0 6.400M18 14.600c2 .800 3.200 2.500 3.500 4.900"/>',
     varinha: '<path d="m4 20 11-11M13 7l4 4"/><path d="M18.500 3v4M16.500 5h4M7 4v3M5.500 5.500h3M19 14v3M17.500 15.500h3"/>'
   };
   PR.icone = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n] || ''}</svg>`;

@@ -30,6 +30,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import instagram
 import producao
+import skills
 
 AQUI = Path(__file__).resolve().parent
 PORTA = int(os.environ.get("PAINEL_PORTA", 8770))
@@ -777,8 +778,20 @@ def trabalhar():
         baixar(t)
 
 
+def por_equipe(d):
+    ids = d.get("ids")
+    if not isinstance(ids, list) or not ids or not set(map(str, ids)) <= set(skills.nomes()):
+        raise Falha("Escolha quem entra na equipe.")
+    try:
+        with trava:
+            return skills.colocar(ids, d.get("trocar") is True, CASA / "equipe-antiga")
+    except OSError as e:
+        print(repr(e), file=sys.stderr)
+        raise Falha("Não consegui gravar no seu Claude. Feche o Claude e tente de novo, ou baixe o arquivo.") from None
+
+
 # ---------- HTTP, só para este computador ----------
-ACOES = {"ligar": ligar, "desligar": desligar, "pasta/criar": criar_pasta, "pasta/renomear": renomear_pasta, "pasta/apagar": apagar_pasta,
+ACOES = {"equipe/colocar": por_equipe, "ligar": ligar, "desligar": desligar, "pasta/criar": criar_pasta, "pasta/renomear": renomear_pasta, "pasta/apagar": apagar_pasta,
          "ref/mover": mover_ref, "ref/apagar": apagar_ref, "ref/dados": editar_ref, "ref/analisar": analisar_ref, "modo": modo, "motor/conexoes": conexoes, "desfazer": desfazer, "links": por_links, "links/tirar": tirar_da_fila, "pasta/sobre": falar_de}
 
 
@@ -842,6 +855,10 @@ class Painel(SimpleHTTPRequestHandler):
             return self.tentar(lambda: self.responder(estado()))
         if rota == "nuvem":
             return self.tentar(lambda: self.responder(nuvem()))
+        if rota == "equipe":
+            return self.tentar(lambda: self.responder(skills.estado()))
+        if rota == "equipe/zip":
+            return self.tentar(lambda: self.mandar_zip(q.get("id")))
         if rota == "refs":
             return self.tentar(lambda: self.responder(lista()))
         if rota == "video":
@@ -865,6 +882,17 @@ class Painel(SimpleHTTPRequestHandler):
             base = refs_dir()
             _, k, _ = achar_ref(base, rid)
         self.mandar_arquivo(base / k, VIDEO[Path(k).suffix.lower()])
+
+    def mandar_zip(self, nome):
+        if nome is not None and nome not in skills.nomes():
+            raise Falha("Não existe.", 404)
+        corpo = skills.pacote(nome)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/zip")
+        self.send_header("Content-Disposition", f'attachment; filename="{nome or "Equipe do Instagram"}.zip"')
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
 
     def mandar_folha(self):
         marca, _, estilo = producao.ler_ajustes()
@@ -959,7 +987,7 @@ class Painel(SimpleHTTPRequestHandler):
             except ValueError:
                 raise Falha("Pedido incompleto.") from None
             r = acao(d if isinstance(d, dict) else {})
-            self.responder(r if acao in (ligar, desligar, modo, conexoes) or not junto else {**junto(), **r})
+            self.responder(r if acao in (ligar, desligar, modo, conexoes, por_equipe) or not junto else {**junto(), **r})
         self.tentar(fazer, muda=True)
 
     def do_PUT(self):

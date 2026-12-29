@@ -40,6 +40,7 @@ Fora da demonstração nada é inventado: o que não existe não aparece.
 | `js/dados.js` | Exemplos da demonstração |
 | `js/telas/` | Uma por tela. `conta.js` é o Instagram com a nuvem ligada |
 | `css/`, `midia/`, `fontes/` | Visual, vídeos de exemplo e as letras (cada uma com a licença ao lado) |
+| `equipe/`, `skills.py` | 13 skills de Instagram. `skills.py` copia para `~/.claude/skills` ou faz o ZIP. Versão diferente que a pessoa já tinha só é trocada se ela mandar, e a antiga vai para `equipe-antiga`, em `~/.painel-reels`. Quando mudar a licença ou o autor, atualize `equipe/LICENSE` e o de cada pasta |
 | `motor/` | **Em repositório próprio, privado.** Voz, animação, montagem do vídeo e o kit da nuvem |
 
 Sem o `motor/`, as telas, o Drive e a fila funcionam, mas nenhum vídeo é produzido.
