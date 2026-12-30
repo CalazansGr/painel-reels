@@ -143,13 +143,16 @@
     const l = [];
     for (let i = 0; i < 20; i++) { const p = await ler(`deliveries?select=id,automation_id,status,sent_at&order=id&limit=1000&offset=${i * 1000}`); l.push(...p); if (p.length < 1000) break; }
     const hoje = new Date().toDateString(), por = {}, comLink = new Set(N.regras.filter((r) => N.temLink(r)).map((r) => r.id));
-    let enviadas = 0, dia = 0, fila = 0;
+    let enviadas = 0, dia = 0, fila = 0, parados = 0;
     l.forEach((x) => {
       if (x.status === 'sent') { enviadas++; por[x.automation_id] = (por[x.automation_id] || 0) + 1; if (x.sent_at && new Date(x.sent_at).toDateString() === hoje) dia++; }
       else if (['pending', 'enviando', 'failed'].includes(x.status) && comLink.has(x.automation_id)) fila++;
+      else if (['pending', 'enviando', 'failed', 'aguardando'].includes(x.status) && !comLink.has(x.automation_id)) parados++;
     });
-    N.entregas = { em: Date.now(), enviadas, hoje: dia, fila, por };
+    N.entregas = { em: Date.now(), enviadas, hoje: dia, fila, parados, por };
   };
+  /* O registro das mensagens, da mais nova para a mais antiga */
+  N.ultimasDms = () => ler('deliveries?select=automation_id,status,error,created_at,sent_at&order=created_at.desc&limit=40');
   /* O robô só manda a mensagem se o link também estiver aberto na legenda do post */
   N.temLink = (r) => { const p = N.linha(r.post_id); return !!p && String(p.caption || '').includes('🔗'); };
   N.eventos = () => ler('events?select=at,kind,detail&order=at.desc&limit=30');

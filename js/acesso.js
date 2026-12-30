@@ -35,14 +35,23 @@
     bloqueado = !ok;
     guardar(ok ? { ...s, em: Date.now() } : null);
   }
+  async function emDia(s, folga = 60000) {
+    if (s.vence < Date.now() + folga) { s = { ...s, ...sessao(await falar('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.renova })) }; guardar(s); }
+    return s;
+  }
   const X = PR.acesso = {};
+  /* Para tela extra que fala com o mesmo servidor: quem decide o que cada conta vê é ele */
+  X.credencial = async (folga) => {
+    const s = ler();
+    if (!s) throw falha('Entre de novo no painel para continuar.');
+    return { url: URL_, headers: { apikey: CHAVE, Authorization: 'Bearer ' + (await emDia(s, folga)).token } };
+  };
   X.trava = () => LIGADO && !!PR.acervo.servidor && !ok;
   X.conferir = async () => {
-    let s = LIGADO && PR.acervo.servidor && ler();
+    const s = LIGADO && PR.acervo.servidor && ler();
     if (!s) return;
     try {
-      if (s.vence < Date.now() + 60000) { s = { ...s, ...sessao(await falar('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.renova })) }; guardar(s); }
-      await liberar(s);
+      await liberar(await emDia(s));
     } catch (e) {
       if (e.tipo === 'rede') { ok = Date.now() - (s.em || 0) < SEM_INTERNET; aviso = ok ? '' : e.message; } else { guardar(null); aviso = 'Entre de novo para continuar.'; }
     }

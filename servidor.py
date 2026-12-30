@@ -578,9 +578,15 @@ def modo(d):
     return estado()
 
 
+def extras():
+    """Telas a mais, só deste computador: {"nome.js": "caminho"} em config.json. O pacote vem sem nenhuma."""
+    x = config().get("extra")
+    return x if isinstance(x, dict) else {}
+
+
 def estado():
     d = achar_drive()
-    return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador(), "pasta": str(AQUI), "acompanhar": bool(config().get("acompanhar")), "claude": claude_usa()}
+    return {"servidor": True, "ligado": ligado(), "drive": str(d / NOME_RAIZ) if d else None, "baixador": tem_baixador(), "pasta": str(AQUI), "acompanhar": bool(config().get("acompanhar")), "claude": claude_usa(), "extra": [n for n in extras() if n.endswith(".js")]}
 
 
 def nuvem():
@@ -859,6 +865,8 @@ class Painel(SimpleHTTPRequestHandler):
             return self.tentar(lambda: self.responder(skills.estado()))
         if rota == "equipe/zip":
             return self.tentar(lambda: self.mandar_zip(q.get("id")))
+        if rota == "extra":
+            return self.tentar(lambda: self.mandar_extra(q.get("n")))
         if rota == "refs":
             return self.tentar(lambda: self.responder(lista()))
         if rota == "video":
@@ -876,6 +884,12 @@ class Painel(SimpleHTTPRequestHandler):
         if rota == "capa" and re.fullmatch(r"[0-9a-f]{12}", q.get("id", "")):
             return self.tentar(lambda: self.mandar_arquivo(CASA / "capas" / f"{q['id']}.jpg", "image/jpeg"))
         self.send_error(404)
+
+    def mandar_extra(self, nome):
+        tipo = {".js": "text/javascript", ".html": "text/html"}.get(Path(nome or "").suffix)
+        if not tipo or nome not in extras():
+            raise Falha("Não existe.", 404)
+        self.mandar_arquivo(Path(extras()[nome]), tipo + "; charset=utf-8")
 
     def mandar_video(self, rid):
         with trava:

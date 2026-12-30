@@ -170,6 +170,8 @@
     }
     if (v.estado === 'publicado') {
       meio = v.m && !nada ? `<dl class="jv-num">${[[v.nuvem ? 'Visualizações' : 'Alcance', v.m.alcance], ['Curtidas', v.m.curtidas], ['Salvos', v.m.salvos], ['Comentários', v.m.comentarios]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b == null ? '—' : PR.num(b)}</dd></div>`).join('')}</dl>` : '';
+      const leituras = v.nuvem ? [['1h', '1 hora'], ['24h', '24 horas'], ['72h', '3 dias']].map(([k, t]) => [t, (PR.nuvem.medidas || []).find((x) => x.post_id === v.id && x.window_label === k)]).filter((x) => x[1] && x[1].views != null) : [];
+      if (leituras.length) meio += `<p class="dica nums">Visualizações depois de ${leituras.map(([t, x]) => `${t}: ${PR.num(x.views)}`).join(' · ')}</p>`;
       acoes = `${PR.soVer() ? '' : `<a class="bt bt-vai" href="#/criar?de=${v.id}">${icone('criar')}Fazer outro parecido</a>`}${v.nuvem ? `${v.link ? `<a class="bt" href="${esc(v.link)}" target="_blank" rel="noopener noreferrer">${icone('instagram')}Ver no Instagram</a>` : ''}${['pending', 'publishing', 'draft_sent'].includes(v.tiktok) ? `<button class="bt" data-a="tiktok">${icone('copiar')}Copiar legenda do TikTok</button>` : ''}` : `<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>`}`;
       if (v.tiktok) meio += `<p class="dica">TikTok: ${{ pending: 'na fila', publishing: 'enviando', published: 'publicado', draft_sent: 'rascunho no aplicativo, falta você publicar', failed: 'falhou' }[v.tiktok]}${v.tiktokErro ? `. ${esc(v.tiktokErro)}` : ''}</p>`;
     }

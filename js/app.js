@@ -9,7 +9,9 @@
   PR.soVer = () => !!(PR.acervo.servidor && PR.acervo.servidor.acompanhar && PR.nuvem.ativo);
   const FORA = ['referencias', 'criar', 'estilo'];
   const menu = () => (PR.soVer() ? [MENU[0], MENU[3], ['instagram', 'Instagram', 'instagram']] : MENU);
-  const RESTO = () => (PR.soVer() ? [['equipe', 'Equipe', 'equipe'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']] : [['equipe', 'Equipe', 'equipe'], ['estilo', 'Meu jeito', 'legenda'], ['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']]);
+  /* Telas extras deste computador (servidor.py, extras): cada arquivo registra a tela em PR.telas e o item do menu aqui */
+  PR.extras = [];
+  const RESTO = () => [...PR.extras, ...(PR.soVer() ? [['equipe', 'Equipe', 'equipe'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']] : [['equipe', 'Equipe', 'equipe'], ['estilo', 'Meu jeito', 'legenda'], ['instagram', 'Instagram', 'instagram'], ['conexoes', 'Conexões', 'conexoes'], ['docs', 'Ajuda', 'docs']])];
   const CURTO = { inicio: 'Início', referencias: 'Referências', criar: 'Criar', videos: 'Aprovar', instagram: 'Instagram' };
   let atual = null, limpar = null;
 
@@ -101,9 +103,15 @@
     if (dentro) { $('#login').innerHTML = ''; desenhar(); } else (trava ? PR.acesso.desenhar : PR.desenharLogin)($('#login'));
   };
 
+  const trazerExtras = () => Promise.all(((PR.acervo.servidor && PR.acervo.servidor.extra) || []).map((n) => new Promise((pronto) => {
+    const s = document.createElement('script');
+    s.src = '/api/extra?n=' + encodeURIComponent(n); s.async = false; s.onload = s.onerror = pronto; /* um extra com defeito não impede o painel de abrir */
+    document.head.append(s);
+  })));
+
   PR.carregar();
   PR.aplicarMovimento();
   $$('[data-demo]').forEach((b) => b.addEventListener('click', abrirDemo));
   addEventListener('hashchange', () => !PR.acesso.trava() && PR.estado.logado && desenhar());
-  PR.acervo.iniciar().then(PR.acesso.conferir).finally(PR.mostrar); /* descobre antes se o Drive é de verdade, para a tela não piscar */
+  PR.acervo.iniciar().then(() => Promise.all([PR.acesso.conferir(), trazerExtras()])).finally(PR.mostrar); /* descobre antes se o Drive é de verdade, para a tela não piscar */
 })();

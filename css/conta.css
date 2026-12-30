@@ -41,5 +41,7 @@
 .ct-ev li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
 .ct-ev li.dica { display: block; }
 .ct-ev small { color: var(--suave); }
+.ct-ev b { font-weight: 600; } .ct-bom { color: var(--verde); } .ct-ruim { color: var(--erro); }
+.ct-reg { margin: 14px 0 26px; } .ct-reg summary { cursor: pointer; min-height: 32px; align-content: center; } .ct-reg summary small { color: var(--suave); }
 .ct-ev span small { display: block; overflow-wrap: anywhere; }
 @media (max-width: 820px) { .ct-aj { grid-template-columns: minmax(0, 1fr); } }
