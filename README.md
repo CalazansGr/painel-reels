@@ -23,6 +23,8 @@ Cada pessoa usa as próprias contas: o Drive guarda os vídeos, o Claude produz 
 1. Abra esta pasta no aplicativo do Claude, na aba Code.
 2. Escreva **começar**, ou cole o [GUIA.md](GUIA.md) (no painel: **Ajuda > Copiar o guia**). O Claude vê o que falta e ensina: Drive, voz, Supabase, Instagram e o primeiro vídeo.
 
+O painel instalado pede o e-mail da compra e a senha (`js/acesso.js`). Só isso é conferido: o trabalho fica nas contas da pessoa. A demonstração é aberta.
+
 Para abrir só as telas, dê dois cliques em `Abrir painel.bat` (precisa do Python).
 
 > **O motor de vídeo é a pasta `motor/`, entregue à parte.** Se ela não veio com o seu painel, as telas, o Drive e a fila funcionam, mas nenhum vídeo é produzido e o kit da nuvem não está disponível.

@@ -1,6 +1,6 @@
 ---
 name: conectar-nuvem
-description: Monta a nuvem da pessoa (um Supabase só dela) para os vídeos postarem sozinhos no Instagram e as mensagens saírem com o computador desligado. Use quando ela escrever "conectar a nuvem", "Supabase", "postar sozinho", "quero que poste sem eu mexer", ou quando a nuvem dela parar.
+description: Monta a nuvem da pessoa (um Supabase só dela) para os vídeos postarem sozinhos no Instagram e as mensagens saírem com o computador desligado. Use quando ela escrever "conectar a nuvem", "Supabase", "postar sozinho", "quero que poste sem eu mexer", quando a nuvem dela parar, ou quando ela disser que esqueceu a senha do painel.
 ---
 
 # A nuvem: postar e responder sozinho
@@ -122,6 +122,24 @@ values ('ID DO POST', array['quero'], 'Texto da mensagem com o link https://...'
 ```
 
 Ela liga em Instagram > Mensagens. A mensagem inteira cabe em 1000 bytes, contando o final com o @ dela; acima disso os últimos parágrafos sem link são cortados.
+
+## Esqueceu a senha do painel
+
+É a senha que ela criou no passo 4, e não a da conta do Supabase. Não refaça o resto da nuvem: agenda, vídeos e mensagens não dependem desse acesso. Troca-se o acesso, pelas mãos dela. Você não vê, não pede e não define senha, nem por comando no banco.
+
+1. Abra `https://supabase.com/dashboard/project/REF/auth/users` para ela (para o `REF`, liste os projetos pelo conector e ache o **Painel de Reels**). Se o Supabase pedir para entrar, é a conta dela no site.
+2. Antes de ela apagar, confira que o projeto é o do painel e que a lista tem só o acesso dela. Tem mais de um? Mexa só no e-mail que ela disser.
+3. Ela abre o menu da linha do e-mail dela > **Delete user** e confirma. Isso apaga só o acesso, não os vídeos.
+4. **Add user > Create new user**: o mesmo e-mail, uma senha nova, com a confirmação automática marcada. Nesta tela não tem print.
+5. Devolva a permissão ao acesso novo (troque o e-mail):
+
+```sql
+insert into public.admins (user_id) select id from auth.users where email = 'email@dela.com' on conflict do nothing returning user_id;
+```
+
+6. Ela recarrega o painel e entra com a senha nova.
+
+"Essa conta não tem acesso a este painel" quer dizer que o passo 5 não entrou.
 
 ## Quando algo para
 

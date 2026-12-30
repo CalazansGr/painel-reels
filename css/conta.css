@@ -2,7 +2,11 @@
 .login-n { min-height: 100dvh; align-content: center; }
 .login-n h1 { font-size: clamp(2rem, 1.3rem + 2.4vw, 3rem); }
 .login-n form { display: grid; gap: 16px; width: min(100%, 420px); text-align: left; margin-top: 10px; }
-.login-n .bt { min-height: 50px; justify-content: center; }
+.login-n form .bt { min-height: 50px; justify-content: center; }
+.ln-esq { width: min(100%, 420px); color: var(--suave); }
+.ln-esq summary { cursor: pointer; min-height: 44px; align-content: center; }
+.ln-esq p { margin: 6px 0 12px; }
+.ln-esq strong { color: var(--tinta); }
 .ct-x { display: inline-block; padding: 3px 10px; border-radius: 9px; background: var(--sup2); font-weight: 600; }
 .ct-x.bom { background: var(--verde-s); color: var(--verde); }
 .ig-top > .bt, .ct-mais { margin-top: 14px; }

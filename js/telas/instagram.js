@@ -99,7 +99,8 @@
     titulo: 'Instagram',
     desenhar(r, q) {
       if (PR.nuvem.ativo) return PR.minhaConta(r, q);
-      if (PR.acervo.real) {
+      /* Painel instalado, mesmo ainda sem o Drive: nada de conta de exemplo. Isso é só da Demonstração */
+      if (PR.acervo.real || (PR.acervo.servidor && PR.estado.cenario === 'novo')) {
         r.append(el(`<header class="tela-topo"><div><h1>Instagram</h1><p class="apoio">${PR.estado.ig.usuario ? `@${esc(PR.estado.ig.usuario)}` : 'Nenhuma conta conectada'}</p></div></header>`));
         PR.mensagens(r, PR.estado.conexoes.instagram === 'ok');
         return null;

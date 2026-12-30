@@ -22,13 +22,15 @@
   PR.entrarNaNuvem = (r) => {
     document.title = 'Entrar · Painel de Reels';
     r.innerHTML = `<div class="login login-n"><p class="logo">${PR.LOGO}Painel de Reels</p><h1>Entre no seu painel</h1><p class="login-sub">É o mesmo e-mail e senha da sua nuvem. Só precisa uma vez neste navegador.</p>
-      <form class="cartao" novalidate><div class="campo"><label for="ln-e">E-mail</label><input class="entrada" id="ln-e" type="email" autocomplete="username"></div><div class="campo"><label for="ln-s">Senha</label><input class="entrada" id="ln-s" type="password" autocomplete="current-password"></div><p class="msg-erro" role="alert"></p><button class="bt bt-vai">Entrar</button></form></div>`;
+      <form class="cartao" novalidate><div class="campo"><label for="ln-e">E-mail</label><input class="entrada" id="ln-e" type="email" autocomplete="username"></div><div class="campo"><label for="ln-s">Senha</label><input class="entrada" id="ln-s" type="password" autocomplete="current-password"></div><p class="msg-erro" role="alert"></p><button class="bt bt-vai">Entrar</button></form>
+      <details class="ln-esq"><summary>Esqueci a senha</summary><p>Nada se perde: vídeos, agenda e mensagens continuam guardados. Abra o Claude na pasta do painel e escreva <strong>esqueci a senha do painel</strong>. Ele mostra onde clicar para criar outra.</p><button type="button" class="bt bt-mini">Copiar a frase</button></details></div>`;
     const f = $('form', r), e = $('#ln-e', r), s = $('#ln-s', r), msg = $('.msg-erro', r);
     f.addEventListener('submit', async (ev) => {
       ev.preventDefault(); msg.innerHTML = '';
       if (!e.value.trim() || !s.value) { msg.innerHTML = icone('alerta') + '<span>Escreva o e-mail e a senha.</span>'; (e.value.trim() ? s : e).focus(); return; }
       try { await PR.ocupar($('button', f), 'Entrando…', async () => { await N.entrar(e.value.trim(), s.value); await PR.acervo.acertar(); }); s.value = ''; PR.mostrar(); } catch (x) { msg.innerHTML = icone('alerta') + `<span>${esc(x.message)}</span>`; s.focus(); }
     });
+    $('.ln-esq button', r).addEventListener('click', () => navigator.clipboard.writeText('esqueci a senha do painel').then(() => PR.avisar('Frase copiada. Cole no seu Claude.'), () => PR.avisar('Não deu para copiar. Escreva a frase no seu Claude.', { tipo: 'erro' })));
     e.focus();
   };
 

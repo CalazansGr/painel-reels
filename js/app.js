@@ -94,16 +94,16 @@
 
   /* ---------- Entrar e sair ---------- */
   PR.mostrar = () => {
-    const dentro = PR.estado.logado;
+    const trava = PR.acesso.trava(), dentro = !trava && PR.estado.logado;
     $('#login').hidden = dentro;
     $('#app').hidden = !dentro;
     limpar && limpar(); limpar = null; atual = null;
-    if (dentro) { $('#login').innerHTML = ''; desenhar(); } else PR.desenharLogin($('#login'));
+    if (dentro) { $('#login').innerHTML = ''; desenhar(); } else (trava ? PR.acesso.desenhar : PR.desenharLogin)($('#login'));
   };
 
   PR.carregar();
   PR.aplicarMovimento();
   $$('[data-demo]').forEach((b) => b.addEventListener('click', abrirDemo));
-  addEventListener('hashchange', () => PR.estado.logado && desenhar());
-  PR.acervo.iniciar().finally(PR.mostrar); /* descobre antes se o Drive é de verdade, para a tela não piscar */
+  addEventListener('hashchange', () => !PR.acesso.trava() && PR.estado.logado && desenhar());
+  PR.acervo.iniciar().then(PR.acesso.conferir).finally(PR.mostrar); /* descobre antes se o Drive é de verdade, para a tela não piscar */
 })();
