@@ -36,6 +36,7 @@ Fora da demonstração nada é inventado: o que não existe não aparece.
 | `js/acervo.js` | Referências, nos modos real e demonstração |
 | `js/referencia.js` | O que Referências e Criar dividem: ler links colados e mostrar a análise |
 | `js/producao.js` | Pedidos e agenda, nos modos real, nuvem e demonstração |
+| `js/acesso.js` | Entrada de quem comprou. Pergunta ao servidor da loja se a compra vale; sem internet, aceita a última conferência por 7 dias |
 | `js/nuvem.js` | Fala direto com o Supabase, com o login da pessoa |
 | `js/dados.js` | Exemplos da demonstração |
 | `js/telas/` | Uma por tela. `conta.js` é o Instagram com a nuvem ligada |

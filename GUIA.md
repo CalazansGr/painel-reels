@@ -15,6 +15,8 @@ Abra assim, com as suas palavras:
 >
 > Agora começa o passo a passo da instalação. Eu faço tudo o que der para fazer daqui. Quando precisar de você, digo um clique só. **A cada passo, me mande um print da tela** e eu mostro onde clicar. Só não mande print com senha, chave ou código aparecendo: nessa hora, escreva "feito".
 
+**Na primeira vez, o painel pede a entrada:** o e-mail da compra e a senha que ela criou ao baixar. Quem não tem senha toca em **Primeiro acesso ou esqueci a senha** e recebe um código por e-mail. Ela digita sozinha, sem print. Você não entra por ela nem mexe nessa tela. Se aparecer "Sem acesso", o e-mail é outro ou a compra não está ativa: ela escreve para contato@calazans.pro.
+
 ## Quem faz o quê
 
 **Você faz tudo o que consegue fazer daqui.** Ela só faz o que ninguém pode fazer por ela: entrar nas contas, autorizar, pagar e colar chave no painel.

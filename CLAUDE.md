@@ -15,7 +15,7 @@ O caminho dela é sempre o mesmo: **guarda referência → pede → aprova → e
 | pede um vídeo ou um carrossel aqui na conversa | peça para ela pedir no painel, em **Criar**: lá ela escolhe a referência e aprova depois. Abra para ela com `python motor/painel.py abrir --mostrar` |
 | "quero responder as DMs sozinho", "mensagem automática" | skill `mensagens`; o botão fica em **Instagram**, no painel |
 | "postar sozinho", "Supabase", "conectar a nuvem" | skill `conectar-nuvem` |
-| "esqueci a senha do painel" | skill `conectar-nuvem`, "Esqueceu a senha do painel" |
+| "esqueci a senha do painel" | veja qual tela ela tem: "Entre no seu painel" pede o e-mail da compra, e o botão **Primeiro acesso ou esqueci a senha** resolve ali mesmo. Se for a senha da nuvem dela, skill `conectar-nuvem`, "Esqueceu a senha do painel" |
 | "conectar Instagram", "o Instagram desconectou" | com nuvem ligada (o diagnóstico diz), skill `conectar-nuvem`; sem ela, `conectar-instagram` |
 | "planeja minha semana", "arruma minha bio", "o que está bombando?", "responde esses comentários", "monta meus stories" | a skill `ig-…` certa, se ela já colocou a equipe; se não, mostre a tela **Equipe** do painel, onde se coloca com um clique, e diga para abrir uma conversa nova |
 | "aprende o meu jeito", "minha legenda é assim", "sempre faça", "nunca faça" | skill `meu-jeito` |
