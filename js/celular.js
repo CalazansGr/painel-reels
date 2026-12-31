@@ -43,6 +43,7 @@
       get video() { return carro ? atual : rep && rep.video; },
       get rep() { return rep; },
       definir(v, { reiniciar = true } = {}) {
+        if (PR.semPrevia()) v = null;
         /* Carrossel não cabe num celular em pé: a moldura sai e os slides aparecem grandes */
         const slides = v && PR.slides(v.clipe);
         if (carro) { carro.remove(); carro = null; }

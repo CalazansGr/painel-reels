@@ -33,7 +33,7 @@
     const prontas = (carro ? PR.MUDANCAS_CARROSSEL : PR.MUDANCAS).filter((m) => m !== `Fazer em ${(v.formato || '').toUpperCase()}` && (pronto && (temRef || v.nuvem) || m !== 'Mais igual à referência'));
     const ex = !pronto ? 'Ex.: começar pela frase do preço, deixar mais curto' : carro ? 'Ex.: no slide 3, trocar o texto por “obra parada custa caro”. Deixar o fundo escuro. Tirar o último slide.' : 'Ex.: corta de 0:05 até 0:08. Deixa o começo mais rápido. Troca o azul por verde. Aumenta a legenda.';
     return `<div class="mu"><h3>O que você quer mudar?</h3><div class="fichas">${prontas.map((m) => `<button type="button" class="ficha" data-m="${m}" aria-pressed="false">${m}</button>`).join('')}${pronto ? (carro ? PR.COMECOS_CARROSSEL : PR.COMECOS).map(([t, c]) => `<button type="button" class="ficha" data-c="${c}">${t}</button>`).join('') : ''}</div>
-    <div class="campo"><label for="mu-t">Escreva do seu jeito</label><textarea class="entrada" id="mu-t" rows="4" maxlength="600" placeholder="${ex}"></textarea>${pronto && !carro ? '<p class="dica">Para cortar: pare o vídeo onde começa e toque em Cortar um trecho. Depois pare onde termina e toque de novo.</p>' : ''}${v.nuvem ? '<p class="dica">Este já está na nuvem: copie o pedido e cole na conversa do seu Claude. Se tinha horário, ele sai da agenda até a versão nova ficar pronta.</p>' : ''}</div><p class="msg-erro" role="alert"></p>
+    <div class="campo"><label for="mu-t">Escreva do seu jeito</label><textarea class="entrada" id="mu-t" rows="4" maxlength="600" placeholder="${ex}"></textarea>${pronto && !carro && !PR.semPrevia() ? '<p class="dica">Para cortar: pare o vídeo onde começa e toque em Cortar um trecho. Depois pare onde termina e toque de novo.</p>' : ''}${v.nuvem ? '<p class="dica">Este já está na nuvem: copie o pedido e cole na conversa do seu Claude. Se tinha horário, ele sai da agenda até a versão nova ficar pronta.</p>' : ''}</div><p class="msg-erro" role="alert"></p>
     <div class="bts"><button type="button" class="bt bt-vai" data-mu="ok">${v.nuvem ? 'Copiar o pedido' : 'Pedir mudanças'}</button><button type="button" class="bt bt-nu" data-mu="nao">Voltar</button></div></div>`;
   };
   /* Post que já está na nuvem não tem mais a pasta de trabalho no painel: o pedido vai pela conversa. E a versão antiga não pode sair enquanto isso */
@@ -106,7 +106,7 @@
       }
       cel.definir(x);
       vaga = vaga && !S().videos.some((y) => y.id !== x.id && y.dia === vaga.dia && y.hora === vaga.hora) ? vaga : PR.vagasLivres(1)[0];
-      lado.innerHTML = `${total > 1 ? `<p class="ap-n nums">${i + 1} de ${total}</p>` : ''}<h2>${esc(x.titulo)}</h2><p class="apoio">${esc(PR.nomeJeito(x.formato))}${PR.eYoutube(x) ? ', para o YouTube' : ''}</p>${x.obs ? `<p class="ap-obs">${esc(x.obs)}</p>` : ''}
+      lado.innerHTML = `${total > 1 ? `<p class="ap-n nums">${i + 1} de ${total}</p>` : ''}<h2>${esc(x.titulo)}</h2><p class="apoio">${esc(PR.nomeJeito(x.formato))}${PR.eYoutube(x) ? ', para o YouTube' : ''}</p>${PR.semPrevia() ? '<p class="dica">O vídeo está na conversa do seu Claude.</p>' : ''}${x.obs ? `<p class="ap-obs">${esc(x.obs)}</p>` : ''}
         <p class="ap-hora">${icone('calendario')}<span>${PR.eYoutube(x) ? 'Você posta' : 'Sai'} <b class="nums">${PR.dataCurta(vaga.dia)}, ${vaga.hora}</b></span><button type="button" class="elo" data-a="hora">Outro horário</button></p><div class="ap-troca" hidden></div>${LEGENDA(x)}
         <div class="ap-bts"><button type="button" class="bt bt-vai" data-a="ok">${icone('check')}Aprovar</button><button type="button" class="bt" data-a="mudar">Mudanças</button><button type="button" class="bt bt-nu bt-perigo" data-a="fora">Descartar</button></div>
         ${matchMedia('(pointer: fine)').matches ? `<p class="dica ap-t">No teclado: <kbd>Enter</kbd> aprova, <kbd>M</kbd> mudanças, <kbd>→</kbd> pula</p>` : ''}`;
@@ -165,7 +165,7 @@
       acoes = `${passou && nada ? `<button class="bt bt-vai" data-a="postei">${icone('check')}Já postei</button>` : '<button class="bt bt-vai" data-a="hora">Salvar horário</button>'}<button class="bt" data-a="baixar">${icone('baixar')}Baixar</button>${yt && v.legenda ? `<button class="bt" data-a="descricao">${icone('copiar')}Copiar título e descrição</button>` : ''}<button class="bt" data-a="mudar">Mudanças</button>${passou && nada ? '<button class="bt" data-a="hora">Salvar horário</button>' : nada ? '<button class="bt bt-nu" data-a="postei">Já postei</button>' : ''}<button class="bt bt-nu" data-a="tirar">Tirar da agenda</button>`;
       if (v.nuvem) {
         meio = v.saindo ? '<p class="apoio">Está sendo publicado agora.</p>' : HORA(v, v.dia, v.hora) + LEGENDA(v);
-        acoes = v.saindo ? '' : `<button class="bt bt-vai" data-a="hora">Salvar</button><button class="bt" data-a="baixar">${icone('baixar')}Baixar</button><button class="bt" data-a="mudar">Mudanças</button><button class="bt" data-a="tirar">Tirar da agenda</button><button class="bt bt-nu bt-perigo" data-a="fora">Descartar</button>`;
+        acoes = v.saindo ? '' : `<button class="bt bt-vai" data-a="hora">Salvar</button><button class="bt" data-a="mudar">Mudanças</button><button class="bt" data-a="tirar">Tirar da agenda</button><button class="bt bt-nu bt-perigo" data-a="fora">Descartar</button>`;
       }
     }
     if (v.estado === 'publicado') {

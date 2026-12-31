@@ -6,7 +6,9 @@
   PR.locais = { carrossel: { mp4: '', webp: 'midia/carrossel-1.webp', slides: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ src: `midia/carrossel-${n}.${n === 4 ? 'mp4' : 'webp'}`, video: n === 4 })) } };
   PR.slides = (c) => (c && PR.locais[c] && PR.locais[c].slides) || null;
   const arq = (c, ext = 'mp4') => (PR.locais[c] ? PR.locais[c][ext] || '' : `midia/${c}.${ext}`);
-  PR.capa = (c) => arq(c, 'webp');
+  /* Com a nuvem ligada, o painel não mostra foto nem vídeo: a prévia gastava o tráfego grátis do Supabase (ver nuvem.js) */
+  PR.semPrevia = () => PR.nuvem.ativo;
+  PR.capa = (c) => (PR.semPrevia() ? '' : arq(c, 'webp'));
 
   /* Com duplo clique (file://) o vídeo abre direto. Num servidor simples ele vem inteiro para a memória,
      porque nem todo servidor permite pular para o meio do arquivo. */
@@ -125,7 +127,7 @@
     }
     await PR.ocupar(bt, 'Baixando…', async () => {
       const a = document.createElement('a');
-      a.href = v.nuvem ? URL.createObjectURL(await trazer(PR.locais[v.clipe].mp4)) : await PR.midia(v.clipe); /* de outro endereço, o navegador abriria em vez de baixar */
+      a.href = await PR.midia(v.clipe);
       a.download = `${nomeArq(v.titulo)}.mp4`;
       await PR.espera(350);
       a.click();

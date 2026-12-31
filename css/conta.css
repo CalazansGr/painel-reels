@@ -45,3 +45,18 @@
 .ct-reg { margin: 14px 0 26px; } .ct-reg summary { cursor: pointer; min-height: 32px; align-content: center; } .ct-reg summary small { color: var(--suave); }
 .ct-ev span small { display: block; overflow-wrap: anywhere; }
 @media (max-width: 820px) { .ct-aj { grid-template-columns: minmax(0, 1fr); } }
+
+/* Com a nuvem ligada não há foto nem vídeo: some o lugar deles e o texto ocupa a largura */
+.sem-previa [data-mini], .sem-previa .in-cel, .sem-previa .jv-cel, .sem-previa .ap-cel, .sem-previa .login-cels { display: none; }
+.sem-previa .in, .sem-previa .jv, .sem-previa .ap, .sem-previa .ag-c, .sem-previa .fino .ag-c { grid-template-columns: minmax(0, 1fr); }
+.sem-previa .in { min-height: 0; padding-block: 28px; }
+.sem-previa .in h1 { max-width: 20ch; }
+.sem-previa .ap { min-height: 0; }
+.sem-previa .janela-larga { width: min(620px, calc(100vw - 28px)); }
+.sem-previa .cr2-base { grid-template-columns: minmax(0, 1fr) auto; padding: 18px; }
+.sem-previa .cr2-c, .sem-previa .quadro-f, .sem-previa .vd-f { padding: 14px; background: var(--sup2); height: 100%; }
+.sem-previa .cr2-c:hover, .sem-previa .quadro-f:hover, .sem-previa .vd-f:hover { background: var(--sup3); }
+.sem-previa .vd-fila { grid-auto-columns: 200px; }
+.sem-previa .ag-c { padding: 9px 11px; }
+.sem-previa .rf-abre [data-mini] { display: grid; aspect-ratio: auto; height: 72px; }
+.sem-previa .es-previa .cel-vazia > *, .sem-previa #previa-marca .cel-vazia > * { visibility: hidden; }
